@@ -61,6 +61,9 @@
   .tile:active{transform:scale(.97);
         background:linear-gradient(145deg,#100e17,#1a1726);
         box-shadow:inset 6px 6px 14px rgba(0,0,0,.7),inset -5px -5px 12px rgba(124,92,240,.10)}
+  .tile.static{cursor:default}
+  .tile.static:hover{border-color:rgba(255,255,255,.04)}
+  .tile.static:active{transform:none;background:linear-gradient(145deg,#1c1928,#110f18)}
   .tile .ico{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
         background:linear-gradient(145deg,var(--c1),var(--c2));
         box-shadow:0 6px 18px -4px var(--glow),inset 1px 1px 0 rgba(255,255,255,.3)}
@@ -109,7 +112,7 @@
 <nav>
   <div class="wrap">
     <a class="logo" href="#"><span class="logo-mark">M</span>Mark Saligumba</a>
-    <div class="navlinks"><a href="#apps">Apps</a><a href="https://github.com/msaligumba-hub" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="navlinks"><a href="#apps">Apps</a></div>
   </div>
 </nav>
 
@@ -136,14 +139,15 @@
 <script>
 /* ===== EDIT YOUR APPS HERE =====
    To add an app, copy one { ... } block and change the details.
-   icon: one of the names in ICONS below.  color: [light, dark, glow] for the icon.  platform: "Web app" or "Windows". */
+   icon: one of the names in ICONS below.  color: [light, dark, glow] for the icon.  platform: "Web app", "Desktop app" or "Desktop & Web".
+   url: link on computers.  phoneUrl: link on phones (optional).  Leave url out to make a tile with no link. */
 const APPS = [
   { name:"GH Song Book", color:["#f472b6","#db2777","rgba(236,72,153,.55)"], icon:"music", platform:"Web app",
     desc:"Lyrics and chords for the worship team, with live follow mode and a tuner.",
     url:"https://ghsongbook.marksph.art" },
-  { name:"GH Show", color:["#60a5fa","#2563eb","rgba(59,130,246,.55)"], icon:"screen", platform:"Windows",
+  { name:"GH Show", color:["#60a5fa","#2563eb","rgba(59,130,246,.55)"], icon:"screen", platform:"Desktop & Web",
     desc:"Church projection: lyrics, Bible slides, stage display and phone remote.",
-    url:"https://github.com/msaligumba-hub/GHShow" },
+    phoneUrl:"https://ghsongbook.marksph.art" },
   { name:"GH 201 Files", color:["#fbbf24","#d97706","rgba(245,158,11,.5)"], icon:"folder", platform:"Web app",
     desc:"Member records and registration, with birthday and anniversary greetings.",
     url:"https://ghregistration.marksph.art" },
@@ -156,9 +160,9 @@ const APPS = [
   { name:"The Laundry Clinic", color:["#22d3ee","#0891b2","rgba(6,182,212,.5)"], icon:"basket", platform:"Web app",
     desc:"Shop order tracker that works offline and syncs later.",
     url:"https://tlc.marksph.art" },
-  { name:"Stem Splitter", color:["#a78bfa","#7c3aed","rgba(139,92,246,.6)"], icon:"sliders", platform:"Windows",
+  { name:"Stem Splitter", color:["#a78bfa","#7c3aed","rgba(139,92,246,.6)"], icon:"sliders", platform:"Desktop app",
     desc:"Splits songs into drums, bass, keys, guitar and vocals.",
-    url:"https://github.com/msaligumba-hub/stemsplitter" },
+  },
   { name:"GHFlix", color:["#f87171","#dc2626","rgba(239,68,68,.55)"], icon:"play", platform:"Web app",
     desc:"A private, Netflix-style movie library for the family.",
     url:"https://ghflix.marksph.art" },
@@ -177,16 +181,22 @@ const ICONS = {
 
 document.getElementById('stats').innerHTML = [
   [APPS.length, 'Apps built'],
-  [APPS.filter(a => a.platform === 'Web app').length, 'Web apps'],
-  [APPS.filter(a => a.platform === 'Windows').length, 'Windows apps'],
+  [APPS.filter(a => a.platform.includes('Web')).length, 'Web apps'],
+  [APPS.filter(a => a.platform.includes('Desktop')).length, 'Desktop apps'],
 ].map(([n,l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
 
-document.getElementById('grid').innerHTML = APPS.map(a => `
-  <a class="tile" href="${a.url}" target="_blank" rel="noopener">
+const isPhone = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+document.getElementById('grid').innerHTML = APPS.map(a => {
+  const link = isPhone ? (a.phoneUrl || a.url) : a.url;
+  const open = link ? `<a class="tile" href="${link}" target="_blank" rel="noopener">` : `<div class="tile static">`;
+  const close = link ? '</a>' : '</div>';
+  return `
+  ${open}
     <span class="badge">${a.platform}</span>
     <div class="ico" style="--c1:${a.color[0]};--c2:${a.color[1]};--glow:${a.color[2]}"><svg viewBox="0 0 24 24">${ICONS[a.icon] || ICONS.screen}</svg></div>
     <div><h3>${a.name}</h3><p>${a.desc}</p></div>
-  </a>`).join('');
+  ${close}`;
+}).join('');
 
 document.getElementById('yr').textContent = new Date().getFullYear();
 </script>
