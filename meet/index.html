@@ -96,6 +96,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
 .invite svg{width:17px;height:17px;color:var(--vi2)}
 .invite:hover{background:#2a2139}
 .body{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0}
+.stagewrap{position:relative;min-height:0;display:grid}
 #stage{position:relative;min-height:0;overflow:auto;padding:6px 18px 112px;display:grid;gap:14px;align-content:center;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr))}
 .tile{position:relative;background:var(--card);border-radius:var(--r);overflow:hidden;aspect-ratio:16/10;box-shadow:0 0 0 1px var(--line);transition:box-shadow .2s}
 .tile.speaking{box-shadow:0 0 0 3px var(--vi2),0 0 34px var(--glow)}
@@ -307,7 +308,22 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
     <button class="invite" id="copyBtn"><svg><use href="#i-link"/></svg>Invite</button>
   </header>
   <div class="body">
+    <div class="stagewrap">
     <div id="stage" aria-live="polite"></div>
+    <div class="reacts hidden" id="reacts"></div>
+    <nav class="dock" aria-label="Call controls">
+      <button class="db" id="bMic" aria-label="Microphone"><svg><use href="#i-mic"/></svg><span>Mic</span></button>
+      <button class="db" id="bCam" aria-label="Camera"><svg><use href="#i-cam"/></svg><span>Camera</span></button>
+      <button class="db" id="bShare" aria-label="Share screen"><svg><use href="#i-share"/></svg><span>Share</span></button>
+      <span class="sep"></span>
+      <button class="db" id="bReact" aria-label="Reactions"><svg><use href="#i-smile"/></svg><span>React</span></button>
+      <button class="db" id="bHand" aria-label="Raise hand"><svg><use href="#i-hand"/></svg><span>Hand</span></button>
+      <button class="db" id="bChat" aria-label="Chat"><svg><use href="#i-chat"/></svg><span>Chat</span><span class="badge hidden" id="unread">0</span></button>
+      <button class="db" id="bPeople" aria-label="People"><svg><use href="#i-people"/></svg><span>People</span></button>
+      <span class="sep"></span>
+      <button class="leave" id="bLeave" aria-label="Leave room"><svg><use href="#i-exit"/></svg><span>Leave</span></button>
+    </nav>
+    </div>
     <aside id="side" class="hidden">
       <div class="tabs">
         <button id="tabChat" class="act">Chat</button>
@@ -323,19 +339,6 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
       </div>
       <ul id="people" class="hidden"></ul>
     </aside>
-    <div class="reacts hidden" id="reacts"></div>
-    <nav class="dock" aria-label="Call controls">
-      <button class="db" id="bMic" aria-label="Microphone"><svg><use href="#i-mic"/></svg><span>Mic</span></button>
-      <button class="db" id="bCam" aria-label="Camera"><svg><use href="#i-cam"/></svg><span>Camera</span></button>
-      <button class="db" id="bShare" aria-label="Share screen"><svg><use href="#i-share"/></svg><span>Share</span></button>
-      <span class="sep"></span>
-      <button class="db" id="bReact" aria-label="Reactions"><svg><use href="#i-smile"/></svg><span>React</span></button>
-      <button class="db" id="bHand" aria-label="Raise hand"><svg><use href="#i-hand"/></svg><span>Hand</span></button>
-      <button class="db" id="bChat" aria-label="Chat"><svg><use href="#i-chat"/></svg><span>Chat</span><span class="badge hidden" id="unread">0</span></button>
-      <button class="db" id="bPeople" aria-label="People"><svg><use href="#i-people"/></svg><span>People</span></button>
-      <span class="sep"></span>
-      <button class="leave" id="bLeave" aria-label="Leave room"><svg><use href="#i-exit"/></svg><span>Leave</span></button>
-    </nav>
   </div>
 </section>
 
@@ -628,7 +631,7 @@ function updateSelf(){
   const t=$('selfTile');if(!t)return;
   const v=t.querySelector('video');
   if(!v.srcObject||v.srcObject.getVideoTracks()[0]!==outVideo()){v.srcObject=new MediaStream([outVideo()]);v.play().catch(()=>{})}
-  paintTile(t,myName,myName+' (you)',{cam:camOn,mic:micOn,share:sharing,hand:handUp});
+  paintTile(t,myName,myName==='You'?'You':myName+' (you)',{cam:camOn,mic:micOn,share:sharing,hand:handUp});
   layout();
 }
 function ensureTile(p){if(p.tile)return;p.tile=tileEl(false);$('stage').appendChild(p.tile);updateTile(p)}
@@ -653,7 +656,7 @@ function layout(){
   else cols=n<=1?1:n<=4?2:n<=9?3:4;
   st.style.setProperty('--cols',cols);
   const solo=n===1&&!anyShare;
-  grid.forEach(t=>{t.style.maxWidth=solo?'900px':'';t.style.justifySelf=solo?'center':'';t.style.width=solo?'100%':''});
+  st.querySelectorAll('.tile').forEach(t=>{const on=solo&&!t.classList.contains('pip');t.style.maxWidth=on?'900px':'';t.style.justifySelf=on?'center':'';t.style.width=on?'100%':''});
   let hint=st.querySelector('.alone');
   if(!others.length){if(!hint){hint=document.createElement('div');hint.className='alone';hint.innerHTML='<span>You’re the only one here.</span><button type="button"><svg><use href="#i-link"/></svg>Copy invite link</button>';hint.querySelector('button').onclick=copyInvite;st.appendChild(hint)}}
   else if(hint)hint.remove();
@@ -758,7 +761,7 @@ $('chatForm').addEventListener('submit',e=>{
 
 // ---------- people ----------
 function refreshPeople(){
-  const list=[{name:myName,label:myName+' (you)',mic:micOn,cam:camOn,hand:handUp},...[...peers.values()].filter(p=>p.tile).map(p=>({name:p.name,label:p.name,mic:p.mic,cam:p.cam,hand:p.hand}))];
+  const list=[{name:myName,label:myName==='You'?'You':myName+' (you)',mic:micOn,cam:camOn,hand:handUp},...[...peers.values()].filter(p=>p.tile).map(p=>({name:p.name,label:p.name,mic:p.mic,cam:p.cam,hand:p.hand}))];
   list.sort((a,b)=>(b.hand-a.hand));
   $('pplCount').textContent=list.length;
   const ul=$('people');ul.innerHTML='';
