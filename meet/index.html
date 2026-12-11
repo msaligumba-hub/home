@@ -178,6 +178,27 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
 #toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:50;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
 .toast{background:var(--card2);border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.45);animation:tin .2s ease}
 @keyframes tin{from{opacity:0;transform:translateY(-6px)}}
+.notice{display:flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.notice.rec{background:rgba(239,68,88,.16);color:#ffb3bd}
+.notice.rec i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.4s ease-in-out infinite}
+.notice.tx{background:rgba(139,92,246,.18);color:var(--vi2)}
+.notice.tx svg{width:15px;height:15px}
+@keyframes pulse{50%{opacity:.25}}
+.captions{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100% - 40px));background:rgba(10,8,16,.8);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:10px 18px;font-size:17px;line-height:1.45;z-index:9;pointer-events:none}
+.captions div{overflow-wrap:anywhere}
+.captions b{color:var(--vi2);font-weight:600;margin-right:6px}
+.captions .interim{color:var(--mute)}
+#txPane{flex-direction:column;flex:1;min-height:0}
+#txLines{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.tline{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.tline .tw{font-size:12px;color:var(--dim)}
+.tline .tw b{color:var(--mute);font-weight:600;margin-right:6px}
+.txnote{font-size:12px;color:var(--dim);padding:0 16px 8px}
+.txfoot{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.txfoot select{flex:1;height:46px;border-radius:14px;padding:0 12px}
+.txfoot .btn{height:46px}
+.db.rec{background:rgba(239,68,88,.2);color:#ff8494}
+.db.rec svg circle+circle{animation:pulse 1.4s ease-in-out infinite}
 .demo-tag{background:var(--gold);color:#2a1d00;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
 
 #ended{height:100%;display:grid;place-items:center;text-align:center;padding:24px}
@@ -205,7 +226,10 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
   #stage{padding:4px 10px 96px;gap:10px}
   .db{min-width:48px;height:50px;font-size:0;gap:0}
   .db .badge{right:2px}
-  #bPeople,.sep{display:none}
+  #bPeople,#bReact,.sep{display:none}
+  .db{min-width:42px}
+  .notice span{display:none}
+  .captions{bottom:84px;font-size:15px}
   .leave{height:50px;padding:0 14px}
   .leave span{display:none}
   .tile.pip{right:12px;bottom:88px;width:120px}
@@ -231,6 +255,9 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
   <symbol id="i-logo" viewBox="0 0 24 24"><path d="M4 8a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 10l4-2.5v9L17 14"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-tx" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h8M6 14h5M16 14h2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
@@ -304,6 +331,8 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
     <div class="brand"><div class="mark"><svg><use href="#i-logo"/></svg></div></div>
     <div class="room"><b id="roomLabel"></b><small id="roomCount">Just you</small></div>
     <span class="demo-tag hidden" id="demoTag">Demo</span>
+    <span class="notice rec hidden" id="recNotice" role="status"><i></i><span id="recText">Recording</span></span>
+    <span class="notice tx hidden" id="txNotice" role="status"><svg><use href="#i-tx"/></svg><span>Transcript on</span></span>
     <span class="live"><i></i><span id="timer">00:00</span></span>
     <button class="invite" id="copyBtn"><svg><use href="#i-link"/></svg>Invite</button>
   </header>
@@ -311,10 +340,13 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
     <div class="stagewrap">
     <div id="stage" aria-live="polite"></div>
     <div class="reacts hidden" id="reacts"></div>
+    <div class="captions hidden" id="captions" aria-live="polite"></div>
     <nav class="dock" aria-label="Call controls">
       <button class="db" id="bMic" aria-label="Microphone"><svg><use href="#i-mic"/></svg><span>Mic</span></button>
       <button class="db" id="bCam" aria-label="Camera"><svg><use href="#i-cam"/></svg><span>Camera</span></button>
       <button class="db" id="bShare" aria-label="Share screen"><svg><use href="#i-share"/></svg><span>Share</span></button>
+      <button class="db" id="bRec" aria-label="Record"><svg><use href="#i-rec"/></svg><span>Record</span></button>
+      <button class="db" id="bTx" aria-label="Transcript"><svg><use href="#i-tx"/></svg><span>Transcript</span></button>
       <span class="sep"></span>
       <button class="db" id="bReact" aria-label="Reactions"><svg><use href="#i-smile"/></svg><span>React</span></button>
       <button class="db" id="bHand" aria-label="Raise hand"><svg><use href="#i-hand"/></svg><span>Hand</span></button>
@@ -328,6 +360,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
       <div class="tabs">
         <button id="tabChat" class="act">Chat</button>
         <button id="tabPeople">People · <span id="pplCount">1</span></button>
+        <button id="tabTx">Transcript</button>
         <button class="x" id="closeSide" aria-label="Close panel"><svg><use href="#i-x"/></svg></button>
       </div>
       <div id="chatPane" style="display:flex;flex-direction:column;flex:1;min-height:0">
@@ -338,6 +371,18 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
         </form>
       </div>
       <ul id="people" class="hidden"></ul>
+      <div id="txPane" style="display:none">
+        <div id="txLines"><div class="chat-empty" id="txEmpty">Tap Transcript to turn it on. What people say will show here.</div></div>
+        <div class="txnote" id="txNote"></div>
+        <div class="txfoot">
+          <select id="txLang" class="field" aria-label="Language you speak">
+            <option value="en-US">English</option>
+            <option value="en-PH">English (Philippines)</option>
+            <option value="fil-PH">Filipino</option>
+          </select>
+          <button class="btn soft" id="txSave"><svg><use href="#i-save"/></svg>Save</button>
+        </div>
+      </div>
     </aside>
   </div>
 </section>
@@ -376,6 +421,10 @@ const peers = new Map();
 const chatLog = [];
 const meters = new Map();
 let unread = 0, sideTab = null, leaving = false, claiming = false;
+let recording = false, recorder = null, recChunks = [], recDraw = null, recMix = null, recStart = 0;
+let txOn = false, recog = null, recogWant = false, captionTimer = null;
+const transcript = [];
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // ---------- helpers ----------
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3500)}
@@ -559,7 +608,7 @@ function maybeTakeOverLobby(){
 
 // ---------- connections ----------
 function getP(id){let p=peers.get(id);if(!p){p={id,name:'Guest',mic:true,cam:true,sharing:false,hand:false,lobby:false};peers.set(id,p)}return p}
-function myState(){return{name:myName,mic:micOn,cam:camOn,sharing,hand:handUp,lobby:isLobby}}
+function myState(){return{name:myName,mic:micOn,cam:camOn,sharing,hand:handUp,lobby:isLobby,rec:recording,tx:txOn}}
 function dial(id){
   if(peers.has(id)&&peers.get(id).conn)return;
   const conn=peer.connect(id,{reliable:true});setupData(conn);
@@ -578,19 +627,27 @@ function setupCall(call){
   const p=getP(call.peer);
   if(p.call&&p.call!==call){try{p.call.close()}catch(e){}}
   p.call=call;
-  call.on('stream',s=>{p.stream=s;ensureTile(p);const v=p.tile.querySelector('video');if(v.srcObject!==s){v.srcObject=s;v.play().catch(()=>{})}p.tile.querySelector('.wait').classList.add('hidden');watchVoice(p,s)});
+  call.on('stream',s=>{p.stream=s;ensureTile(p);const v=p.tile.querySelector('video');if(v.srcObject!==s){v.srcObject=s;v.play().catch(()=>{})}p.tile.querySelector('.wait').classList.add('hidden');watchVoice(p,s);if(recording)mixIn(s)});
   call.on('close',()=>{});call.on('error',()=>{});
 }
 function onData(p,d){
   if(!d||typeof d!=='object')return;
   if(d.t==='hello'||d.t==='state'){
     const wasNew=d.t==='hello'&&!p.greeted,hadHand=p.hand;
-    p.name=cleanName(d.name);p.mic=!!d.mic;p.cam=!!d.cam;p.sharing=!!d.sharing;p.hand=!!d.hand;p.lobby=!!d.lobby;
+    const hadRec=p.rec;
+    p.name=cleanName(d.name);p.mic=!!d.mic;p.cam=!!d.cam;p.sharing=!!d.sharing;p.hand=!!d.hand;p.lobby=!!d.lobby;p.rec=!!d.rec;
+    if(p.rec!==!!hadRec&&!(wasNew&&!p.rec)){toast(p.rec?p.name+' started recording':p.name+' stopped recording');addSys(p.rec?p.name+' started recording':p.name+' stopped recording')}
+    if(d.tx&&!txOn)setTx(true,p.name,false);
     if(wasNew){p.greeted=true;if(Date.now()-startedAt>4000){toast(p.name+' joined');addSys(p.name+' joined')}}
     if(p.hand&&!hadHand&&!wasNew)toast('✋ '+p.name+' raised a hand');
-    ensureTile(p);updateTile(p);refreshPeople();
+    ensureTile(p);updateTile(p);refreshPeople();updateNotices();
   } else if(d.t==='chat'){
     addChat({name:cleanName(p.name),text:String(d.text||'').slice(0,1000),ts:Number(d.ts)||Date.now(),mine:false});
+  } else if(d.t==='cap'){
+    const text=String(d.text||'').slice(0,500).trim();
+    if(text)addLine({name:cleanName(p.name),text,ts:Number(d.ts)||Date.now()});
+  } else if(d.t==='tx'){
+    setTx(!!d.on,cleanName(p.name),false);
   } else if(d.t==='react'){
     if(EMOJI.includes(d.e)&&p.tile)burst(p.tile,d.e);
   } else if(d.t==='roster'&&Array.isArray(d.ids)){
@@ -608,6 +665,7 @@ function dropPeer(id){
   if(p.greeted&&!leaving){toast(p.name+' left');addSys(p.name+' left')}
   layout();refreshPeople();
   if(p.lobby)maybeTakeOverLobby();
+  updateNotices();
 }
 
 // ---------- tiles ----------
@@ -696,9 +754,12 @@ function refreshBar(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))$('bShare').classList.add('hidden');
   $('bHand').classList.toggle('gold',handUp);$('bHand').title=handUp?'Lower hand':'Raise hand';
   $('bHand').querySelector('span').textContent=handUp?'Lower':'Hand';
-  updateSelf();refreshPeople();
+  $('bRec').classList.toggle('rec',recording);$('bRec').title=recording?'Stop recording and save the file':'Record this meeting';
+  $('bRec').querySelector('span').textContent=recording?'Stop':'Record';
+  $('bTx').classList.toggle('on',txOn);$('bTx').title=txOn?'Turn the transcript off':'Turn on the transcript for everyone';
+  updateSelf();refreshPeople();updateNotices();
 }
-$('bMic').onclick=()=>{if(!micReal)return toast('No microphone found. Check your browser’s site permissions.');micOn=!micOn;micTrack.enabled=micOn;refreshBar();broadcast({t:'state',...myState()})};
+$('bMic').onclick=()=>{if(!micReal)return toast('No microphone found. Check your browser’s site permissions.');micOn=!micOn;micTrack.enabled=micOn;refreshBar();broadcast({t:'state',...myState()});if(txOn){if(micOn)startRecog();else stopRecog()}};
 $('bCam').onclick=()=>{if(!camReal)return toast('No camera found. Check your browser’s site permissions.');camOn=!camOn;camTrack.enabled=camOn;refreshBar();broadcast({t:'state',...myState()})};
 $('bHand').onclick=()=>{handUp=!handUp;refreshBar();broadcast({t:'state',...myState()});if(handUp)toast('Your hand is up')};
 $('bShare').onclick=async()=>{
@@ -722,15 +783,16 @@ document.addEventListener('click',e=>{if(!e.target.closest('#reacts,#bReact')){$
 function openSide(tab){
   if(sideTab===tab){closeSide();return}
   sideTab=tab;$('side').classList.remove('hidden');
-  $('tabChat').classList.toggle('act',tab==='chat');$('tabPeople').classList.toggle('act',tab==='people');
-  $('chatPane').style.display=tab==='chat'?'flex':'none';$('people').classList.toggle('hidden',tab!=='people');
+  $('tabChat').classList.toggle('act',tab==='chat');$('tabPeople').classList.toggle('act',tab==='people');$('tabTx').classList.toggle('act',tab==='tx');
+  $('chatPane').style.display=tab==='chat'?'flex':'none';$('people').classList.toggle('hidden',tab!=='people');$('txPane').style.display=tab==='tx'?'flex':'none';
+  if(tab==='tx')$('txLines').scrollTop=1e9;
   $('bChat').classList.toggle('on',tab==='chat');$('bPeople').classList.toggle('on',tab==='people');
   if(tab==='chat'){unread=0;$('unread').classList.add('hidden');if(!DEMO)setTimeout(()=>$('chatIn').focus(),50);$('msgs').scrollTop=1e9}
   setTimeout(layout,0);
 }
 function closeSide(){sideTab=null;$('side').classList.add('hidden');$('bChat').classList.remove('on');$('bPeople').classList.remove('on');setTimeout(layout,0)}
 $('bChat').onclick=()=>openSide('chat');$('bPeople').onclick=()=>openSide('people');
-$('tabChat').onclick=()=>{sideTab=null;openSide('chat')};$('tabPeople').onclick=()=>{sideTab=null;openSide('people')};
+$('tabChat').onclick=()=>{sideTab=null;openSide('chat')};$('tabTx').onclick=()=>{sideTab=null;openSide('tx')};$('tabPeople').onclick=()=>{sideTab=null;openSide('people')};
 $('closeSide').onclick=closeSide;
 async function copyInvite(){
   if(DEMO)return toast('This is a demo room, so there’s no link to share.');
@@ -777,6 +839,8 @@ function refreshPeople(){
 
 // ---------- leave ----------
 function leave(show){
+  if(recording)stopRecording();
+  stopRecog();txOn=false;transcript.length=0;$('txLines').innerHTML='<div class="chat-empty" id="txEmpty">Tap Transcript to turn it on. What people say will show here.</div>';$('captions').classList.add('hidden');updateNotices();
   leaving=true;joinGen++;
   broadcast({t:'bye'});
   for(const p of [...peers.values()]){try{p.call&&p.call.close()}catch(e){}try{p.conn&&p.conn.close()}catch(e){}clearInterval(p.demoInt)}
@@ -793,6 +857,181 @@ window.addEventListener('pagehide',()=>{if(peer)leave(false)});
 $('rejoinBtn').onclick=async()=>{await initMedia();setTimeout(()=>enter(room,myName),400)};
 $('homeBtn').onclick=()=>{history.replaceState(null,'',location.pathname);$('ended').classList.add('hidden');$('lobby').classList.remove('hidden');lobbyFor(null);initMedia()};
 
+// ---------- notices ----------
+function updateNotices(){
+  const who=[...(recording?['You']:[]),...[...peers.values()].filter(p=>p.rec&&p.tile).map(p=>p.name)];
+  $('recNotice').classList.toggle('hidden',!who.length);
+  $('recText').textContent=!who.length?'':'Recording \u00b7 '+(who.length>2?who.length+' people':who.join(', '));
+  $('recNotice').title=who.length?'This meeting is being recorded by '+who.join(', '):'';
+  $('txNotice').classList.toggle('hidden',!txOn);
+}
+function saveFile(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},10000);
+}
+function stamp(){const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())}
+
+// ---------- recording: draws every tile onto one canvas, mixes everyone's audio, saves a video file ----------
+function mixIn(stream){
+  if(!recMix||!stream||!stream.getAudioTracks().length)return;
+  try{const src=recMix.ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));src.connect(recMix.dest);recMix.srcs.push(src)}catch(e){}
+}
+function drawCover(x,v,dx,dy,dw,dh){
+  const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return false;
+  const sc=Math.max(dw/vw,dh/vh),sw=dw/sc,sh=dh/sc;
+  try{x.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,dx,dy,dw,dh);return true}catch(e){return false}
+}
+function drawContain(x,v,dx,dy,dw,dh){
+  const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh)return false;
+  const sc=Math.min(dw/vw,dh/vh),w=vw*sc,h=vh*sc;
+  try{x.drawImage(v,dx+(dw-w)/2,dy+(dh-h)/2,w,h);return true}catch(e){return false}
+}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function drawTile(x,t,dx,dy,dw,dh){
+  roundRect(x,dx,dy,dw,dh,16);x.save();x.clip();
+  x.fillStyle='#17121f';x.fillRect(dx,dy,dw,dh);
+  const v=t.querySelector('video');const share=t.classList.contains('sharing');
+  const shown=!t.classList.contains('camoff')||share?(share?drawContain(x,v,dx,dy,dw,dh):drawCover(x,v,dx,dy,dw,dh)):false;
+  const name=t.querySelector('.nm').textContent;
+  if(!shown){
+    const r=Math.min(dw,dh)*0.17;x.fillStyle=t.querySelector('.avatar span').style.background||'#8b5cf6';
+    x.beginPath();x.arc(dx+dw/2,dy+dh/2,r,0,7);x.fill();
+    x.fillStyle='#fff';x.font='700 '+Math.round(r*0.8)+'px Sora, sans-serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(t.querySelector('.avatar span').textContent,dx+dw/2,dy+dh/2);
+  }
+  x.restore();
+  if(t.classList.contains('speaking')){x.lineWidth=4;x.strokeStyle='#a78bfa';roundRect(x,dx+2,dy+2,dw-4,dh-4,15);x.stroke()}
+  x.font='500 18px "DM Sans", sans-serif';x.textAlign='left';x.textBaseline='middle';
+  const label=name+(t.classList.contains('hand')?'  \u270B':'');const lw=x.measureText(label).width+24;
+  x.fillStyle='rgba(10,8,16,.7)';roundRect(x,dx+12,dy+dh-44,lw,32,16);x.fill();x.fillStyle='#f3effa';x.fillText(label,dx+24,dy+dh-28);
+}
+function drawFrame(x,W,H){
+  x.fillStyle='#0a0810';x.fillRect(0,0,W,H);
+  const tiles=[...document.querySelectorAll('#stage .tile')];if(!tiles.length)return;
+  const share=tiles.find(t=>t.classList.contains('sharing'));const g=10;
+  if(share){
+    const rest=tiles.filter(t=>t!==share);const side=rest.length?240:0;
+    drawTile(x,share,g,g,W-side-g*(rest.length?3:2),H-g*2);
+    const h=Math.min(135,(H-g*(rest.length+1))/Math.max(rest.length,1));
+    rest.forEach((t,i)=>drawTile(x,t,W-side-g,g+i*(h+g),side,h));
+  } else {
+    const n=tiles.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+    const cw=(W-g*(cols+1))/cols,ch=(H-g*(rows+1))/rows;
+    tiles.forEach((t,i)=>{const r=Math.floor(i/cols),c=i%cols;const inRow=r===rows-1?n-r*cols:cols;const off=(cols-inRow)*(cw+g)/2;drawTile(x,t,g+off+c*(cw+g),g+r*(ch+g),cw,ch)});
+  }
+  if(lastCaption&&Date.now()-lastCaption.at<6000){
+    x.font='500 26px "DM Sans", sans-serif';x.textAlign='center';x.textBaseline='middle';
+    const text=lastCaption.name+': '+lastCaption.text;const t=text.length>90?'\u2026'+text.slice(-89):text;const w=Math.min(W-80,x.measureText(t).width+40);
+    x.fillStyle='rgba(10,8,16,.8)';roundRect(x,(W-w)/2,H-80,w,50,14);x.fill();x.fillStyle='#fff';x.fillText(t,W/2,H-55,W-100);
+  }
+  x.font='600 18px "DM Sans", sans-serif';x.textAlign='right';x.fillStyle='rgba(255,255,255,.55)';x.fillText('GH Meet',W-20,H-22);
+}
+function startRecording(){
+  if(!window.MediaRecorder)return toast('This browser can\u2019t record. Try Chrome, Edge or Firefox on a computer.');
+  const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;let x=null;try{x=c.getContext('2d')}catch(e){}
+  if(!x||!c.captureStream)return toast('This browser can\u2019t record. Try Chrome, Edge or Firefox on a computer.');
+  drawFrame(x,W,H);recDraw=setInterval(()=>drawFrame(x,W,H),1000/20);
+  const tracks=[c.captureStream(20).getVideoTracks()[0]];
+  const ctx=getCtx();
+  if(ctx){try{ctx.resume&&ctx.resume();const dest=ctx.createMediaStreamDestination();recMix={ctx,dest,srcs:[]};if(micTrack)mixIn(new MediaStream([micTrack]));for(const p of peers.values())if(p.stream)mixIn(p.stream);tracks.push(...dest.stream.getAudioTracks())}catch(e){recMix=null}}
+  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+  const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+  try{recorder=new MediaRecorder(new MediaStream(tracks),type?{mimeType:type,videoBitsPerSecond:2500000}:undefined)}
+  catch(e){clearInterval(recDraw);recMix=null;return toast('Recording didn\u2019t start in this browser.')}
+  recChunks=[];
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+  recorder.onstop=()=>{
+    const mt=(recorder&&recorder.mimeType)||type||'video/webm';const ext=mt.includes('mp4')?'mp4':'webm';
+    const blob=new Blob(recChunks,{type:mt});recChunks=[];recorder=null;
+    if(blob.size){saveFile(blob,'gh-meet-'+(DEMO?'demo':room)+'-'+stamp()+'.'+ext);toast('Recording saved to your Downloads folder')}
+    else toast('The recording came out empty, so nothing was saved.');
+  };
+  recorder.start(1000);recording=true;recStart=Date.now();
+  refreshBar();broadcast({t:'state',...myState()});
+  toast('Recording. Everyone in the room sees a notice.');addSys('You started recording');
+}
+function stopRecording(){
+  if(!recording)return;recording=false;
+  clearInterval(recDraw);recDraw=null;
+  try{recorder&&recorder.state!=='inactive'&&recorder.stop()}catch(e){}
+  if(recMix){recMix.srcs.forEach(s=>{try{s.disconnect()}catch(e){}});recMix=null}
+  refreshBar();broadcast({t:'state',...myState()});addSys('You stopped recording');
+}
+$('bRec').onclick=()=>recording?stopRecording():startRecording();
+
+// ---------- transcript: each person's browser turns their own speech into text and shares it with the room ----------
+let lastCaption=null;
+$('txLang').value=store.get('ghmeet-lang')||($('txLang').querySelector('option[value="'+(navigator.language||'')+'"]')?navigator.language:'en-US');
+$('txLang').onchange=()=>{store.set('ghmeet-lang',$('txLang').value);if(recog){stopRecog();if(txOn&&micOn)startRecog()}};
+function txNoteText(){
+  if(DEMO)return'Demo room: these lines are samples.';
+  if(!SR)return'This browser can\u2019t turn your speech into text, so your words won\u2019t be in the transcript. Chrome, Edge or Safari can. You\u2019ll still see what others say.';
+  if(!micReal)return'No microphone found, so your words won\u2019t be in the transcript.';
+  return'Each person\u2019s own browser writes down what they say. Chrome sends speech to Google to do this.';
+}
+function setTx(on,by,mine){
+  if(on===txOn)return;
+  txOn=on;$('txNote').textContent=txNoteText();
+  if(on){
+    if(!DEMO&&micOn)startRecog();
+    toast(mine?'Transcript is on for everyone':by+' turned on the transcript');addSys(mine?'You turned on the transcript':by+' turned on the transcript');
+    if(mine&&sideTab!=='tx')openSide('tx');
+    if(DEMO)demoTalk();
+  } else {
+    stopRecog();showCaption(null);
+    toast(mine?'Transcript is off':by+' turned off the transcript');addSys(mine?'You turned off the transcript':by+' turned off the transcript');
+  }
+  if(mine)broadcast({t:'tx',on});
+  refreshBar();
+}
+$('bTx').onclick=()=>setTx(!txOn,myName,true);
+function startRecog(){
+  if(!SR||!micReal||recog||!txOn)return;
+  recogWant=true;
+  let r;try{r=new SR()}catch(e){return}
+  recog=r;r.continuous=true;r.interimResults=true;r.lang=$('txLang').value;
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i],text=String(res[0]&&res[0].transcript||'').trim();if(!text)continue;
+      if(res.isFinal){const ts=Date.now();addLine({name:myName,text,ts,mine:true});broadcast({t:'cap',text,ts})}
+      else interim+=text+' ';
+    }
+    if(interim)showCaption({name:myName,text:interim.trim(),interim:true});
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){recogWant=false;toast('Your browser blocked speech-to-text, so your words won\u2019t be in the transcript.')}
+    else if(e.error==='language-not-supported'){recogWant=false;toast('That language isn\u2019t available for the transcript in this browser.')}
+  };
+  r.onend=()=>{if(recog===r)recog=null;if(recogWant&&txOn&&micOn&&!leaving)setTimeout(startRecog,250)};
+  try{r.start()}catch(e){recog=null}
+}
+function stopRecog(){recogWant=false;const r=recog;recog=null;try{r&&r.stop()}catch(e){}}
+function addLine(line){
+  transcript.push({name:line.name,text:line.text,ts:line.ts});
+  $('txEmpty')&&$('txEmpty').remove();
+  const d=document.createElement('div');d.className='tline';
+  const w=document.createElement('div');w.className='tw';const b=document.createElement('b');b.textContent=line.mine?'You':line.name;w.append(b,document.createTextNode(new Date(line.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})));
+  const t=document.createElement('div');t.textContent=line.text;d.append(w,t);$('txLines').appendChild(d);$('txLines').scrollTop=1e9;
+  showCaption({name:line.mine?'You':line.name,text:line.text});
+}
+function showCaption(c){
+  const box=$('captions');clearTimeout(captionTimer);
+  if(!c||!txOn){box.classList.add('hidden');lastCaption=null;return}
+  box.innerHTML='';const d=document.createElement('div');const b=document.createElement('b');b.textContent=c.name;
+  const t=document.createElement('span');t.textContent=c.text;if(c.interim)t.className='interim';d.append(b,t);box.appendChild(d);
+  box.classList.remove('hidden');lastCaption={name:c.name,text:c.text,at:Date.now()};
+  captionTimer=setTimeout(()=>box.classList.add('hidden'),6000);
+}
+$('txSave').onclick=()=>{
+  if(!transcript.length)return toast('The transcript is empty so far.');
+  const when=new Date(transcript[0].ts);
+  const head='GH Meet transcript\nRoom: '+(DEMO?'demo':room)+'\nDate: '+when.toLocaleDateString([], {year:'numeric',month:'long',day:'numeric'})+'\n\n';
+  const body=transcript.map(l=>'['+new Date(l.ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'] '+l.name+': '+l.text).join('\n');
+  saveFile(new Blob([head+body+'\n'],{type:'text/plain;charset=utf-8'}),'gh-meet-transcript-'+(DEMO?'demo':room)+'-'+stamp()+'.txt');
+  toast('Transcript saved to your Downloads folder');
+};
+
 // ---------- demo room (#demo): sample people, no real call ----------
 function fakeVideo(hue,seed){
   const c=document.createElement('canvas');c.width=640;c.height=400;let x=null;try{x=c.getContext('2d')}catch(e){}if(!x)return{stream:null,int:0};let t=seed;
@@ -808,6 +1047,11 @@ function fakeVideo(hue,seed){
   draw();const int=setInterval(draw,80);
   const tr=c.captureStream?c.captureStream(12).getVideoTracks()[0]:null;
   return {stream:tr?new MediaStream([tr]):null,int};
+}
+function demoTalk(){
+  const lines=[['Pastor Ben','Thanks everyone for joining. Let\u2019s start with the songs for Sunday.'],['Grace Lim','I can lead the first two, and Joel will play keys.'],['Ate Mia','Should we practise on Saturday at four?'],['Pastor Ben','Saturday at four works. Please bring your song sheets.'],['Grace Lim','I\u2019ll send the chords in the chat after this call.']];
+  let i=0;const step=()=>{if(!txOn||!peers.size||i>=lines.length)return;const [n,t]=lines[i++];addLine({name:n,text:t,ts:Date.now()});const p=[...peers.values()].find(q=>q.name===n);for(const q of peers.values())q.tile&&q.tile.classList.toggle('speaking',q===p);setTimeout(step,2600)};
+  setTimeout(step,400);
 }
 function startDemo(){
   const people=[
