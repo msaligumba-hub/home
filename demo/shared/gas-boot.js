@@ -87,7 +87,7 @@
     el.innerHTML = `<div id="demoPanel" hidden>
   <p><b>This is a demo.</b> Everything here is sample data. Your changes stay on this device only and never touch the real app.</p>
   ${CFG.hint ? `<p>${CFG.hint}</p>` : ''}
-  <div class="row"><button type="button" id="demoReset">Reset demo</button><a href="https://marksph.art">All apps</a></div>
+  <div class="row"><button type="button" id="demoReset">Reset demo</button><a href="/demo/">All demos</a></div>
 </div><button type="button" id="demoToggle" aria-expanded="false">Demo</button>`;
     document.body.appendChild(el);
     const panel = el.querySelector('#demoPanel'), tog = el.querySelector('#demoToggle');

@@ -1,1 +1,79 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Demos</title><meta http-equiv="refresh" content="0; url=../"><script>location.replace('../')</script></head><body><a href="../">All apps</a></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demos — Mark Saligumba</title>
+<meta name="description" content="Try demo versions of apps by Mark Saligumba, with sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0a10;--line:#24212f;--text:#f1eff7;--muted:#a29fb3;--faint:#6f6b82;--accent:#a78bfa}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
+       background:radial-gradient(ellipse 50% 40% at 85% 0%,rgba(124,92,240,.16),transparent 70%) no-repeat,var(--bg);min-height:100vh}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+  nav{border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:600;font-size:15px;text-decoration:none;color:var(--text);display:flex;align-items:center;gap:10px}
+  .logo-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#a78bfa,#7c5cf0);color:#fff;display:grid;place-items:center;font-family:"Instrument Serif",serif;font-size:18px}
+  nav a.back{color:var(--muted);text-decoration:none;font-size:14px}
+  nav a.back:hover{color:var(--text)}
+  header.wrap{padding-top:64px;padding-bottom:40px}
+  .eyebrow{font-size:13px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:16px}
+  h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,6vw,60px);line-height:1.05;letter-spacing:-.02em}
+  h1 em{background:linear-gradient(90deg,#c4b5fd,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{margin-top:18px;font-size:17px;color:var(--muted);max-width:600px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  main.wrap{padding-bottom:72px}
+  .tile{display:flex;gap:16px;padding:20px;border-radius:20px;text-decoration:none;color:var(--text);
+        background:linear-gradient(145deg,#1c1928,#110f18);border:1px solid rgba(255,255,255,.04);
+        box-shadow:8px 8px 18px rgba(0,0,0,.65),-6px -6px 16px rgba(120,100,200,.07),inset 1px 1px 0 rgba(255,255,255,.07);
+        transition:transform .15s,box-shadow .15s,border-color .2s;-webkit-tap-highlight-color:transparent}
+  .tile:hover{border-color:rgba(167,139,250,.35)}
+  .tile:active{transform:scale(.98);box-shadow:inset 6px 6px 14px rgba(0,0,0,.7)}
+  .ico{flex:0 0 48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,var(--c1),var(--c2));box-shadow:0 6px 18px -4px var(--glow),inset 1px 1px 0 rgba(255,255,255,.3)}
+  .ico svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tile h3{font-size:16.5px;font-weight:600;margin-bottom:4px}
+  .tile p{font-size:13.5px;color:var(--muted)}
+  .login{margin-top:10px;font-size:12.5px;color:var(--faint)}
+  .login code{font-family:ui-monospace,Consolas,monospace;background:#221e30;color:#fff;padding:1px 6px;border-radius:6px;font-size:12px}
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="../"><span class="logo-mark">M</span>Mark Saligumba</a><a class="back" href="../">← All apps</a></div></nav>
+<header class="wrap">
+  <div class="eyebrow">Demos</div>
+  <h1>Try the apps <em>with sample data.</em></h1>
+  <p class="lead">Each demo is the real app filled with made-up records. Anything you change stays on your device and never touches the live apps. Use the login shown on each card.</p>
+</header>
+<main class="wrap grid" id="grid"></main>
+<footer><div class="wrap">© <span id="yr"></span> Mark Saligumba</div></footer>
+<script>
+const I = {
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/>',
+  building:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>',
+  cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+  basket:'<path d="M4 9h16l-1.5 10a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7z"/><path d="M8 9l4-6 4 6"/>',
+  play:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M10 8.5v7l6-3.5z"/>'
+};
+const D = [
+  ['GH Song Book','songbook','music',['#f472b6','#db2777','rgba(236,72,153,.55)'],'Lyrics and chords for a worship team, with set lists and follow mode.','Name <code>Demo Leader</code> · PIN <code>1234</code>'],
+  ['GH 201 Files','files201','folder',['#fbbf24','#d97706','rgba(245,158,11,.5)'],'Member records, membership form, birthday and anniversary greetings.','User <code>admin</code> · password <code>demo1234</code>'],
+  ['Project Cyrus','cyrus','building',['#34d399','#059669','rgba(16,185,129,.5)'],'Building fund collections and pledge summary.','Access code <code>ADMIN1</code>'],
+  ['GHDTC Enrollment','enroll','cap',['#fb923c','#ea580c','rgba(249,115,22,.5)'],'Student records, IDs and tuition payments.','Admin code <code>111111</code>'],
+  ['The Laundry Clinic','laundry','basket',['#22d3ee','#0891b2','rgba(6,182,212,.5)'],'Laundry shop orders, payments and daily cash report.','Admin code <code>111111</code>'],
+  ['GHFlix','ghflix','play',['#f87171','#dc2626','rgba(239,68,68,.55)'],'A Netflix-style family video library.','Code <code>12345678</code>']
+];
+document.getElementById('grid').innerHTML = D.map(([n,p,ic,c,d,l]) => `
+  <a class="tile" href="${p}/">
+    <div class="ico" style="--c1:${c[0]};--c2:${c[1]};--glow:${c[2]}"><svg viewBox="0 0 24 24">${I[ic]}</svg></div>
+    <div><h3>${n}</h3><p>${d}</p><div class="login">${l}</div></div>
+  </a>`).join('');
+document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
