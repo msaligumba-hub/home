@@ -41,7 +41,7 @@ textarea.in{min-height:120px;resize:vertical;line-height:1.45}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--card2);color:var(--mute);white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.s-New{color:var(--new)}.s-Open{color:var(--open)}.s-In.progress,.s-Inprogress{color:var(--prog)}.s-Waiting{color:var(--wait)}.s-Resolved{color:var(--done)}.s-Closed{color:var(--closed)}
+.s-New{color:var(--new)}.s-Open{color:var(--open)}.s-Inprogress{color:var(--prog)}.s-Waiting{color:var(--wait)}.s-Resolved{color:var(--done)}.s-Closed{color:var(--closed)}
 .p-Urgent{color:var(--red)}.p-High{color:var(--prog)}.p-Low{color:var(--closed)}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;z-index:90;box-shadow:var(--sh);max-width:calc(100vw - 32px)}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--viSoft);border-top-color:var(--vi);animation:sp .8s linear infinite}
@@ -52,7 +52,7 @@ textarea.in{min-height:120px;resize:vertical;line-height:1.45}
 <!-- ============ PUBLIC: send a request ============ -->
 <style>
 .pub{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
-.pub .side{background:#0f0c18;color:#f2effa;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:30px;position:relative;overflow:hidden}
+.pub .side{background:#0f0c18;color:#f2effa;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:30px;position:sticky;top:0;height:100dvh;overflow:hidden}
 .pub .side::after{content:"";position:absolute;width:520px;height:520px;right:-180px;bottom:-200px;border-radius:50%;background:radial-gradient(closest-side,rgb(124 92 240/.55),transparent);pointer-events:none}
 .brand{display:flex;align-items:center;gap:12px;font-weight:700}
 .brand .mk{width:40px;height:40px;border-radius:12px;background:var(--vi);display:grid;place-items:center}
@@ -78,7 +78,7 @@ textarea.in{min-height:120px;resize:vertical;line-height:1.45}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .foot{margin-top:28px;font-size:14px;color:var(--mute);text-align:center}
 .foot a{color:var(--mute)}
-@media(max-width:860px){.pub{grid-template-columns:1fr}.pub .side{padding-bottom:34px}.pub .side h1{font-size:38px}.steps{display:none}}
+@media(max-width:860px){.pub{grid-template-columns:1fr}.pub .side{padding-bottom:34px;position:relative;height:auto}.pub .side h1{font-size:38px}.steps{display:none}}
 @media(max-width:520px){.g2{grid-template-columns:1fr}}
 
 /* the stub */
@@ -472,7 +472,7 @@ function renderBoard(){
 }
 function card(t){const needs=t.lastBy==='requester'&&t.status!=='New'&&t.status!=='Resolved';
   return `<button class="tk ${t.priority==='Urgent'?'urg':t.priority==='High'?'hi':''}" data-id="${esc(t.id)}"><div class="l1"><span class="mono">${esc(t.id)}</span><span>${esc(ago(t.created))}</span></div>
-  <div class="sj">${needs?'<span class="dot" title="New message from requester"></span> ':''}${esc(t.subject)}</div>
+  <div class="sj">${needs?'<span class="dot" title="Needs a reply from the team"></span> ':''}${esc(t.subject)}</div>
   <div class="l3">${t.assignee?`<span class="av" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>`:'<span class="av" title="Not assigned" style="background:transparent;border:1.5px dashed var(--line)"></span>'}<span>${esc(t.name)}</span>${t.priority!=='Normal'?`<span class="p-${t.priority}" style="font-weight:700">${esc(t.priority)}</span>`:''}${t.messages?`<span>· ${t.messages} msg</span>`:''}</div></button>`}
 $('#q').oninput=()=>renderBoard();$('#fCat').onchange=renderBoard;$('#fWho').onchange=renderBoard;
 $('#vBoard').onclick=()=>{view='board';localStorage.setItem('hd_view',view);renderBoard()};$('#vList').onclick=()=>{view='list';localStorage.setItem('hd_view',view);renderBoard()};
