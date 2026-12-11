@@ -224,7 +224,17 @@
     alert() { return 'OK'; }, prompt() { return { getSelectedButton: () => 'CANCEL', getResponseText: () => '' }; },
     showModalDialog() {}, showSidebar() {}, Button: { OK: 'OK', CANCEL: 'CANCEL', YES: 'YES', NO: 'NO' }, ButtonSet: { OK: 0, OK_CANCEL: 1, YES_NO: 2 }
   };
+  function scratchSpreadsheet(name) {
+    const sheets = [{ name: 'Sheet1', rows: [], text: {}, frozen: 0, hidden: false, id: 0 }];
+    const o = {
+      getSheets: () => sheets.map(x => new Sheet(x)), getSheetByName: n => { const x = sheets.find(y => y.name === n); return x ? new Sheet(x) : null; },
+      insertSheet(n) { const x = { name: n || 'Sheet' + (sheets.length + 1), rows: [], text: {}, frozen: 0, hidden: false, id: sheets.length }; sheets.push(x); return new Sheet(x); },
+      getUrl: () => 'about:blank#demo-report-not-saved', getId: () => 'demo-scratch', getName: () => name, getSpreadsheetTimeZone: () => TZ
+    };
+    return o;
+  }
   window.SpreadsheetApp = {
+    create: scratchSpreadsheet,
     getActive: () => SS, getActiveSpreadsheet: () => SS, openById: () => SS, openByUrl: () => SS, getUi: () => UI, flush() { save(); },
     newDataValidation() { const b = new Proxy({}, { get: () => () => b }); return b; },
     BorderStyle: {}, WrapStrategy: {}, ProtectionType: {}
@@ -393,6 +403,7 @@
   /* ---------------- Drive (pretend files kept in this browser) ---------------- */
   function iter(list) { let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; }
   function file(id) {
+    if (id === 'demo-spreadsheet' && !DB.files[id]) DB.files[id] = { name: 'Demo data', mime: 'application/vnd.google-apps.spreadsheet', data: '', folder: 'root', created: Date.now(), trashed: false };
     const f = DB.files[id];
     if (!f) throw new Error('No item with the given ID could be found. (' + id + ')');
     const self = {

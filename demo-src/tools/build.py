@@ -58,8 +58,10 @@ def build(app, repo, server_path, page_files):
     src, dst = SRC / repo, OUT / app
     if dst.exists(): shutil.rmtree(dst)
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns('.git', '.github', 'CNAME', 'README.md', '*.gs', 'apps-script', 'docs', 'tools'))
-    own = HERE / 'apps' / app / 'server.js'
-    (dst / 'server.js').write_text(own.read_text() if own.exists() else no_live(wrap_server((src / server_path).read_text()), app))
+    own, gs = HERE / 'apps' / app / 'server.js', HERE / 'apps' / app / 'Code.gs'
+    code = (own.read_text() if own.exists() else
+            no_live(wrap_server((gs if gs.exists() else src / server_path).read_text()), app))
+    (dst / 'server.js').write_text(code)
     for pf in page_files:
         p = dst / pf
         t = no_live(p.read_text(), app)
@@ -76,8 +78,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'shared').exists(): shutil.rmtree(OUT / 'shared')
 shutil.copytree(HERE / 'shared', OUT / 'shared')
 
-APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus']
+APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry']
 if 'enroll' in APPS: build('enroll', 'enroll', 'apps-script/Code.gs', ['index.html', 'config.js'])
 if 'songbook' in APPS: build('songbook', 'GHSongBook', 'Code.gs', ['index.html'])
 if 'files201' in APPS: build201()
 if 'cyrus' in APPS: build('cyrus', 'projectcyrus', None, ['index.html'])
+if 'laundry' in APPS: build('laundry', 'LaundyClinic', None, ['index.html'])

@@ -11,3 +11,4 @@ To rebuild after changing an app:
 
 - `apps/<app>/demo-config.js`: sample data and the login hint shown in the demo badge
 - `apps/cyrus/server.js`: stand-in server for Project Cyrus (its Code.gs is not on GitHub)
+- `apps/laundry/Code.gs`: copy of the Laundry Clinic server code (shop phone replaced), since it is not on GitHub
