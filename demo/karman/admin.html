@@ -157,6 +157,8 @@ details.card>div{padding-bottom:16px}
       <div class="f"><label for="s_off">Weekly closed day</label><select id="s_off"><option value="-1">None</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
       <div class="f"><label for="s_gst">GST %</label><input id="s_gst" type="number" min="0" max="28" step="0.5"></div>
       <div class="f w"><label for="s_wa">Studio WhatsApp number</label><div class="ph"><span>+91</span><input id="s_wa" inputmode="numeric" maxlength="10"></div></div>
+      <div class="f w"><label>Bay time per service</label><div class="note">How long each job keeps a bay busy. Bookings can't overlap beyond your cars-per-slot.</div></div>
+      <div class="f w"><div class="form" id="s_dur"></div></div>
       <div class="f w"><label>Prices (₹, before GST)</label></div>
       <div class="f w"><div class="form" id="s_prices"></div></div>
       <div class="acts f w" style="margin:0"><button class="btn red sm" id="save" type="button">Save</button><span class="note" id="savemsg"></span></div>
@@ -194,7 +196,7 @@ $('#alld').onclick = () => { $('#fdate').value = ''; render(); };
 ['#fdate', '#fstat', '#fq'].forEach(s => $(s).addEventListener('input', render));
 
 function card(b) {
-  return `<div class="card bc ${esc(b.status.replace(' ', ''))}"><div class="row"><div><h3>${esc(b.name)}</h3><div class="id">${esc(b.id)} · ${esc(b.src || 'App')} · ${t12(b.time)}</div></div>
+  return `<div class="card bc ${esc(b.status.replace(' ', ''))}"><div class="row"><div><h3>${esc(b.name)}</h3><div class="id">${esc(b.id)} · ${esc(b.src || 'App')} · ${t12(b.time)}–${t12(m2t(bEnd(b)))}</div></div>
   <span style="margin-left:auto;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${b.clash ? '<span class="badge b-clash">Slot clash</span>' : ''}${b.dirty && SYNC() ? '<span class="badge b-wait">Not synced</span>' : ''}<span class="badge b-${esc(b.status.replace(' ', ''))}">${esc(b.status)}</span></span></div>
   <div class="meta">${esc(b.car)} (${esc(b.type)}) · ${esc(b.reg)} · +91 ${esc(b.phone)}<br>${b.svcs.map(s => esc(s.n)).join(', ')} · <b>${b.from ? 'from ' : ''}${inr(b.tot)}</b>${b.notes ? `<br><i>“${esc(b.notes)}”</i>` : ''}</div>
   <div class="acts"><select class="btn sm" data-st="${esc(b.id)}" aria-label="Status">${STATS.map(s => `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="btn sm" data-view="${esc(b.id)}" type="button">View</button><a class="btn sm" href="https://wa.me/91${esc(b.phone)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`;
@@ -215,8 +217,8 @@ function render() {
     const closed = isOff(pd(fd));
     if (closed && !L.length) h = '<div class="empty">Closed on this day.</div>';
     else if (!times.length) h = '<div class="empty">No bookings match.</div>';
-    else h = '<div class="sched">' + times.map(t => { const B = L.filter(b => b.time === t); const used = B.filter(b => b.status !== 'Cancelled').length; const free = set.bays - used;
-      return `<div class="srow"><div class="tm">${t12(t)}<small>${used}/${set.bays} bays</small></div><div class="bk">${B.map(card).join('')}${!fs && !q && free > 0 ? `<div class="free">${free} bay${free > 1 ? 's' : ''} free</div>` : ''}</div></div>`; }).join('') + '</div>';
+    else h = '<div class="sched">' + times.map(t => { const B = L.filter(b => b.time === t); const used = covering(intervals(fd), t2m(t)).length; const free = set.bays - used;
+      return `<div class="srow"><div class="tm">${t12(t)}<small>${used}/${set.bays} bays</small></div><div class="bk">${B.map(card).join('')}${!fs && !q && free > 0 ? `<div class="free">${free} bay${free > 1 ? 's' : ''} free</div>` : ''}${!fs && !q && free <= 0 && !B.length ? '<div class="free">All bays busy with earlier jobs</div>' : ''}</div></div>`; }).join('') + '</div>';
   } else {
     if (!L.length) h = '<div class="empty">No bookings yet. Share the customer link to get started.</div>';
     let last = ''; for (const b of L) { if (b.date !== last) { h += `<h3 class="dh">${esc(fdate(b.date))}</h3>`; last = b.date; } h += `<div style="margin-bottom:10px">${card(b)}</div>`; }
@@ -240,12 +242,14 @@ $('#ov').onclick = e => { if (e.target.id === 'ov') $('#ov').classList.add('hide
 function fillSet() {
   $('#s_open').value = set.open; $('#s_close').value = set.close; $('#s_len').value = String(set.len); $('#s_bays').value = set.bays; $('#s_off').value = String(set.off);
   $('#s_gst').value = set.gst; $('#s_wa').value = set.wa; $('#s_url').value = set.url || ''; $('#s_key').value = staffKey;
+  const DO = [[60, '1 hr'], [90, '1.5 hrs'], [120, '2 hrs'], [180, '3 hrs'], [240, '4 hrs'], [300, '5 hrs'], [360, '6 hrs'], [0, 'Rest of the day']];
+  $('#s_dur').innerHTML = SVCS.map(s => { const v = durOf(s.id); return `<div class="f"><label for="du_${s.id}">${esc(s.n)}</label><select id="du_${s.id}">${DO.map(([m, l]) => `<option value="${m}" ${m === v ? 'selected' : ''}>${l}</option>`).join('')}${DO.some(x => x[0] === v) ? '' : `<option value="${v}" selected>${hrs(v)}</option>`}</select></div>`; }).join('');
   $('#s_prices').innerHTML = svcs().map(s => `<div class="f"><label for="pr_${s.id}">${esc(s.n)}${s.from ? ' (from)' : ''}</label><input id="pr_${s.id}" type="number" min="0" step="50" value="${s.p}"></div>`).join('');
 }
 $('#save').onclick = () => {
   const o = $('#s_open').value, c = $('#s_close').value; if (!o || !c || o >= c) { $('#savemsg').textContent = 'Closing time must be after opening time'; return; }
-  const prices = {}; for (const s of SVCS) { const v = +$('#pr_' + s.id).value; if (v >= 0) prices[s.id] = v; }
-  set = Object.assign({}, set, { open: o, close: c, len: +$('#s_len').value, bays: Math.max(1, +$('#s_bays').value || 1), off: +$('#s_off').value, gst: +$('#s_gst').value || 0, wa: $('#s_wa').value.replace(/\D/g, '').slice(0, 10), prices });
+  const prices = {}, dur = {}; for (const s of SVCS) { const v = +$('#pr_' + s.id).value; if (v >= 0) prices[s.id] = v; dur[s.id] = +$('#du_' + s.id).value; }
+  set = Object.assign({}, set, { open: o, close: c, len: +$('#s_len').value, bays: Math.max(1, +$('#s_bays').value || 1), off: +$('#s_off').value, gst: +$('#s_gst').value || 0, wa: $('#s_wa').value.replace(/\D/g, '').slice(0, 10), prices, dur });
   sv('kd_set', set); sv('kd_setdirty', 1); $('#savemsg').textContent = 'Saved'; render(); sync(); setTimeout(() => $('#savemsg').textContent = '', 2000);
 };
 $('#ssave').onclick = () => { set.url = $('#s_url').value.trim(); sv('kd_set', set); staffKey = $('#s_key').value.trim(); sv('kd_key', staffKey); syncErr = ''; sync(); };

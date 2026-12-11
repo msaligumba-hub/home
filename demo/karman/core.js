@@ -13,8 +13,10 @@ const SVCS = [
   { id: 'ppf', g: 'Protection',  n: 'PPF',                             d: 'Clear Paint Protection Film against chips and scratches', p: 50000, from: 1, img: 'img/ppf.jpg' },
   { id: 'pj',  g: 'Body & paint', n: 'Dent Paint + Full Car Paint Job', d: 'Dent removal, body work and a full respray', p: 50000, from: 1, img: 'img/paint.jpg' }
 ];
-const DEF_SET = { open: '09:00', close: '19:00', len: 60, bays: 2, off: -1, gst: 18, wa: '', prices: {} };
-const PUB_KEYS = ['open', 'close', 'len', 'bays', 'off', 'gst', 'wa', 'prices'];
+const DEF_SET = { open: '09:00', close: '19:00', len: 60, bays: 2, off: -1, gst: 18, wa: '', prices: {}, dur: {} };
+/* How long each service keeps a bay busy, in minutes. 0 = the rest of the day. The studio can change these. */
+const DEF_DUR = { bw: 60, pw: 60, bd: 180, pd: 180, cc: 0, ppf: 0, pj: 0 };
+const PUB_KEYS = ['open', 'close', 'len', 'bays', 'off', 'gst', 'wa', 'prices', 'dur'];
 const STATS = ['Confirmed', 'In progress', 'Completed', 'Cancelled'];
 
 const $ = s => document.querySelector(s);
@@ -46,12 +48,28 @@ function slotList() {
   while (t + +set.len <= end) { out.push(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')); t += +set.len; }
   return out;
 }
-function taken(date, time, skip) {
-  const loc = books.filter(b => b.date === date && b.time === time && b.status !== 'Cancelled' && b.id !== skip);
-  if (!remote.slots) return loc.length;
-  const r = remote.slots[date + ' ' + time] || 0;
-  return Math.max(loc.length, r + loc.filter(b => !b.synced).length);
+/* ===== Bay capacity: each booking holds a bay from its start until its end ===== */
+const t2m = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const m2t = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const durOf = id => { const v = set.dur && set.dur[id] !== undefined ? set.dur[id] : DEF_DUR[id]; return v === undefined ? +set.len : +v; };
+function needMins(ids) {               // 0 = rest of the day
+  if (!ids.length) return +set.len;
+  const d = ids.map(durOf); if (d.some(x => x === 0)) return 0;
+  return Math.max(+set.len, Math.ceil(d.reduce((a, b) => a + b, 0) / set.len) * set.len);
 }
+const span = (time, need) => { const S = t2m(time); return [S, need === 0 ? t2m(set.close) : S + need]; };
+const bEnd = b => b.end ? t2m(b.end) : t2m(b.time) + (+b.len || +set.len);
+function intervals(date, skip) {      // every booking on that day, from Google + this device, without duplicates
+  const out = [], seen = new Set();
+  const R = remote.slots && Array.isArray(remote.slots[date]) ? remote.slots[date] : [];
+  for (const [id, s, e] of R) { seen.add(id); if (id === skip) continue; const l = books.find(b => b.id === id); if (l && l.status === 'Cancelled') continue; out.push([s, e, id]); }
+  for (const b of books) if (b.date === date && b.status !== 'Cancelled' && b.id !== skip && !seen.has(b.id)) out.push([t2m(b.time), bEnd(b), b.id]);
+  return out;
+}
+const covering = (iv, p) => iv.filter(([s, e]) => s <= p && e > p);
+function peak(iv, S, E) { let m = 0; for (const p of [S, ...iv.map(x => x[0]).filter(p => p > S && p < E)]) m = Math.max(m, covering(iv, p).length); return m; }
+const freeBays = (date, S, E, skip) => set.bays - peak(intervals(date, skip), S, E);
+const hrs = m => m % 60 ? (m / 60).toFixed(1) + ' hrs' : (m / 60) + (m === 60 ? ' hr' : ' hrs');
 function calc(ids) {
   const L = svcs().filter(s => ids.includes(s.id)); const sub = L.reduce((a, s) => a + s.p, 0); const g = sub * (+set.gst) / 100;
   return { L, sub, g, tot: sub + g, from: L.some(s => s.from) };
@@ -88,6 +106,17 @@ function merge(list) {
     else if (!l.dirty && (+r.upd || 0) >= (+l.upd || 0)) Object.assign(l, r, { synced: 1 });
     else if (r.clash) l.clash = 1;
   }
+}
+async function refreshSlots() {        // quick availability check (used when a date is opened)
+  if (!SYNC() || !navigator.onLine) return false;
+  try { const s = await api({ action: 'slots' }); remote.slots = s.slots || {}; if (s.settings && !ld('kd_setdirty', 0)) { set = Object.assign({}, DEF_SET, set, s.settings); sv('kd_set', set); } return true; }
+  catch (e) { return false; }
+}
+/* Customer booking: Google checks the slot under a lock and says yes or "full". Nothing is promised until it does. */
+async function bookOnline(b) {
+  const j = await api({}, { action: 'book', token: CONFIG.token, booking: strip(b) });
+  if (j.slots) remote.slots = j.slots;
+  return j;   // {ok, full?, saved?}
 }
 async function sync() {
   if (syncing || !SYNC() || !navigator.onLine) { syncUI(); return; }

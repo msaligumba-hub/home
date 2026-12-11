@@ -204,7 +204,7 @@ function renderSvcs() {
     <span class="body"><span class="nm">${esc(s.n)}</span><span class="d">${esc(s.d)}</span><span class="pr">${s.from ? '<small>from</small>' : ''}${inr(s.p)}<small>+ GST</small></span></span></span></button>`).join('');
 }
 $('#svcs').addEventListener('click', e => { const b = e.target.closest('.svc'); if (!b) return; const id = b.dataset.id;
-  st.sel.has(id) ? st.sel.delete(id) : st.sel.add(id); b.classList.toggle('on', st.sel.has(id)); b.setAttribute('aria-pressed', st.sel.has(id)); renderSum(); });
+  st.sel.has(id) ? st.sel.delete(id) : st.sel.add(id); b.classList.toggle('on', st.sel.has(id)); b.setAttribute('aria-pressed', st.sel.has(id)); renderSlots(); renderSum(); });
 const tilt = matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches;
 if (tilt) {
   $('#svcs').addEventListener('pointermove', e => { const c = e.target.closest('.svc'); if (!c) return; const r = c.getBoundingClientRect();
@@ -223,14 +223,20 @@ function renderDays() {
     h += `<button type="button" class="key day ${st.date === k ? 'on' : ''}" data-d="${k}" ${off ? 'disabled' : ''}><small>${i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('en-IN', { month: 'short' })}</small></button>`; }
   $('#days').innerHTML = h; $('#dlabel').textContent = st.date ? fdate(st.date) : '';
 }
-$('#days').addEventListener('click', e => { const b = e.target.closest('.day'); if (!b || b.disabled) return; st.date = b.dataset.d; st.time = null; renderDays(); renderSlots(); renderSum(); });
+$('#days').addEventListener('click', e => { const b = e.target.closest('.day'); if (!b || b.disabled) return; st.date = b.dataset.d; st.time = null; renderDays(); renderSlots(); renderSum(); refreshSlots().then(ok => ok && renderSlots()); });
 function renderSlots() {
   if (!st.date) { $('#slots').innerHTML = ''; return; }
   const now = new Date(); const isToday = st.date === ymd(now); const mins = now.getHours() * 60 + now.getMinutes(); let free = 0;
-  $('#slots').innerHTML = slotList().map(t => { const [h, m] = t.split(':').map(Number); const past = isToday && h * 60 + m <= mins; const left = set.bays - taken(st.date, t); const dis = past || left <= 0; if (!dis) free++;
+  const need = needMins([...st.sel]); const close = t2m(set.close);
+  $('#slots').innerHTML = slotList().map(t => { const [S, E] = span(t, need); const past = isToday && S <= mins; const late = need !== 0 && E > close;
+    const left = freeBays(st.date, S, E); const dis = past || late || left <= 0; if (!dis) free++;
     if (dis && st.time === t) st.time = null;
-    return `<button type="button" class="key slot ${st.time === t ? 'on' : ''} ${!dis && left === 1 && set.bays > 1 ? 'few' : ''}" data-t="${t}" ${dis ? 'disabled' : ''}><b>${t12(t)}</b><small>${past ? 'Passed' : left <= 0 ? 'Full' : left === 1 && set.bays > 1 ? 'Last bay' : left + ' bays free'}</small></button>`; }).join('');
-  $('#slotnote').textContent = free ? 'For coating, PPF and paint jobs that take more than a day, your slot is the drop-off time.' : 'No free slots on this day — please pick another date.';
+    const few = !dis && left === 1 && set.bays > 1;
+    return `<button type="button" class="key slot ${st.time === t ? 'on' : ''} ${few ? 'few' : ''}" data-t="${t}" ${dis ? 'disabled' : ''}><b>${t12(t)}</b><small>${past ? 'Passed' : late ? 'Too late' : left <= 0 ? 'Full' : few ? 'Last bay' : left + ' bays free'}</small></button>`; }).join('');
+  const sel = [...st.sel].length;
+  $('#slotnote').textContent = !free ? 'No free slots on this day for the services you picked — please try another date.'
+    : need === 0 ? 'Coating, PPF and paint work keep the car with us for the day (often longer) — your slot is the drop-off time.'
+    : sel ? 'Your services keep a bay busy for about ' + hrs(need) + ', so we only show times with a bay free for that long.' : 'Pick your services first — longer jobs need longer free times.';
 }
 $('#slots').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b || b.disabled) return; st.time = b.dataset.t; renderSlots(); renderSum();
   if (innerWidth < 1000) setTimeout(() => $('#details').scrollIntoView({ behavior: 'smooth' }), 250); });
@@ -263,23 +269,41 @@ function validate() {
   return ok;
 }
 fld('ph').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10));
-function confirmBooking() {
+let busy = false;
+async function confirmBooking() {
+  if (busy) return;
   if (!st.sel.size) { toast('Pick at least one service'); $('#services').scrollIntoView(); return; }
   if (!st.time) { toast('Pick a time slot'); $('#when').scrollIntoView(); return; }
   if (!validate()) { $('#details').scrollIntoView(); return; }
-  if (taken(st.date, st.time) >= set.bays) { toast('That slot just filled up — please pick another'); renderSlots(); return; }
+  const online = !!SYNC() && !walkin;            // customers book live with Google; studio walk-ins may be offline
+  if (online && !navigator.onLine) { toast("You're offline — connect to the internet to book"); return; }
+  const need = needMins([...st.sel]); const [S, E] = span(st.time, need);
+  if (freeBays(st.date, S, E) <= 0) { toast('That time is no longer free — please pick another'); renderSlots(); return; }
   const c = calc([...st.sel]);
-  const b = { id: newId(), created: new Date().toISOString(), date: st.date, time: st.time, svcs: c.L.map(s => ({ id: s.id, n: s.n, p: s.p, from: !!s.from })),
+  const b = { id: newId(), created: new Date().toISOString(), date: st.date, time: st.time, end: m2t(E), svcs: c.L.map(s => ({ id: s.id, n: s.n, p: s.p, from: !!s.from })),
     sub: c.sub, gst: +set.gst, gstAmt: c.g, tot: c.tot, from: c.from, name: fld('nm').value.trim(), phone: fld('ph').value, car: fld('car').value.trim(),
     reg: fld('reg').value.trim().toUpperCase(), type: st.type, notes: fld('nt').value.trim(), status: 'Confirmed', src: walkin ? 'Walk-in' : 'App',
     len: +set.len, bays: +set.bays, upd: Date.now(), dirty: 1 };
+  if (online) {
+    busy = true; setBusy(true);
+    try {
+      const j = await bookOnline(b);
+      if (j.full) { st.time = null; renderSlots(); renderSum(); toast('Sorry — that time was just taken. Please pick another.'); $('#when').scrollIntoView(); return; }
+      b.dirty = 0; b.synced = 1;
+    } catch (e) { toast("Couldn't reach the studio — please try again"); return; }
+    finally { busy = false; setBusy(false); }
+  }
   books.push(b); saveBooks();
   if (!walkin) { mineIds.push(b.id); sv('kd_mine', mineIds); sv('kd_last', { nm: b.name, ph: b.phone, car: b.car, reg: b.reg, type: b.type }); }
-  ticket(b, true); sync();
+  ticket(b, true); if (!online) sync();
   st.sel.clear(); st.time = null; fld('nt').value = '';
   if (walkin) ['nm', 'ph', 'car', 'reg'].forEach(k => fld(k).value = '');
   renderSvcs(); renderSlots(); renderSum(); mineCount();
 }
+function setBusy(on) { ['#go1', '#go2'].forEach(s => { const x = $(s); x.disabled = on; x.dataset.t = x.dataset.t || x.textContent; x.textContent = on ? 'Checking slot…' : x.dataset.t; }); }
+function offlineUI() { const off = !!SYNC() && !walkin && !navigator.onLine;
+  ['#go1', '#go2'].forEach(s => { const x = $(s); if (busy) return; x.disabled = off; x.textContent = off ? (s === '#go1' ? "You're offline — connect to book" : 'Offline') : (s === '#go1' ? 'Confirm booking' : 'Confirm'); }); }
+addEventListener('online', offlineUI); addEventListener('offline', offlineUI);
 $('#go1').onclick = confirmBooking; $('#go2').onclick = confirmBooking;
 
 function ticket(b, fresh) {
@@ -287,6 +311,7 @@ function ticket(b, fresh) {
   <div class="bigid">${esc(b.id)}</div>
   <div class="ticket">
     <div class="r"><span>When</span><span>${esc(fdate(b.date))}, ${t12(b.time)}</span></div>
+    ${b.end ? `<div class="r"><span>Bay booked until</span><span>${t12(b.end)}</span></div>` : ''}
     <div class="r"><span>Car</span><span>${esc(b.car)} · ${esc(b.reg)}</span></div>
     <div class="r"><span>Name</span><span>${esc(b.name)} · +91 ${esc(b.phone)}</span></div>
     ${b.svcs.map(s => `<div class="r"><span>${esc(s.n)}</span><span>${s.from ? 'from ' : ''}${inr(s.p)}</span></div>`).join('')}
@@ -323,7 +348,7 @@ $('#mineb').onclick = showMine;
 const last = walkin ? null : ld('kd_last', null);
 if (last) { fld('nm').value = last.nm || ''; fld('ph').value = last.ph || ''; fld('car').value = last.car || ''; fld('reg').value = last.reg || ''; st.type = last.type || st.type; }
 function all() { renderSvcs(); renderDays(); renderSlots(); renderType(); renderSum(); mineCount(); $('#fwa').innerHTML = set.wa ? `WhatsApp: <a href="https://wa.me/91${esc(set.wa)}" target="_blank" rel="noopener">+91 ${esc(set.wa)}</a>` : ''; }
-all();
+all(); offlineUI();
 window.onKDSync = () => { renderSvcs(); renderSlots(); renderSum(); mineCount(); };
 setInterval(renderSlots, 60000);
 }

@@ -89,6 +89,37 @@ def build_karman():
     for f in ('demo-config.js', 'server.js'): shutil.copy(HERE / 'apps' / app / f, dst / f)
     print('built', app)
 
+def build_helpdesk():
+    """GH Helpdesk: its own Code.gs runs in the browser. Google sign-in is swapped for two demo
+    buttons (Demo Admin / Demo Team member) that the server accepts only in this demo copy."""
+    app, src, dst = 'helpdesk', SRC / 'GHHelpdesk', OUT / 'helpdesk'
+    if dst.exists(): shutil.rmtree(dst)
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns('.git', 'CNAME', 'README.md', 'apps-script'))
+    code = (src / 'apps-script' / 'Code.gs').read_text()
+    a = 'function googleUser_(credential, clientId) {'
+    assert a in code, 'Helpdesk sign-in code changed'
+    code = code.replace(a, a + "\n  if (String(credential).indexOf('demo:') === 0) return { email: String(credential).slice(5).toLowerCase(), name: '' };", 1)
+    code = re.sub(r"const APP_URL = '[^']*'", "const APP_URL = 'https://marksph.art/demo/helpdesk'", code)
+    (dst / 'server.js').write_text(no_live(wrap_server(code), app))
+    t = (dst / 'index.html').read_text()
+    a = 'function loadGis(){'
+    assert a in t; t = t.replace(a, a + 'return Promise.resolve();', 1)
+    t2 = re.sub(r"if\(gisFor!==info\.googleClientId\)\{google\.accounts\.id\.initialize\(\{[^}]*\}\);gisFor=info\.googleClientId\}", "gisFor=info.googleClientId;", t)
+    assert t2 != t, 'Helpdesk Google button code changed'; t = t2
+    demo_btns = ("function drawGoogle(){if($('#loginView').hidden||!gisFor)return;const el=$('#gBtn');"
+      "el.innerHTML='<div style=\"display:grid;gap:10px;width:100%\">'+[['admin@helpdesk.demo','Sign in as Demo Admin'],['team@helpdesk.demo','Sign in as Demo Team member']]"
+      ".map(x=>'<button type=\"button\" data-demo=\"'+x[0]+'\" style=\"padding:12px 16px;border-radius:999px;border:1px solid #8b6cf6;background:#7c5cf0;color:#fff;font:600 15px system-ui;cursor:pointer\">'+x[1]+'</button>').join('')+'</div>';"
+      "el.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>onGoogle({credential:'demo:'+b.dataset.demo}))}\n")
+    t2 = re.sub(r"function drawGoogle\(\)\{.*?google\.accounts\.id\.renderButton\([^\n]*\n", lambda m: demo_btns, t, count=1, flags=re.S)
+    assert t2 != t; t = t2
+    (dst / 'index.html').write_text(inject(no_live(t, app), app))
+    (dst / 'config.js').write_text(no_live((dst / 'config.js').read_text(), app))
+    shutil.copy(HERE / 'apps' / app / 'demo-config.js', dst / 'demo-config.js')
+    for f in dst.rglob('*'):
+        if f.is_file() and f.suffix in ('.html', '.js'):
+            assert 'macros/s/AKfy' not in f.read_text(errors='ignore'), f
+    print('built', app)
+
 def build(app, repo, server_path, page_files):
     src, dst = SRC / repo, OUT / app
     if dst.exists(): shutil.rmtree(dst)
@@ -113,7 +144,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'shared').exists(): shutil.rmtree(OUT / 'shared')
 shutil.copytree(HERE / 'shared', OUT / 'shared')
 
-APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe']
+APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe', 'helpdesk']
 if 'enroll' in APPS: build('enroll', 'enroll', 'apps-script/Code.gs', ['index.html', 'config.js'])
 if 'songbook' in APPS: build('songbook', 'GHSongBook', 'Code.gs', ['index.html'])
 if 'files201' in APPS: build201()
@@ -122,3 +153,4 @@ if 'laundry' in APPS: build('laundry', 'LaundyClinic', None, ['index.html'])
 if 'ghflix' in APPS: build_ghflix()
 if 'karman' in APPS: build_karman()
 if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])
+if 'helpdesk' in APPS: build_helpdesk()
