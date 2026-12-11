@@ -258,6 +258,45 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
 .toast.host{background:linear-gradient(140deg,#3b2a12,#2a1f10);border-color:rgba(246,194,91,.45);color:#ffe2a6;font-size:15px;max-width:min(560px,calc(100vw - 32px));white-space:normal}
 .toast.host b{color:var(--gold);margin-right:6px}
 
+.fxprev{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:var(--bg2);border:1px solid var(--line)}
+.fxprev video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.fxprev .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:20px;line-height:1.4}
+.fxgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fxo{position:relative;aspect-ratio:16/10;border-radius:12px;border:2px solid var(--line);background:var(--card2) center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;padding:5px;overflow:hidden;color:#fff}
+.fxo:hover{border-color:#4a3d63}
+.fxo.act{border-color:var(--vi);box-shadow:0 0 0 3px rgba(139,92,246,.3)}
+.fxo span{font-size:11px;font-weight:600;background:rgba(10,8,16,.62);padding:2px 7px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fxo svg{position:absolute;top:50%;left:50%;width:22px;height:22px;transform:translate(-50%,-62%);color:var(--vi2)}
+.fxo.plain{background:linear-gradient(140deg,#2a2139,#1c1626)}
+.fxo.b1{background:radial-gradient(circle at 50% 42%,#8a7aa8 0 18%,transparent 19%),linear-gradient(140deg,#5d4b7a,#3a2e52);filter:saturate(.9)}
+.fxo.b2{background:radial-gradient(circle at 50% 42%,#8a7aa8 0 18%,transparent 30%),linear-gradient(140deg,#4a3d63,#2c2340)}
+.fxo.add{border-style:dashed}
+.fxo .rmv{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:7px;background:rgba(10,8,16,.7);display:grid;place-items:center}
+.fxo .rmv svg{position:static;transform:none;width:13px;height:13px;color:#fff}
+.mcard textarea.field{height:auto;min-height:74px;padding:12px 16px;resize:vertical;font-size:15px;line-height:1.4}
+.mgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.mgrid .mlbl{margin-top:0}
+.mgrid .field{height:44px;font-size:15px;padding:0 12px}
+.schres{border:1px solid var(--line);border-radius:18px;background:var(--card2);padding:14px 16px}
+.schres b{display:block;font-size:17px;font-family:Sora,sans-serif}
+.schres small{display:block;color:var(--mute);font-size:14px;margin-top:3px}
+.schlink{display:flex;gap:8px;margin-top:12px}
+.schlink input{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:14px;color:var(--mute)}
+.schlink button{height:42px;padding:0 14px;border-radius:12px;background:rgba(139,92,246,.2);color:var(--vi2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.schlink button svg,.calbtns .btn svg{width:17px;height:17px}
+.calbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.calbtns .btn{height:48px;font-size:15px}
+.upnext{margin-top:16px}
+.upnext h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute)}
+.upnext ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.upnext li{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+.upnext .ui{flex:1;min-width:0}
+.upnext .ui b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upnext .ui small{display:block;color:var(--mute);font-size:12px}
+.upnext button{height:34px;padding:0 12px;border-radius:10px;background:rgba(139,92,246,.2);color:var(--vi2);font-weight:600;font-size:13px;flex:none}
+.upnext button.ic{width:34px;padding:0;display:grid;place-items:center;background:var(--bg2);color:var(--mute)}
+.upnext button svg{width:15px;height:15px}
+
 @media (max-width:900px){
   .lobby-grid{grid-template-columns:minmax(0,1fr);gap:26px}
   .pitch p{font-size:16px;margin-bottom:18px}
@@ -287,6 +326,10 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
   .bobar .bs{display:none}
   .bobar{font-size:13px;padding-left:10px;gap:8px}
   .mcard{padding:18px;border-radius:22px}
+  .fxgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mgrid{grid-template-columns:1fr 1fr}
+  .mgrid .len{grid-column:1/-1}
+  .calbtns{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -312,6 +355,11 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
   <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-tx" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h8M6 14h5M16 14h2"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
@@ -350,6 +398,10 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
               <div class="lbl">Camera<small id="camInfo">Checking…</small></div>
               <button class="tog" id="pCam" aria-label="Camera" title="Turn camera off"><svg><use href="#i-cam"/></svg></button>
             </div>
+            <div class="chk">
+              <div class="lbl">Background<small id="fxInfo">None</small></div>
+              <button class="tog" id="pFx" aria-label="Background effects" title="Blur or change your background"><svg><use href="#i-spark"/></svg></button>
+            </div>
           </div>
         </div>
 
@@ -366,6 +418,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
 
         <div id="joinNew" class="choices">
           <button class="btn vi" id="newBtn"><svg><use href="#i-plus"/></svg>Open a new room</button>
+          <button class="btn soft" id="schBtn"><svg><use href="#i-cal"/></svg>Schedule a meeting</button>
           <div class="divider">or join one</div>
           <div class="code-row">
             <input id="codeIn" class="field" placeholder="Room code or link" autocomplete="off" spellcheck="false">
@@ -373,6 +426,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
           </div>
         </div>
         <div class="status-msg" id="lobbyMsg" role="status"></div>
+        <div class="upnext hidden" id="upNext"><h4>Your scheduled meetings</h4><ul id="upList"></ul></div>
         <p class="fine">Best for up to about 6 people per room.</p>
       </div>
     </div>
@@ -399,6 +453,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
     <nav class="dock" aria-label="Call controls">
       <button class="db" id="bMic" aria-label="Microphone"><svg><use href="#i-mic"/></svg><span>Mic</span></button>
       <button class="db" id="bCam" aria-label="Camera"><svg><use href="#i-cam"/></svg><span>Camera</span></button>
+      <button class="db" id="bFx" aria-label="Background effects"><svg><use href="#i-spark"/></svg><span>Effects</span></button>
       <button class="db" id="bShare" aria-label="Share screen"><svg><use href="#i-share"/></svg><span>Share</span></button>
       <button class="db" id="bRec" aria-label="Record"><svg><use href="#i-rec"/></svg><span>Record</span></button>
       <button class="db" id="bTx" aria-label="Transcript"><svg><use href="#i-tx"/></svg><span>Transcript</span></button>
@@ -460,6 +515,21 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
   <div class="mcard" id="boCard"></div>
 </div>
 
+<div class="modal hidden" id="fxModal" role="dialog" aria-modal="true" aria-labelledby="fxTitle">
+  <div class="mcard">
+    <div class="mhead"><div><h3 id="fxTitle">Background</h3><p>Blur your room or put a picture behind you. Everyone sees the change.</p></div><button class="x" id="fxClose" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+    <div class="fxprev"><video id="fxVid" autoplay muted playsinline></video><div class="msg hidden" id="fxMsg"></div></div>
+    <span class="mlbl">Blur</span>
+    <div class="fxgrid" id="fxBlur"></div>
+    <span class="mlbl">Pictures</span>
+    <div class="fxgrid" id="fxPics"></div>
+    <input type="file" id="fxFile" accept="image/*" hidden>
+    <p class="mnote">A picture you upload stays on this device. Effects use more battery, so if your video stutters, choose None.</p>
+  </div>
+</div>
+<div class="modal hidden" id="schModal" role="dialog" aria-modal="true" aria-labelledby="schTitle">
+  <div class="mcard" id="schCard"></div>
+</div>
 <div id="toasts"></div>
 
 <script src="peerjs.min.js"></script>
@@ -470,6 +540,7 @@ const PREFIX = 'ghmeet-v1-';
 const COLORS = ['#8b5cf6','#ec4899','#f59e0b','#10b981','#3b82f6','#ef4458','#14b8a6','#a855f7'];
 const EMOJI = ['👏','❤️','😂','🙏','🎉','👍'];
 const DEMO = location.hash === '#demo';
+const FXTEST = location.hash === '#fxtest';
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 // ---------- state ----------
@@ -484,6 +555,8 @@ let unread = 0, sideTab = null, leaving = false, claiming = false;
 let recording = false, recorder = null, recChunks = [], recDraw = null, recMix = null, recStart = 0;
 let txOn = false, recog = null, recogWant = false, captionTimer = null;
 const transcript = [];
+let fxMode = 'none', fxTrack = null, fxRun = null, fxSeg = null, fxSegP = null, fxImg = null, fxBusy = false, fxErr = '', fxSlow = false, fxCustom = null;
+const fxImgs = new Map();
 let mainRoom = null, curRoomNo = 0, amOpener = false, bo = null, ctlHost = null, boInt = null, boDraft = null;
 const ctl = new Map();
 let demoAll = [];
@@ -501,7 +574,7 @@ function parseCode(s){
   if(m)s=m[1];
   else if(/[\/.:]/.test(s))return null;
   s=s.toLowerCase().replace(/[^a-z0-9-]/g,'').replace(/-+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
-  return s.length>=3&&s!=='demo'?s:null;
+  return s.length>=3&&s!=='demo'&&s!=='fxtest'?s:null;
 }
 function inviteLink(){const c=mainRoom||room;return location.protocol.startsWith('http')?location.origin+location.pathname+'#'+c:c}
 function dotEl(name,cls){const d=document.createElement('span');d.className=cls||'dot';d.style.background=color(name);d.textContent=initials(name);return d}
@@ -513,10 +586,21 @@ function makePlaceholderVideo(){
   const draw=()=>{x.fillStyle='#17121f';x.fillRect(0,0,640,400)};draw();setInterval(draw,1000);
   return c.captureStream(1).getVideoTracks()[0];
 }
+function fxTestCam(){
+  const c=document.createElement('canvas');c.width=960;c.height=540;const x=c.getContext('2d');let t=0;
+  const draw=()=>{t+=.05;x.fillStyle='#d9cbb4';x.fillRect(0,0,960,540);x.fillStyle='#8a6b52';x.fillRect(80,60,180,300);x.fillStyle='#5f7f5a';x.fillRect(700,80,200,240);
+    const cx=480+Math.sin(t)*30;x.fillStyle='#2b4a7a';x.beginPath();x.ellipse(cx,560,230,170,0,Math.PI,0);x.fill();
+    x.fillStyle='#e0b48f';x.fillRect(cx-35,330,70,70);x.beginPath();x.ellipse(cx,270,88,110,0,0,Math.PI*2);x.fill();
+    x.fillStyle='#2a1d16';x.beginPath();x.ellipse(cx,205,95,62,0,Math.PI,0);x.fill();x.fillRect(cx-95,200,22,70);x.fillRect(cx+73,200,22,70);
+    x.fillStyle='#2a1d16';x.beginPath();x.arc(cx-30,265,7,0,7);x.arc(cx+30,265,7,0,7);x.fill();x.strokeStyle='#9a5a4a';x.lineWidth=5;x.beginPath();x.arc(cx,300,26,.2,Math.PI-.2);x.stroke()};
+  draw();setInterval(draw,1000/24);
+  const tr=c.captureStream(24).getVideoTracks()[0];return tr;
+}
 function getCtx(){try{return audioCtx||(audioCtx=new (window.AudioContext||window.webkitAudioContext)())}catch(e){return null}}
 function makeSilentAudio(){const ctx=getCtx();if(!ctx)return null;try{return ctx.createMediaStreamDestination().stream.getAudioTracks()[0]}catch(e){return null}}
 async function initMedia(){
   if(camTrack||micTrack)return;
+  if(FXTEST){camTrack=fxTestCam();camReal=true;camOn=true;micReal=false;micOn=false;fxAfterMedia();showPreview();return}
   const md=navigator.mediaDevices;let s=null;
   if(md&&md.getUserMedia){
     try{s=await md.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:{echoCancellation:true,noiseSuppression:true}})}
@@ -531,24 +615,29 @@ async function initMedia(){
   if(s){camTrack=s.getVideoTracks()[0]||null;micTrack=s.getAudioTracks()[0]||null}
   camReal=!!camTrack;micReal=!!micTrack;
   if(!camReal)camOn=false;else camTrack.enabled=camOn;
+  fxAfterMedia();
   if(!micReal)micOn=false;else micTrack.enabled=micOn;
   if(micTrack)watchVoice('me',new MediaStream([micTrack]));
   showPreview();
 }
 function showPreview(){
   const v=$('previewVid');
-  if(camTrack&&v.srcObject?.getVideoTracks()[0]!==camTrack){v.srcObject=new MediaStream([camTrack]);v.play().catch(()=>{})}
+  const cv=camVideo();
+  if(cv&&v.srcObject?.getVideoTracks()[0]!==cv){v.srcObject=new MediaStream([cv]);v.play().catch(()=>{})}
   const nm=$('nameIn').value.trim();
   $('previewOff').textContent=nm?initials(nm):'?';
   $('previewOff').classList.toggle('hidden',camReal&&camOn);
   v.classList.toggle('hidden',!(camReal&&camOn));
   $('micInfo').textContent=!micReal?'Not found':micOn?'On, try saying hello':'Muted';
   $('camInfo').textContent=!camReal?'Not found':camOn?'On':'Off';
+  $('fxInfo').textContent=fxLabel();$('pFx').classList.toggle('off',false);
   for(const [b,on,i1,i2,real,what] of [[$('pMic'),micOn,'#i-mic','#i-micoff',micReal,'microphone'],[$('pCam'),camOn,'#i-cam','#i-camoff',camReal,'camera']]){
     b.classList.toggle('off',!on);b.querySelector('use').setAttribute('href',on?i1:i2);b.title=!real?'No '+what+' found':on?'Turn '+what+' off':'Turn '+what+' on';
   }
 }
-function outVideo(){return sharing&&screenTrack?screenTrack:(camTrack||placeholderVid||(placeholderVid=makePlaceholderVideo()))}
+function camVideo(){return fxTrack&&fxMode!=='none'?fxTrack:camTrack}
+function setCam(on){camOn=on;if(camTrack)camTrack.enabled=on;if(fxTrack)fxTrack.enabled=on}
+function outVideo(){return sharing&&screenTrack?screenTrack:(camVideo()||placeholderVid||(placeholderVid=makePlaceholderVideo()))}
 function outAudio(){return micTrack||silentAud||(silentAud=makeSilentAudio())}
 function outStream(){return new MediaStream([outVideo(),outAudio()].filter(Boolean))}
 function replaceVideoForAll(track){
@@ -563,7 +652,7 @@ document.addEventListener('pointerdown',()=>{try{audioCtx&&audioCtx.state==='sus
 $('nameIn').value=store.get('ghmeet-name')||'';
 $('nameIn').addEventListener('input',showPreview);
 $('pMic').onclick=()=>{if(!micReal)return toast('No microphone found');micOn=!micOn;micTrack.enabled=micOn;showPreview()};
-$('pCam').onclick=()=>{if(!camReal)return toast('No camera found');camOn=!camOn;camTrack.enabled=camOn;showPreview()};
+$('pCam').onclick=()=>{if(!camReal)return toast('No camera found');setCam(!camOn);showPreview();if(fxOpen())renderFx()};
 function lobbyFor(code){
   $('joinKnown').classList.toggle('hidden',!code);$('joinNew').classList.toggle('hidden',!!code);
   if(code){$('knownCode').textContent=code;$('lobbyTitle').innerHTML='You’re invited. <em>Come on in.</em>';$('lobbySub').textContent='Check your mic and camera in the green room, type your name, then walk in.'}
@@ -575,7 +664,7 @@ function needName(){
   return cleanName(n);
 }
 function markOpener(c){try{sessionStorage.setItem('ghmeet-host-'+c,'1')}catch(e){}}
-function wasOpener(c){try{return sessionStorage.getItem('ghmeet-host-'+c)==='1'}catch(e){return false}}
+function wasOpener(c){try{if(sessionStorage.getItem('ghmeet-host-'+c)==='1')return true}catch(e){}return schHosted(c)}
 $('newBtn').onclick=()=>{const n=needName();if(!n)return;const c=randCode();markOpener(c);enter(c,n)};
 $('joinBtn').onclick=()=>{const n=needName();if(!n)return;const c=parseCode($('codeIn').value);if(!c){$('lobbyMsg').textContent='That code doesn’t look right. Paste the whole invite link, or a code like abc-defg-hij.';return}enter(c,n)};
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click()});
@@ -828,6 +917,7 @@ setInterval(()=>{
 function refreshBar(){
   setDock($('bMic'),micOn,'#i-mic','#i-micoff',!micReal?'No microphone':micOn?'Mute':'Unmute');
   setDock($('bCam'),camOn,'#i-cam','#i-camoff',!camReal?'No camera':camOn?'Turn camera off':'Turn camera on');
+  $('bFx').classList.toggle('on',fxMode!=='none');$('bFx').title='Background: '+fxLabel();
   $('bShare').classList.toggle('on',sharing);$('bShare').title=sharing?'Stop sharing':'Share your screen';
   $('bShare').querySelector('span').textContent=sharing?'Stop':'Share';
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))$('bShare').classList.add('hidden');
@@ -839,7 +929,7 @@ function refreshBar(){
   updateSelf();refreshPeople();updateNotices();refreshHost();
 }
 $('bMic').onclick=()=>{if(!micReal)return toast('No microphone found. Check your browser’s site permissions.');micOn=!micOn;micTrack.enabled=micOn;refreshBar();broadcast({t:'state',...myState()});if(txOn){if(micOn)startRecog();else stopRecog()}};
-$('bCam').onclick=()=>{if(!camReal)return toast('No camera found. Check your browser’s site permissions.');camOn=!camOn;camTrack.enabled=camOn;refreshBar();broadcast({t:'state',...myState()})};
+$('bCam').onclick=()=>{if(!camReal)return toast('No camera found. Check your browser’s site permissions.');setCam(!camOn);refreshBar();broadcast({t:'state',...myState()});if(fxOpen())renderFx()};
 $('bHand').onclick=()=>{handUp=!handUp;refreshBar();broadcast({t:'state',...myState()});if(handUp)toast('Your hand is up')};
 $('bShare').onclick=async()=>{
   if(sharing)return stopShare();
@@ -1458,6 +1548,265 @@ function startDemo(){
   refreshPeople();openSide('chat');
 }
 
+// ---------- background effects ----------
+// Runs fully in the browser: Google's free MediaPipe selfie segmenter finds the person, a canvas paints the new background.
+const FX_VER='0.10.14';
+const FX_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@'+FX_VER;
+const FX_MODEL='https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const FX_BGS=[['purple-glow','Purple glow'],['sunrise','Sunrise'],['ocean','Ocean'],['garden','Garden'],['cozy-room','Cozy room'],['stage-lights','Stage lights']];
+function fxLabel(m){m=m||fxMode;if(m==='blur1')return'Light blur';if(m==='blur2')return'Strong blur';if(m==='img:custom')return'Your picture';if(m.startsWith('img:')){const b=FX_BGS.find(x=>'img:'+x[0]===m);return b?b[1]:'Picture'}return'None'}
+function fxOpen(){return !$('fxModal').classList.contains('hidden')}
+function fxUrl(key){return key==='custom'?(fxCustom||store.get('ghmeet-fxcustom')):new URL('bg/'+key+'.jpg',location.href).href}
+function fxLoadImg(key){
+  if(fxImgs.has(key))return fxImgs.get(key);
+  const src=fxUrl(key);
+  const p=new Promise(res=>{if(!src)return res(null);const im=new Image();im.decoding='async';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src});
+  fxImgs.set(key,p);p.then(im=>{if(!im)fxImgs.delete(key)});return p;
+}
+function fxCover(x,img,W,H){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;if(!iw||!ih)return;const k=Math.max(W/iw,H/ih),w=iw*k,h=ih*k;x.drawImage(img,(W-w)/2,(H-h)/2,w,h)}
+function loadSeg(){
+  if(window.__ghmeetSeg)return Promise.resolve(window.__ghmeetSeg());
+  if(fxSegP)return fxSegP;
+  fxSegP=(async()=>{
+    const v=await import(FX_CDN+'/vision_bundle.mjs');
+    const files=await v.FilesetResolver.forVisionTasks(FX_CDN+'/wasm');
+    const mk=d=>v.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetPath:FX_MODEL,delegate:d},runningMode:'VIDEO',outputCategoryMask:false,outputConfidenceMasks:true});
+    try{return await mk('GPU')}catch(e){return await mk('CPU')}
+  })();
+  fxSegP.catch(()=>{fxSegP=null});
+  return fxSegP;
+}
+function fxStart(){
+  const st=camTrack.getSettings?camTrack.getSettings():{};
+  let W=st.width||1280,H=st.height||720;const k=Math.min(1,960/Math.max(W,H));W=Math.round(W*k);H=Math.round(H*k);
+  const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.srcObject=new MediaStream([camTrack]);vid.play().catch(()=>{});
+  const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d');
+  const per=document.createElement('canvas');per.width=W;per.height=H;const px=per.getContext('2d');
+  const mk=document.createElement('canvas');const mx=mk.getContext('2d');
+  const sm=document.createElement('canvas');const sx=sm.getContext('2d');
+  let filt=false;try{ox.filter='blur(1px)';filt=ox.filter==='blur(1px)';ox.filter='none'}catch(e){}
+  ox.fillStyle='#17121f';ox.fillRect(0,0,W,H);
+  const track=out.captureStream(24).getVideoTracks()[0];track.enabled=camOn;
+  let last=0,avg=0,n=0,md=null,warned=false;
+  const tick=()=>{
+    if(!fxRun||fxRun.track!==track)return;
+    const now=performance.now();if(now-last<(fxSlow?62:38))return;last=now;
+    if(vid.readyState<2||!camTrack.enabled||camTrack.readyState==='ended')return;
+    const t0=now;let res=null;
+    try{
+      res=fxSeg.segmentForVideo(vid,now);
+      const masks=res&&res.confidenceMasks;if(!masks||!masks.length)return;
+      const m=masks.length>1?masks[0]:masks[0],inv=masks.length>1;
+      if(mk.width!==m.width||mk.height!==m.height||!md){mk.width=m.width;mk.height=m.height;md=mx.createImageData(m.width,m.height)}
+      const f=m.getAsFloat32Array(),d=md.data;
+      for(let i=0,j=3;i<f.length;i++,j+=4)d[j]=(inv?1-f[i]:f[i])*255;
+      mx.putImageData(md,0,0);
+    }catch(e){return}finally{try{res&&res.close&&res.close()}catch(e){}}
+    px.globalCompositeOperation='copy';if(filt)px.filter='blur(2px)';px.drawImage(mk,0,0,W,H);if(filt)px.filter='none';
+    px.globalCompositeOperation='source-in';px.drawImage(vid,0,0,W,H);px.globalCompositeOperation='source-over';
+    if(fxMode==='blur1'||fxMode==='blur2'){
+      const strong=fxMode==='blur2';
+      if(filt){const o=strong?40:20;ox.filter=strong?'blur(20px)':'blur(8px)';ox.drawImage(vid,-o,-o,W+2*o,H+2*o);ox.filter='none'}
+      else{const q=strong?28:12;sm.width=Math.max(8,Math.round(W/q));sm.height=Math.max(5,Math.round(H/q));sx.drawImage(vid,0,0,sm.width,sm.height);ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';ox.drawImage(sm,0,0,W,H)}
+    }else if(fxImg){ox.fillStyle='#17121f';ox.fillRect(0,0,W,H);fxCover(ox,fxImg,W,H)}
+    else ox.drawImage(vid,0,0,W,H);
+    ox.drawImage(per,0,0);
+    const dt=performance.now()-t0;avg=avg?avg*.92+dt*.08:dt;
+    if(++n===60&&avg>40&&!fxSlow)fxSlow=true;
+    if(n>120&&avg>70&&!warned){warned=true;toast('Background effects are slow on this device, so your video may look choppy. Choose None to turn them off.')}
+  };
+  let wk=null;
+  try{const b=new Blob(['let i=setInterval(()=>postMessage(0),30);onmessage=()=>clearInterval(i)'],{type:'text/javascript'});const u=URL.createObjectURL(b);wk=new Worker(u);URL.revokeObjectURL(u);wk.onmessage=tick}catch(e){wk=null}
+  const iv=wk?null:setInterval(tick,30);
+  fxRun={track,stop(){try{wk&&wk.postMessage(0);wk&&wk.terminate()}catch(e){}clearInterval(iv);try{vid.pause()}catch(e){}vid.srcObject=null}};
+  fxTrack=track;fxSlow=false;
+}
+function fxStop(){if(fxRun){fxRun.stop();fxRun=null}if(fxTrack){try{fxTrack.stop()}catch(e){}fxTrack=null}}
+function fxSwap(){
+  if(!$('call').classList.contains('hidden')){if(!sharing)replaceVideoForAll(outVideo());updateSelf();refreshBar()}
+  showPreview();
+  const v=$('fxVid'),cv=camVideo();
+  if(fxOpen()&&cv&&v.srcObject?.getVideoTracks()[0]!==cv){v.srcObject=new MediaStream([cv]);v.play().catch(()=>{})}
+}
+async function fxApply(mode,quiet){
+  fxErr='';
+  if(!camReal&&mode!=='none'){renderFx();if(!quiet)toast('No camera found, so there’s no background to change.');return}
+  fxMode=mode;store.set('ghmeet-fx',mode);
+  if(mode==='none'){fxImg=null;fxStop();fxSwap();renderFx();return}
+  if(mode.startsWith('img:')){
+    const im=await fxLoadImg(mode.slice(4));
+    if(fxMode!==mode)return;
+    if(!im){fxErr='That picture didn’t load. Try another one.';fxMode='none';store.set('ghmeet-fx','none');fxImg=null;fxStop();fxSwap();renderFx();return}
+    fxImg=im;
+  }else fxImg=null;
+  if(!fxRun){
+    fxBusy=true;renderFx();
+    try{fxSeg=await loadSeg();if(!fxSeg)throw new Error('no segmenter');if(fxMode==='none'){fxBusy=false;renderFx();return}if(!fxRun)fxStart()}
+    catch(e){fxBusy=false;fxErr='Background effects couldn’t load. Check your internet connection, then try again.';fxMode='none';store.set('ghmeet-fx','none');fxImg=null;fxStop();fxSwap();renderFx();if(quiet)toast('Background effects couldn’t load, so your background is unchanged.');return}
+    fxBusy=false;
+  }
+  fxSwap();renderFx();
+}
+function fxAfterMedia(){
+  fxCustom=store.get('ghmeet-fxcustom');
+  const sv=store.get('ghmeet-fx');
+  if(camReal&&sv&&sv!=='none'&&(sv==='blur1'||sv==='blur2'||sv.startsWith('img:')))fxApply(sv,true);
+}
+function fxOpt(cls,label,mode,bg,icon,rmv){
+  const b=document.createElement('button');b.type='button';b.className='fxo '+cls+(fxMode===mode?' act':'');
+  if(bg)b.style.backgroundImage='url("'+bg+'")';
+  b.innerHTML=(icon?'<svg><use href="#'+icon+'"/></svg>':'')+'<span></span>';b.querySelector('span').textContent=label;
+  b.setAttribute('aria-pressed',fxMode===mode?'true':'false');b.setAttribute('aria-label',label);
+  if(mode)b.onclick=()=>fxApply(mode);
+  if(rmv){const r=document.createElement('span');r.className='rmv';r.setAttribute('role','button');r.setAttribute('aria-label','Remove your picture');r.innerHTML='<svg><use href="#i-x"/></svg>';r.onclick=e=>{e.stopPropagation();fxRemoveCustom()};b.appendChild(r)}
+  return b;
+}
+function renderFx(){
+  showPreview();
+  if(!$('call').classList.contains('hidden'))refreshBar();
+  if(!fxOpen())return;
+  const bl=$('fxBlur');bl.innerHTML='';
+  bl.append(fxOpt('plain','None','none',null,'i-none'),fxOpt('b1','Light blur','blur1'),fxOpt('b2','Strong blur','blur2'));
+  const pc=$('fxPics');pc.innerHTML='';
+  for(const [k,l] of FX_BGS)pc.appendChild(fxOpt('',l,'img:'+k,new URL('bg/'+k+'-s.jpg',location.href).href));
+  const cu=fxCustom||store.get('ghmeet-fxcustom');
+  if(cu)pc.appendChild(fxOpt('','Your picture','img:custom',cu,null,true));
+  const up=fxOpt('add',cu?'Change picture':'Upload',null,null,'i-upload');up.onclick=()=>$('fxFile').click();pc.appendChild(up);
+  const msg=!camReal?'No camera found, so there’s nothing to change yet.':!camOn?'Your camera is off. Turn it on to see your background.':fxBusy?'Getting background effects ready…':fxErr||'';
+  $('fxMsg').textContent=msg;$('fxMsg').classList.toggle('hidden',!msg);$('fxVid').classList.toggle('hidden',!!msg);
+}
+function openFx(){
+  $('fxModal').classList.remove('hidden');renderFx();
+  const v=$('fxVid'),cv=camVideo();if(cv){v.srcObject=new MediaStream([cv]);v.play().catch(()=>{})}
+  setTimeout(()=>{const a=$('fxModal').querySelector('.fxo.act');a&&a.focus()},30);
+}
+function closeFx(){$('fxModal').classList.add('hidden');$('fxVid').srcObject=null}
+function fxRemoveCustom(){fxCustom=null;try{localStorage.removeItem('ghmeet-fxcustom')}catch(e){}fxImgs.delete('custom');if(fxMode==='img:custom')fxApply('none');else renderFx()}
+$('pFx').onclick=openFx;
+$('bFx').onclick=()=>{if(fxOpen())closeFx();else openFx()};
+$('fxClose').onclick=closeFx;
+$('fxModal').addEventListener('click',e=>{if(e.target===$('fxModal'))closeFx()});
+$('fxFile').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(!/^image\//.test(f.type))return toast('Please choose a picture, like a JPG or PNG.');
+  const url=URL.createObjectURL(f);const im=new Image();
+  im.onload=()=>{
+    const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d');x.fillStyle='#17121f';x.fillRect(0,0,1280,720);fxCover(x,im,1280,720);URL.revokeObjectURL(url);
+    let data=null;try{data=c.toDataURL('image/jpeg',.85)}catch(err){}
+    if(!data)return toast('That picture couldn’t be used. Try another one.');
+    fxCustom=data;store.set('ghmeet-fxcustom',data);fxImgs.delete('custom');fxApply('img:custom');
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);toast('That picture couldn’t be opened. Try a JPG or PNG.')};
+  im.src=url;
+};
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia))$('bShare').classList.add('hidden');
+
+// ---------- scheduling ----------
+// No server: meetings are saved on this device, and calendars get a prefilled event or an .ics file.
+const SCH_KEY='ghmeet-scheduled';
+function schList(){try{const a=JSON.parse(localStorage.getItem(SCH_KEY)||'[]');return Array.isArray(a)?a.filter(m=>m&&typeof m.code==='string'&&typeof m.start==='number'):[]}catch(e){return[]}}
+function schSave(a){try{localStorage.setItem(SCH_KEY,JSON.stringify(a.slice(-30)))}catch(e){}}
+function schHosted(c){return schList().some(m=>m.code===c)}
+function schLink(code){return location.protocol.startsWith('http')?location.origin+location.pathname+'#'+code:code}
+function pad2(n){return String(n).padStart(2,'0')}
+function utcStamp(t){const d=new Date(t);return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+'T'+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+pad2(d.getUTCSeconds())+'Z'}
+function schDetails(m){return (m.desc?m.desc+'\n\n':'')+'Join on GH Meet: '+schLink(m.code)+'\nRoom code: '+m.code}
+function gcalUrl(m){
+  const q=new URLSearchParams({action:'TEMPLATE',text:m.title,dates:utcStamp(m.start)+'/'+utcStamp(m.start+m.mins*60000),details:schDetails(m),location:schLink(m.code)});
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
+}
+function icsEsc(v){return String(v).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function icsFold(line){const out=[];let cur='',n=0;for(const ch of line){const c=ch.codePointAt(0),b=c<128?1:c<2048?2:c<65536?3:4;if(n+b>73){out.push(cur);cur=' '+ch;n=1+b}else{cur+=ch;n+=b}}out.push(cur);return out.join('\r\n')}
+function icsText(m){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GH Meet//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT',
+    'UID:'+m.code+'-'+m.start+'@ghmeet','DTSTAMP:'+utcStamp(Date.now()),'DTSTART:'+utcStamp(m.start),'DTEND:'+utcStamp(m.start+m.mins*60000),
+    'SUMMARY:'+icsEsc(m.title),'DESCRIPTION:'+icsEsc(schDetails(m)),'LOCATION:'+icsEsc(schLink(m.code)),'URL:'+schLink(m.code),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(m.title),'TRIGGER:-PT10M','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return L.map(icsFold).join('\r\n')+'\r\n';
+}
+function schWhen(m){
+  const s=new Date(m.start),e=new Date(m.start+m.mins*60000);
+  const day=s.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:s.getFullYear()!==new Date().getFullYear()?'numeric':undefined});
+  const tm=d=>d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  return day+', '+tm(s)+' to '+tm(e);
+}
+function schInvite(m){return m.title+'\n'+schWhen(m)+'\n'+(m.desc?m.desc+'\n':'')+'Join on GH Meet: '+schLink(m.code)}
+function schDownload(m){
+  const b=new Blob([icsText(m)],{type:'text/calendar;charset=utf-8'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=(m.title.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40)||'gh-meet')+'.ics';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+async function schCopy(text,done){try{await navigator.clipboard.writeText(text);toast(done)}catch(e){toast('Copy this: '+text)}}
+function schDefault(){const d=new Date(Date.now()+60*60000);d.setMinutes(d.getMinutes()<30?30:60,0,0);return d}
+function dateVal(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function timeVal(d){return pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function openSch(){$('schModal').classList.remove('hidden');renderSchForm();setTimeout(()=>$('schTitleIn')&&$('schTitleIn').focus(),30)}
+function closeSch(){$('schModal').classList.add('hidden')}
+function renderSchForm(prev){
+  const d=schDefault(),c=$('schCard');
+  c.innerHTML='<div class="mhead"><div><h3 id="schTitle">Schedule a meeting</h3><p>Pick a time and get a link to send. You can add it to Google Calendar.</p></div><button class="x" type="button" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button></div>'+
+  '<label class="mlbl" for="schTitleIn">Title</label><input id="schTitleIn" class="field" maxlength="80" placeholder="For example: Worship team planning">'+
+  '<div class="mgrid" style="margin-top:14px"><div><label class="mlbl" for="schDate">Date</label><input id="schDate" type="date" class="field"></div>'+
+  '<div><label class="mlbl" for="schTime">Start time</label><input id="schTime" type="time" class="field" step="300"></div>'+
+  '<div class="len"><label class="mlbl" for="schLen">Length</label><select id="schLen" class="field"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option></select></div></div>'+
+  '<label class="mlbl" for="schDesc">Description <span style="font-weight:400">(optional)</span></label><textarea id="schDesc" class="field" maxlength="1000" placeholder="Agenda, notes, or what to bring"></textarea>'+
+  '<div class="status-msg" id="schMsg" role="status"></div>'+
+  '<div class="mfoot"><button class="btn soft" type="button" data-x>Cancel</button><button class="btn vi" type="button" id="schGo"><svg><use href="#i-cal"/></svg>Create meeting</button></div>';
+  $('schDate').value=prev?dateVal(new Date(prev.start)):dateVal(d);$('schTime').value=prev?timeVal(new Date(prev.start)):timeVal(d);
+  $('schDate').min=dateVal(new Date());
+  if(prev){$('schTitleIn').value=prev.title;$('schLen').value=String(prev.mins);$('schDesc').value=prev.desc||''}
+  c.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSch);
+  $('schGo').onclick=schCreate;
+}
+function schCreate(){
+  const title=String($('schTitleIn').value||'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,80)||'GH Meet';
+  const dv=$('schDate').value,tv=$('schTime').value,mins=parseInt($('schLen').value,10)||60;
+  const desc=String($('schDesc').value||'').replace(/[\u0000-\u0009\u000b-\u001f]/g,'').trim().slice(0,1000);
+  const mm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dv),tt=/^(\d{2}):(\d{2})/.exec(tv);
+  if(!mm||!tt){$('schMsg').textContent='Please pick a date and a start time.';return}
+  const start=new Date(+mm[1],+mm[2]-1,+mm[3],+tt[1],+tt[2],0,0).getTime();
+  if(!isFinite(start)){$('schMsg').textContent='That date doesn’t look right.';return}
+  if(start<Date.now()-5*60000){$('schMsg').textContent='That time has already passed. Pick a later time.';return}
+  const m={code:randCode(),title,start,mins,desc,made:Date.now()};
+  const a=schList();a.push(m);schSave(a);renderUpNext();renderSchDone(m);
+}
+function renderSchDone(m){
+  const c=$('schCard');
+  c.innerHTML='<div class="mhead"><div><h3 id="schTitle">Meeting scheduled</h3><p>Send the link to everyone. Anyone with it can join.</p></div><button class="x" type="button" data-x aria-label="Close"><svg><use href="#i-x"/></svg></button></div>'+
+  '<div class="schres"><b></b><small class="w"></small><small class="dsc"></small><div class="schlink"><input readonly aria-label="Meeting link"><button type="button" id="schCopyLink"><svg><use href="#i-copy"/></svg>Copy link</button></div></div>'+
+  '<div class="calbtns"><a class="btn vi" id="schG" target="_blank" rel="noopener"><svg><use href="#i-cal"/></svg>Add to Google Calendar</a><button class="btn soft" type="button" id="schIcs"><svg><use href="#i-save"/></svg>Other calendars (.ics)</button></div>'+
+  '<p class="mnote">Google Calendar opens with the event filled in, including the GH Meet link. Save it there and add guests to email them the invite. The .ics file works with Apple Calendar and Outlook. You’re the host when you open this meeting from this device.</p>'+
+  '<div class="mfoot"><button class="btn soft" type="button" id="schInv"><svg><use href="#i-copy"/></svg>Copy invite text</button><button class="btn soft" type="button" data-x>Done</button></div>';
+  c.querySelector('.schres b').textContent=m.title;c.querySelector('.schres .w').textContent=schWhen(m);
+  const dsc=c.querySelector('.schres .dsc');if(m.desc)dsc.textContent=m.desc;else dsc.remove();
+  c.querySelector('.schlink input').value=schLink(m.code);
+  $('schG').href=gcalUrl(m);
+  $('schCopyLink').onclick=()=>schCopy(schLink(m.code),'Meeting link copied');
+  $('schInv').onclick=()=>schCopy(schInvite(m),'Invite text copied');
+  $('schIcs').onclick=()=>schDownload(m);
+  c.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSch);
+}
+function renderUpNext(){
+  const now=Date.now();let a=schList();const keep=a.filter(m=>m.start+m.mins*60000>now-12*3600000);
+  if(keep.length!==a.length)schSave(keep);a=keep.sort((x,y)=>x.start-y.start);
+  const ul=$('upList');ul.innerHTML='';
+  for(const m of a.slice(0,5)){
+    const li=document.createElement('li');
+    li.innerHTML='<div class="ui"><b></b><small></small></div><button type="button" class="go">Start</button><button type="button" class="ic cp" aria-label="Copy link"><svg><use href="#i-copy"/></svg></button><button type="button" class="ic gc" aria-label="Add to Google Calendar"><svg><use href="#i-cal"/></svg></button><button type="button" class="ic rm" aria-label="Remove"><svg><use href="#i-x"/></svg></button>';
+    li.querySelector('b').textContent=m.title;li.querySelector('small').textContent=schWhen(m);
+    li.querySelector('.go').onclick=()=>{const n=needName();if(n){markOpener(m.code);enter(m.code,n)}};
+    li.querySelector('.cp').onclick=()=>schCopy(schLink(m.code),'Meeting link copied');
+    li.querySelector('.gc').onclick=()=>window.open(gcalUrl(m),'_blank','noopener');
+    li.querySelector('.rm').onclick=()=>{schSave(schList().filter(x=>!(x.code===m.code&&x.start===m.start)));renderUpNext()};
+    ul.appendChild(li);
+  }
+  $('upNext').classList.toggle('hidden',!a.length);
+}
+$('schBtn').onclick=openSch;
+$('schModal').addEventListener('click',e=>{if(e.target===$('schModal'))closeSch()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(fxOpen())closeFx();if(!$('schModal').classList.contains('hidden'))closeSch()});
+renderUpNext();
+
 // ---------- start ----------
 if(DEMO){
   initMedia().finally(()=>enter('demo-room',cleanName(store.get('ghmeet-name')||'You')));
@@ -1466,7 +1815,7 @@ if(DEMO){
   window.addEventListener('hashchange',()=>{if(location.hash==='#demo')return location.reload();if($('lobby').classList.contains('hidden'))return;lobbyFor(parseCode(location.hash))});
   initMedia();
 }
-window.__ghmeet={peers,get isLobby(){return isLobby},parseCode,get room(){return room},get roomNo(){return curRoomNo},get bo(){return bo},amHost:()=>amHost(),openRooms:(n,a,m,names)=>openRooms(n,new Map(Object.entries(a)),m,names),renameRoom,addRoom,closeRooms,sendAll,moveTo,ctl};
+window.__ghmeet={peers,get isLobby(){return isLobby},parseCode,get room(){return room},get roomNo(){return curRoomNo},get bo(){return bo},amHost:()=>amHost(),openRooms:(n,a,m,names)=>openRooms(n,new Map(Object.entries(a)),m,names),renameRoom,addRoom,closeRooms,sendAll,moveTo,ctl,fxApply,get fxMode(){return fxMode},get fxTrack(){return fxTrack},outVideo:()=>outVideo(),gcalUrl,icsText,schList,wasOpener};
 }
 </script>
 </body>
