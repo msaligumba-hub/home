@@ -934,11 +934,12 @@ function startRecording(){
   const tracks=[c.captureStream(20).getVideoTracks()[0]];
   const ctx=getCtx();
   if(ctx){try{ctx.resume&&ctx.resume();const dest=ctx.createMediaStreamDestination();recMix={ctx,dest,srcs:[]};if(micTrack)mixIn(new MediaStream([micTrack]));for(const p of peers.values())if(p.stream)mixIn(p.stream);tracks.push(...dest.stream.getAudioTracks())}catch(e){recMix=null}}
-  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+  const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'];
   const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
   try{recorder=new MediaRecorder(new MediaStream(tracks),type?{mimeType:type,videoBitsPerSecond:2500000}:undefined)}
   catch(e){clearInterval(recDraw);recMix=null;return toast('Recording didn\u2019t start in this browser.')}
   recChunks=[];
+  recorder.onerror=()=>{toast('Recording stopped because of a browser error.');if(recording)stopRecording()};
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
   recorder.onstop=()=>{
     const mt=(recorder&&recorder.mimeType)||type||'video/webm';const ext=mt.includes('mp4')?'mp4':'webm';
