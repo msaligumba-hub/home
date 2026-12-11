@@ -1,7 +1,7 @@
 /* Keeps the app's files on the device so it opens fast and installs like an app.
    Change VERSION when you publish new files, so devices pick them up.
    Tickets always come fresh from the server (never cached). */
-const VERSION = 'helpdesk-v2';
+const VERSION = 'helpdesk-v3';
 const FONTS = 'helpdesk-fonts';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png', './logo.png'];
 
