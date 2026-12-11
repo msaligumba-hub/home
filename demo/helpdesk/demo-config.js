@@ -3,10 +3,10 @@ window.DEMO = {
   api: 'https://script.google.com/macros/s/DEMO_HELPDESK/exec',
   storageKeys: ['hd_'],
   openFirst: true,
-  hint: 'Send a request on the first page, then open <b>Team login</b> and use admin code <code>111111</code> or team code <code>222222</code> with any name. Names and emails are made up; no emails are sent.',
+  hint: 'Send a request on the first page, then open <b>Team login</b> and use admin code <code>111111</code> or team code <code>222222</code> with any name. Open a ticket and press <b>Summarize with AI</b>: in this demo a simple stand-in writes the summary, while the real app asks Claude. Names and emails are made up; no emails are sent.',
   seed() {
     const S = window.__server;
-    PropertiesService.getScriptProperties().setProperties({ ADMIN_CODE: '111111', TEAM_CODE: '222222' });
+    PropertiesService.getScriptProperties().setProperties({ ADMIN_CODE: '111111', TEAM_CODE: '222222', AI_KEY: 'sk-ant-demo-not-a-real-key-0000000000' });
     S.setup();
     const P = PropertiesService.getScriptProperties();
     const st = JSON.parse(P.getProperty('SETTINGS'));
@@ -70,3 +70,45 @@ window.DEMO = {
     CacheService.getScriptCache().removeAll(['submits', 'loginFails', 'trackFails']);
   }
 };
+
+
+// The demo has no AI behind it. This stand-in answers the helpdesk's summary request with a plain
+// rule-based summary built from the same ticket text, so the button can be tried. Nothing leaves the page.
+(function () {
+  const clip = (x, n) => { x = String(x || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1).trim() + '…' : x; };
+  function standIn(body) {
+    const msg = body.messages[0].content;
+    const txt = (msg.match(/<ticket>\n([\s\S]*?)\n<\/ticket>/) || [, ''])[1];
+    const lines = txt.split('\n');
+    const status = (lines[1].match(/Status now: ([^|]+)/) || [, ''])[1].trim();
+    const assignee = (lines[1].match(/Assigned to: (.+)$/) || [, 'nobody'])[1].trim();
+    const items = lines.slice(3).map(l => l.match(/^\[([^\]]+)\] (.+?) \((requester[^)]*|team reply|team, private note|change)\): ([\s\S]*)$/)).filter(Boolean)
+      .map(m => ({ at: m[1], who: m[2], kind: m[3], text: m[4] }));
+    const first = items[0] || { who: 'Someone', text: '' };
+    const name = first.who;
+    const done = items.filter(i => i.kind === 'team reply' || i.kind === 'team, private note')
+      .map(i => i.who + (i.kind === 'team reply' ? ' told ' + name.split(' ')[0] + ': ' : ' noted: ') + clip(i.text, 110));
+    const talk = items.filter(i => i.kind !== 'change');
+    const last = talk[talk.length - 1] || first;
+    const finished = status === 'Resolved' || status === 'Closed';
+    const open = [];
+    if (!finished && last.kind.indexOf('requester') === 0 && talk.length > 1) open.push(name + '’s latest message has no reply yet: “' + clip(last.text, 110) + '”');
+    if (!finished && !done.length) open.push('Nobody from the team has replied yet.');
+    if (status === 'Waiting') open.push('Waiting for ' + name + ' to answer.');
+    const next = finished ? '' : last.kind.indexOf('requester') === 0 ? 'Reply to ' + name + '.' : status === 'Waiting' ? 'Check in with ' + name + ' if there is no answer soon.' : 'Give ' + name + ' an update.';
+    const summary = name + ' asked about this: “' + clip(first.text, 140) + '” It is ' + (status || 'open').toLowerCase() +
+      (assignee && assignee !== 'nobody' ? ', with ' + assignee + ' handling it.' : ' and nobody is assigned yet.');
+    return { summary, done, open, next };
+  }
+  const fake = {
+    fetch(url, opt) {
+      if (!/^https:\/\/api\.anthropic\.com\//.test(url)) throw new Error('The demo does not connect to other websites.');
+      const out = standIn(JSON.parse(opt.payload));
+      const res = JSON.stringify({ type: 'message', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }] });
+      return { getResponseCode: () => 200, getContentText: () => res };
+    },
+    fetchAll() { throw new Error('The demo does not connect to other websites.'); }
+  };
+  // The pretend Google services load after this file and would replace UrlFetchApp, so keep this one in place.
+  Object.defineProperty(window, 'UrlFetchApp', { configurable: true, get: () => fake, set: () => {} });
+})();

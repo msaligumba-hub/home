@@ -96,6 +96,16 @@ textarea.in{min-height:120px;resize:vertical;line-height:1.45}
 .msg.note{background:light-dark(#fff8e6,#2b2414);border:1px dashed light-dark(#e6c472,#6b5a2a)}
 .msg .who{font-size:12.5px;color:var(--mute);font-weight:600;margin-bottom:3px;display:flex;gap:8px;flex-wrap:wrap}
 .msg .tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai{border:1px solid light-dark(#d9cffb,#3a2f66);background:light-dark(linear-gradient(180deg,#f6f2ff,#fff),linear-gradient(180deg,#1d1730,#16121f));border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.ai .ah{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--vi2)}
+.ai .ah .sp{margin-left:auto}
+.ai p{margin:8px 0 0;line-height:1.5}
+.ai h4{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ai ul{margin:0;padding-left:20px;line-height:1.5}
+.ai .foot{margin-top:10px;font-size:12.5px;color:var(--mute)}
+.ai.slim{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.ai.slim span{font-size:14px;color:var(--mute)}
+.ai.slim .btn{margin-left:auto}
 .ev{justify-self:center;font-size:13px;color:var(--mute);background:var(--card2);padding:4px 12px;border-radius:999px;text-align:center}
 .ev.priv{opacity:.8}
 </style>
@@ -275,6 +285,7 @@ dialog h2{font-size:24px;margin-bottom:16px}
   <div class="dh"><span class="mono" id="dNum" style="font-weight:700;color:var(--mute)"></span><h2 id="dTitle"></h2><button class="btn sm ghost" id="dClose" aria-label="Close">Close</button></div>
   <div class="db">
     <div class="dmain">
+      <div id="dAi"></div>
       <div id="dDetails"></div>
       <div class="conv" id="dConv"></div>
       <div class="compose" id="compose">
@@ -488,7 +499,19 @@ async function openTicket(id){const d=$('#drawer');d.hidden=false;document.body.
 function closeDrawer(silent){$('#drawer').hidden=true;document.body.style.overflow='';cur=null;if(!silent&&/^#\/desk\/./.test(location.hash))location.hash='#/desk'}
 $('#dClose').onclick=()=>closeDrawer();$('#drawer').onclick=e=>{if(e.target.id==='drawer')closeDrawer()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#drawer').hidden&&!document.querySelector('dialog[open]'))closeDrawer()});
-function renderTicket(){const t=cur,S=board.settings;
+function renderAi(){const t=cur,box=$('#dAi');if(!t.ai){box.innerHTML='';return}
+  const sm=t.summary,stale=sm&&t.summaryAt&&t.updated>t.summaryAt;
+  if(!sm){box.innerHTML=`<div class="ai slim"><span>✦ Get a quick summary of this ticket: what happened and what’s been done.</span><button class="btn sm" id="aiGo">Summarize with AI</button></div>`}
+  else box.innerHTML=`<div class="ai"><div class="ah">✦ AI summary<button class="btn sm ghost sp" id="aiGo">${stale?'Update summary':'Redo'}</button></div>
+    <p>${esc(sm.summary)}</p>
+    ${sm.done&&sm.done.length?`<h4>Done so far</h4><ul>${sm.done.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${sm.open&&sm.open.length?`<h4>Still open</h4><ul>${sm.open.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    ${sm.next?`<h4>Next step</h4><p style="margin-top:0">${esc(sm.next)}</p>`:''}
+    <div class="foot">${stale?'<b>There are new messages since this summary.</b> ':''}Made ${esc(ago(sm.at))}${sm.by?' for '+esc(sm.by):''}. AI can get things wrong, so check the conversation before you act on it.</div></div>`;
+  $('#aiGo').onclick=async e=>{const b=e.currentTarget;b.disabled=true;const was=b.textContent;b.textContent='Summarizing…';
+    try{const id=t.id,r=await api('summarizeTicket',auth.token,id,!!sm);if(cur&&cur.id===id){cur.summary=r;cur.summaryAt=r.at;renderAi()}}
+    catch(x){if(loggedOut(x))return relogin();toast(msgOf(x));b.disabled=false;b.textContent=was}}}
+function renderTicket(){const t=cur,S=board.settings;renderAi();
   $('#dNum').textContent=t.id;$('#dTitle').textContent=t.subject;
   $('#dDetails').innerHTML=`<div class="msg me" style="max-width:100%;justify-self:stretch"><div class="who"><span>${esc(t.name)} · ${esc(t.source==='Web'?'sent from the request page':'logged by the team ('+t.source+')')}</span><span>${esc(fmt(t.created))}</span></div><div class="tx">${esc(t.details||'(no details)')}</div>${t.hasPhoto?'<button class="btn sm" id="dPhotoBtn" style="margin-top:8px">Show photo</button>':''}</div>`;
   const pb=$('#dPhotoBtn');if(pb)pb.onclick=async()=>{pb.disabled=true;try{const d=await api('getPhoto',auth.token,t.id);if(d){const i=new Image();i.src=d;i.className='photoBig';pb.replaceWith(i)}}catch(e){toast(msgOf(e));pb.disabled=false}};
