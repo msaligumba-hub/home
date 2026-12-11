@@ -926,14 +926,20 @@ function drawFrame(x,W,H){
   }
   x.font='600 18px "DM Sans", sans-serif';x.textAlign='right';x.fillStyle='rgba(255,255,255,.55)';x.fillText('GH Meet',W-20,H-22);
 }
-function startRecording(){
+async function startRecording(){
+  if(recording||startRecording.busy)return;startRecording.busy=true;
+  try{await startRecordingInner()}finally{startRecording.busy=false}
+}
+async function startRecordingInner(){
   if(!window.MediaRecorder)return toast('This browser can\u2019t record. Try Chrome, Edge or Firefox on a computer.');
   const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;let x=null;try{x=c.getContext('2d')}catch(e){}
   if(!x||!c.captureStream)return toast('This browser can\u2019t record. Try Chrome, Edge or Firefox on a computer.');
+  const ctx=getCtx();let audioOk=false;
+  if(ctx){try{await Promise.race([ctx.resume?ctx.resume():Promise.resolve(),new Promise(r=>setTimeout(r,800))])}catch(e){}audioOk=ctx.state==='running'}
   drawFrame(x,W,H);recDraw=setInterval(()=>drawFrame(x,W,H),1000/20);
   const tracks=[c.captureStream(20).getVideoTracks()[0]];
-  const ctx=getCtx();
-  if(ctx){try{ctx.resume&&ctx.resume();const dest=ctx.createMediaStreamDestination();recMix={ctx,dest,srcs:[]};if(micTrack)mixIn(new MediaStream([micTrack]));for(const p of peers.values())if(p.stream)mixIn(p.stream);tracks.push(...dest.stream.getAudioTracks())}catch(e){recMix=null}}
+  if(!audioOk&&ctx)toast('Sound isn\u2019t available in this browser right now, so the recording will be video only.');
+  if(audioOk){try{const dest=ctx.createMediaStreamDestination();recMix={ctx,dest,srcs:[]};if(micTrack)mixIn(new MediaStream([micTrack]));for(const p of peers.values())if(p.stream)mixIn(p.stream);tracks.push(...dest.stream.getAudioTracks())}catch(e){recMix=null}}
   const types=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'];
   const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
   try{recorder=new MediaRecorder(new MediaStream(tracks),type?{mimeType:type,videoBitsPerSecond:2500000}:undefined)}
