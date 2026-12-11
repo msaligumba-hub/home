@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="demo-config.js"></script><script src="../shared/gas-shim.js"></script><script src="server.js"></script><script src="../shared/gas-boot.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enrollment Records · Demo</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4fd1">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Enrollment">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, orderly preschool office — friendly but exact with money
+   IDEA: a drawer of laminated student ID cards
+   PICTURE: the live grid of ID cards, each with photo, number and a payment meter
+   COLOUR+TYPE: cobalt band, sunshine yellow, coral for balances; Baloo 2 + Nunito Sans
+   LAYOUT: band with school name and totals, toolbar, card grid; dialogs for profile, form, settings */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5fb,#0e1322);--card:light-dark(#fff,#171f38);--ink:light-dark(#141a2e,#eef1fa);--mute:light-dark(#596280,#a3abc6);--line:light-dark(#dce1ee,#2b3454);--blue:#1f4fd1;--blue2:light-dark(#1f4fd1,#8aa4ff);--sun:#ffc93c;--coral:light-dark(#d93b43,#ff7f84);--ok:light-dark(#1d8048,#62d793);--soft:light-dark(#eaf0ff,#1d2747)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.sun{background:var(--sun);border-color:var(--sun);color:#1b1600}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.sc:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) 0}
+.top .in{max-width:1240px;margin:auto}
+.hrow{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.top small{opacity:.85;font-weight:600}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;transform:translateY(28px)}
+.st{background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:0 6px 18px rgb(10 20 60/.12)}
+.st b{display:block;font:700 clamp(22px,3vw,30px)/1.1 "Baloo 2",sans-serif;white-space:nowrap}
+.st span{font-size:13px;color:var(--mute);font-weight:600}
+.st.c b{color:var(--coral)}.st.g b{color:var(--ok)}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="top"><div class="in">
+  <div class="hrow">
+    <div style="display:flex;gap:14px;align-items:center"><img id="logoImg" alt="" hidden style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;flex:none"><div><small id="sy">Enrollment records</small><h1 id="school">Our School</h1></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span id="roleChip" class="pill" style="align-self:center;background:rgb(255 255 255/.18);color:#fff"></span>
+      <button class="btn" id="outBtn" style="background:transparent;color:#fff;border-color:rgb(255 255 255/.5)">Log out</button>
+      <button class="btn" id="setBtn" style="background:transparent;color:#fff;border-color:rgb(255 255 255/.5)">Settings</button>
+      <button class="btn sun" id="newBtn" disabled>+ New enrollee</button>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="st"><b id="sEn">0</b><span>Enrolled students</span></div>
+    <div class="st g"><b id="sCol">₱0.00</b><span>Total collected</span></div>
+    <div class="st c"><b id="sBal">₱0.00</b><span>Outstanding balance</span></div>
+    <div class="st"><b id="sFull">0</b><span>Fully paid</span></div>
+  </div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:56px max(5vw,16px) 48px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px}
+.tools input{flex:1 1 240px}
+.note{padding:14px 16px;border-radius:12px;background:var(--soft);color:var(--ink);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.sc{display:flex;flex-direction:column;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0;overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.sc:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgb(10 20 60/.14)}
+.sc .ph{aspect-ratio:4/3;background:var(--soft);display:grid;place-items:center;position:relative;border-bottom:6px solid var(--sun)}
+.sc .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ini{font:700 44px "Baloo 2",sans-serif;color:var(--blue2)}
+.sc .bd{padding:12px 14px 14px;display:grid;gap:4px}
+.sid{font:700 13px "Nunito Sans",sans-serif;color:var(--blue2);letter-spacing:.02em}
+.nm{font-weight:700;font-size:17px;line-height:1.25}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.pill.full{background:light-dark(#dcf5e6,#173a28);color:var(--ok)}.pill.none,.pill.part,.pill.half{background:light-dark(#ffe4e5,#3d1c22);color:var(--coral)}
+.pill.wd{background:var(--line);color:var(--mute)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.bal{font-size:13px;font-weight:700;white-space:nowrap}.bal.due{color:var(--coral)}
+.empty{text-align:center;padding:56px 16px;color:var(--mute);border:2px dashed var(--line);border-radius:18px}
+.empty h3{color:var(--ink);font-size:26px;margin-bottom:6px}
+</style>
+<main>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search name, student ID or guardian" aria-label="Search">
+    <select id="fLv" aria-label="Level"><option value="">All levels</option></select>
+    <select id="fPay" aria-label="Payment"><option value="">All payments</option><option value="due">With balance</option><option value="full">Fully paid</option><option value="none">Unpaid</option></select>
+    <select id="fSY" aria-label="School year"><option value="">All school years</option></select>
+    <select id="fSt" aria-label="Status"><option value="Enrolled">Enrolled only</option><option value="inactive">No longer enrolled</option><option value="">All students</option></select>
+    <select id="sort" aria-label="Sort"><option value="name">Sort by last name</option><option value="id">Sort by student ID</option></select>
+    <button class="btn" id="appBtn">Applications</button>
+    <button class="btn" id="csvBtn">Copy list (CSV)</button>
+    <button class="btn pri" id="bkBtn">Download Excel backup</button><span id="bkNote" style="align-self:center;font-size:13px;color:var(--mute)"></span>
+  </div>
+  <div id="sync"></div>
+  <div id="msg"></div>
+  <div id="appBanner"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(8 12 30/.55);display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto;z-index:10}
+.ov.on{display:flex}
+.dlg{background:var(--card);border-radius:20px;width:min(760px,100%);padding:clamp(18px,3vw,28px);box-shadow:0 20px 50px rgb(0 0 0/.3)}
+.dh{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:16px}
+.dh h2{font-size:clamp(26px,3.4vw,34px)}
+.x{min-width:44px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.fg .w{grid-column:1/-1}
+label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}
+label input,label select,label textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px;font-weight:400;color:var(--ink)}
+.pick{display:flex;gap:14px;align-items:center}
+.pick .pv{width:96px;height:96px;border-radius:16px;background:var(--soft);overflow:hidden;display:grid;place-items:center;flex:none}
+.pick .pv img{width:100%;height:100%;object-fit:cover}
+.err{color:var(--coral);font-weight:700;min-height:1.5em;margin-top:10px}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.prof{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+.prof .big{aspect-ratio:3/4;border-radius:16px;background:var(--soft);overflow:hidden;display:grid;place-items:center;border-bottom:8px solid var(--sun)}
+.prof .big img{width:100%;height:100%;object-fit:cover}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+dt{color:var(--mute);font-size:14px}dd{margin:0;font-weight:600}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 10px}
+.money div{background:var(--bg);border-radius:12px;padding:10px 12px}.money b{display:block;font:700 22px "Baloo 2",sans-serif;white-space:nowrap}.money span{font-size:13px;color:var(--mute)}
+.pay{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:var(--soft);border-radius:14px;padding:12px;margin-top:10px}
+.pay label{flex:1 1 130px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.rm{background:none;border:0;color:var(--coral);font-weight:700;cursor:pointer;min-height:36px}
+@media(max-width:600px){.fg,.prof{grid-template-columns:minmax(0,1fr)}.prof .big{max-width:220px}.money b{font-size:18px}table{font-size:13px}}
+</style>
+<style>
+.gate{position:fixed;inset:0;background:var(--blue);display:none;place-items:center;z-index:50;padding:16px;overflow-y:auto}.gate.on{display:grid}
+.gate.boot .gcard{display:none}.gate:not(.boot) .gboot{display:none}.gboot{color:#fff;font:700 18px "Nunito Sans",sans-serif;opacity:.85}
+.gcard{background:var(--card);border-radius:22px;padding:clamp(22px,4vw,34px);width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 50px rgb(0 0 0/.3)}
+.gcard h1{font-size:30px}.gcard p{margin:0;color:var(--mute)}
+#gCode{font:700 28px/1 "Nunito Sans",sans-serif;letter-spacing:.3em;text-align:center}
+</style>
+<div class="gate on boot" id="gate"><div class="gboot">Loading…</div><form class="gcard" id="gForm" novalidate>
+  <img id="gLogo" alt="" hidden style="width:72px;height:72px;object-fit:contain;background:#fff;border-radius:16px">
+  <div><small class="sid">Enrollment records</small><h1 id="gTitle">Log in</h1></div>
+  <p id="gMsg"></p>
+  <label id="gApi" hidden>Server link (the Apps Script Web app URL)<input id="gApiIn" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+  <label>Your 6-digit login code<input id="gCode" inputmode="numeric" maxlength="6" autocomplete="off" pattern="[0-9]*"></label>
+  <div class="err" id="gErr" style="margin:0"></div>
+  <button class="btn pri" id="gBtn">Log in</button>
+  <p style="font-size:13px">After you log in once with internet, this device can open the app and keep saving even when the internet is down.</p>
+</form></div>
+<div class="ov" id="ovF"><form class="dlg" id="form" novalidate>
+  <div class="dh"><div><small class="sid" id="fId">New student ID is assigned on save</small><h2 id="fTitle">New enrollee</h2></div><button type="button" class="btn x" data-close>✕</button></div>
+  <div class="fg">
+    <div class="w pick"><div class="pv" id="pv"><span class="ini">?</span></div>
+      <label style="flex:1">Photo of the child<input type="file" id="fPhoto" accept="image/jpeg,image/png,image/webp"><span id="phNote" style="font-weight:400"></span></label></div>
+    <label>Last name *<input name="lastName" required></label>
+    <label>First name *<input name="firstName" required></label>
+    <label>Middle name<input name="middleName"></label>
+    <label>Nickname<input name="nickname"></label>
+    <label>Birthdate<input name="birthdate" type="date"></label>
+    <label>Sex<select name="sex"><option value="">—</option><option>Female</option><option>Male</option></select></label>
+    <label>Level *<select name="level" id="fLevel"></select></label>
+    <label>School year<input name="schoolYear" placeholder="2026-2027"></label>
+    <label>Parent / guardian<input name="guardianName"></label>
+    <label>Relationship<input name="relationship" placeholder="Mother, Father, Guardian…"></label>
+    <label>Contact number<input name="contact" inputmode="tel"></label>
+    <label>Total fee (₱)<input name="totalFee" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <label class="w">Address<input name="address"></label>
+    <label class="w">Notes<textarea name="notes" rows="2"></textarea></label>
+    <label>Status<select name="status"><option>Enrolled</option><option>Withdrawn</option><option>Transferred</option><option value="Graduated">Graduated / moved up</option></select></label>
+  </div>
+  <div class="err" id="fErr"></div>
+  <div class="acts"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="fSave">Save student</button></div>
+</form></div>
+
+<style>
+.al{display:grid;gap:10px;margin-top:14px}
+.ap{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.ap .nm{font-size:16px}.ap small{color:var(--mute);display:block;font-size:13px}
+.drop{display:grid;gap:6px;background:var(--soft);border-radius:14px;padding:14px;margin-bottom:6px}
+</style>
+<div class="ov" id="ovA"><div class="dlg">
+  <div class="dh"><div><small class="sid">From your Google Form</small><h2>Applications from parents</h2></div><button type="button" class="btn x" data-close>✕</button></div>
+  <div class="drop" id="linkBox" style="background:light-dark(#fff4d1,#3a3016)"><b style="font-size:15px">Link to send to parents</b><span id="linkTxt" style="overflow-wrap:anywhere;font-size:14px"></span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sun" id="copyLink" type="button">Copy form link</button><a class="btn" id="openLink" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Open form</a></div></div>
+  <div class="drop" id="impBox"><label style="color:var(--ink);font-size:15px">Form not linked to the Google Sheet? Upload its responses (CSV or Excel file)<input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv"></label>
+    <span style="font-size:13px;color:var(--mute)">Applicants already imported are skipped, so you can upload the whole file each time.</span><div class="err" id="impMsg" style="margin:0;color:var(--ink)"></div></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><label style="flex:0 1 220px">Show<select id="apF"><option value="pending">New (to review)</option><option value="accepted">Enrolled</option><option value="declined">Declined</option></select></label></div>
+  <div class="al" id="apList"></div>
+</div></div>
+<div class="ov" id="ovP"><div class="dlg" id="prof"></div></div>
+
+<div class="ov" id="ovS"><form class="dlg" id="setForm" novalidate>
+  <div class="dh"><h2>Settings</h2><button type="button" class="btn x" data-close>✕</button></div>
+  <div class="fg">
+    <label class="w">School name<input name="schoolName"></label>
+    <div class="w pick"><div class="pv" id="lgPv"><span class="ini">?</span></div><label style="flex:1">School logo (PNG or JPG — printed on receipts and student records)<input type="file" id="lgFile" accept="image/png,image/jpeg,image/webp"><span id="lgNote" style="font-weight:400"></span></label><button type="button" class="btn" id="lgRm">Remove</button></div>
+    <label class="w">Parent enrollment form link (Google Form)<input name="formLink" type="url" placeholder="https://docs.google.com/forms/…"></label>
+    <label class="w">School year for new enrollees<input name="currentSY" placeholder="Leave blank to set it automatically"><span id="syHint" style="font-weight:400"></span></label>
+    <label class="w">School address (printed on receipts)<input name="schoolAddress"></label>
+    <label>School contact number / email<input name="schoolContact"></label>
+    <label>Default "Received by" name<input name="cashier" placeholder="e.g. Ms. Santos, Registrar"></label>
+    <label class="w">Note at the bottom of receipts<input name="receiptNote" placeholder="Thank you! Please keep this receipt."></label>
+    <div class="w" style="font-weight:700;color:var(--mute);font-size:13px">Default total fee per level (fills in automatically for new enrollees)</div>
+    <div class="w fg" id="feeRows"></div>
+    <label class="w" style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" name="resetEachYear" style="min-height:auto;width:22px;height:22px"> Start numbering at 0001 again each new year (otherwise numbers keep counting up: 2026-0045, then 2027-0046)</label>
+  </div>
+  <div class="err" id="sErr"></div>
+  <div class="acts"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save settings</button></div>
+</form></div>
+
+<script src="config.js?v=2"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso=n=>'₱'+(Number(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LEVELS=['Nursery','Pre-Kinder','Kinder'];
+const tab=Math.random().toString(36).slice(2)+Date.now().toString(36);
+let apps=[],editAppId=null,inactOpen=false,logoBlob=null,logoRemove=false;
+let lastPayId=null,students=[],loaded=false,canWrite=true,openId=null,editId=null,photoBlob=null;
+const DEFSET={formLink:'',lastBackup:'',currentSY:'',schoolName:'',schoolAddress:'',schoolContact:'',cashier:'',receiptNote:'',resetEachYear:false,fees:{}};
+let settings={...DEFSET};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const autoSY=()=>{const d=new Date(),y=d.getFullYear();return d.getMonth()>=4?y+'-'+(y+1):(y-1)+'-'+y};
+const defSY=()=>normSY(settings.currentSY)||autoSY();
+function normSY(v){let t=String(v||'').trim().replace(/^s\.?\s*y\.?\s*:?\s*/i,'').replace(/\s*[–—-]\s*/g,'-');const m=t.match(/^(\d{4})-(\d{2}|\d{4})$/);if(m&&m[2].length===2)t=m[1]+'-'+m[1].slice(0,2)+m[2];return t}
+const fmtSY=v=>{const t=normSY(v);return t?'SY: '+t:''};
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=String(s).split('-').map(Number);if(!y)return esc(s);return new Date(y,m-1,d).toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'})};
+const photoCache={},photoWant=new Set();
+const photoUrl=id=>id?(photoCache[id]||(wantPhoto(id),'')):'';
+const assets=true;
+const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
+const initials=s=>((s.firstName||'?')[0]+(s.lastName||'')[0]||'').toUpperCase();
+const fullName=s=>[s.lastName,[s.firstName,s.middleName].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+const paidOf=s=>(Array.isArray(s.payments)?s.payments:[]).reduce((a,p)=>a+(Number(p.amount)||0),0);
+function payState(s){const t=Number(s.totalFee)||0,p=paidOf(s),b=Math.max(0,t-p);
+  if(t<=0)return{k:'nofee',label:'No fee set',b:0,p,t};
+  if(p>=t-0.005)return{k:'full',label:'Fully paid',b:0,p,t};
+  if(Math.abs(p-t/2)<0.005)return{k:'half',label:'Half paid',b,p,t};
+  if(p>0)return{k:'part',label:'Partial',b,p,t};
+  return{k:'none',label:'Unpaid',b,p,t};}
+function levelsAll(){const s=new Set(LEVELS);students.forEach(x=>x.level&&s.add(x.level));return[...s]}
+function fillLevels(){{const c=$('#fSY').value,ys=[...new Set(students.map(x=>normSY(x.schoolYear)).filter(Boolean))].sort().reverse();$('#fSY').innerHTML='<option value="">All school years</option>'+ys.map(y=>`<option value="${esc(y)}">${esc('SY: '+y)}</option>`).join('');$('#fSY').value=ys.includes(c)?c:''}
+  const cur=$('#fLv').value;$('#fLv').innerHTML='<option value="">All levels</option>'+levelsAll().map(l=>`<option>${esc(l)}</option>`).join('');$('#fLv').value=cur;
+  $('#fLevel').innerHTML='<option value="">Choose…</option>'+LEVELS.map(l=>`<option>${esc(l)}</option>`).join('')}
+function msg(t){$('#msg').innerHTML=t?`<div class="note">${t}</div>`:''}
+
+function filtered(){const q=$('#q').value.trim().toLowerCase(),lv=$('#fLv').value,fp=$('#fPay').value,fs=$('#fSt').value;
+  let r=students.filter(s=>{if(fs==='inactive'?(s.status||'Enrolled')==='Enrolled':fs&&(s.status||'Enrolled')!==fs)return false;if(lv&&s.level!==lv)return false;const sy=$('#fSY').value;if(sy&&normSY(s.schoolYear)!==sy)return false;
+    const ps=payState(s);if(fp==='due'&&!(ps.b>0))return false;if(fp==='full'&&ps.k!=='full')return false;if(fp==='none'&&ps.k!=='none')return false;
+    if(q){const h=[s.studentId,s.firstName,s.lastName,s.middleName,s.nickname,s.guardianName].join(' ').toLowerCase();if(!h.includes(q))return false}return true});
+  const by=$('#sort').value;r.sort(by==='id'?(a,b)=>String(a.studentId).localeCompare(String(b.studentId)):(a,b)=>fullName(a).localeCompare(fullName(b)));return r}
+
+function render(){if(!auth||!auth.role){$('#grid').innerHTML='';return}
+  $('#school').textContent=settings.schoolName||'Our School';{const lu=settings.logoLocal||photoUrl(settings.logoId),im=$('#logoImg');if(lu){if(im.getAttribute('src')!==lu)im.src=lu;im.hidden=false}else im.hidden=true}$('#sy').textContent='Enrollment records · Now enrolling for SY: '+defSY();
+  {const lb=settings.lastBackup;let t='No backup yet';if(lb){const[y,m,d]=lb.split('-').map(Number),days=Math.round((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(y,m-1,d))/864e5);t='Last backup: '+(days<=0?'today':days===1?'yesterday':days+' days ago')}
+   $('#bkNote').textContent=t;$('#bkNote').style.color=(!lb||(Date.now()-new Date(lb).getTime())>8*864e5)&&students.length?'var(--coral)':'var(--mute)'}
+  const en=students.filter(s=>(s.status||'Enrolled')==='Enrolled');
+  $('#sEn').textContent=en.length;
+  $('#sCol').textContent=peso(students.reduce((a,s)=>a+paidOf(s),0));
+  $('#sBal').textContent=peso(en.reduce((a,s)=>a+payState(s).b,0));
+  $('#sFull').textContent=en.filter(s=>payState(s).k==='full').length;
+  const list=filtered();
+  if(!loaded){$('#grid').innerHTML='';return}
+  if(!students.length){$('#grid').innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>No students yet</h3><p>Add your first enrollee — they'll get student ID ${esc(new Date().getFullYear())}-0001.</p>${canWrite?'<button class="btn pri" data-new>+ New enrollee</button>':''}</div>`;return}
+  if(!list.length){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><h3>No matches</h3><p>Try a different search or filter.</p></div>';return}
+  $('#grid').innerHTML=list.map(s=>{const ps=payState(s),u=picOf(s),wd=(s.status||'Enrolled')!=='Enrolled',pct=ps.t>0?Math.min(100,ps.p/ps.t*100):0;
+    return `<button class="sc" data-id="${esc(s.studentId)}"><div class="ph" data-phid="${esc(s.photoLocal?'':s.photoId||'')}">${u?`<img src="${u}" alt="" loading="lazy">`:`<span class="ini">${esc(initials(s))}</span>`}</div>
+    <div class="bd"><div class="sid">${s.pending?'ID given when back online':esc(s.studentId)}${s.pending||s.unsynced?` <span class="pill" style="background:light-dark(#fff4d1,#3a3016)">${navigator.onLine?'Saving…':'Not uploaded yet'}</span>`:''}</div><div class="nm">${esc(fullName(s))}</div>
+    <div class="meta"><span>${esc([s.level,fmtSY(s.schoolYear)].filter(Boolean).join(' · '))}</span>${wd?`<span class="pill wd">${esc(s.status==='Graduated'?'Graduated':s.status)}</span>`:`<span class="pill ${ps.k}">${ps.label}</span>`}</div>
+    <div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+    <div class="bal ${ps.b>0?'due':''}">${ps.b>0?'Balance '+peso(ps.b):ps.k==='full'?'Paid '+peso(ps.p):'—'}</div></div></button>`}).join('');
+}
+
+/* ---------- storage on this device (IndexedDB) ---------- */
+const kv=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('enrollment',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const run=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{get:k=>run('readonly',s=>s.get(k)),set:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))}})();
+
+/* ---------- the server (Google Apps Script) ---------- */
+let API='',auth=null;
+async function api(fn,...args){let r;
+  try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})})}catch{throw{code:'unavailable'}}
+  if(!r.ok)throw{code:'unavailable'};let j;try{j=await r.json()}catch{throw{code:'unavailable'}}
+  if(!j.ok)throw{code:'server',message:j.error};return j.result}
+const me=()=>auth&&auth.role?{role:auth.role,ver:auth.ver}:null;
+const needLogin=e=>!!e&&e.code==='server'&&/LOGIN_REQUIRED/.test(e.message||'');
+
+/* ---------- every change waits on this device until the server has it ---------- */
+const recent=new Map();let outbox=[],failed=[],rawStudents=[],rawApps=[],rawSettings=null,syncing=false,lastPull=0,gen=0;
+async function persist(){try{await kv.set('outbox',outbox);await kv.set('failed',failed);return true}catch{return false}}
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isNet=e=>!navigator.onLine||!!e&&(e.code==='unavailable'||e.code==='timeout');
+const withTimeout=(p,ms=15000)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
+const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+function overlay(){
+  const list=rawStudents.map(x=>({...x,payments:Array.isArray(x.payments)?x.payments.map(p=>({...p})):[]})),by=new Map(list.map(x=>[x.studentId,x]));
+  let st=rawSettings?{...rawSettings}:null;const ap=rawApps.map(a=>({...a})),abi=new Map(ap.map(a=>[a.id,a]));
+  for(const[k,v]of recent){if(rawStudents.some(x=>x.studentId===k)){recent.delete(k);continue}if(!by.has(k)){const x={...v,payments:(v.payments||[]).map(p=>({...p}))};list.push(x);by.set(k,x)}}
+  for(const op of outbox){
+    if(op.kind==='create'){const x={payments:[],...op.data,studentId:op.tmp,pending:true};list.push(x);by.set(op.tmp,x);continue}
+    if(op.kind==='settings'){st={...(st||{}),...op.data};continue}
+    if(op.kind==='logo'){st={...(st||{}),logoLocal:op.dataUrl};continue}
+    if(op.kind==='backupDone'){st={...(st||{}),lastBackup:op.date};continue}
+    if(op.kind==='app'){const a=abi.get(op.id2);if(a)Object.assign(a,op.fields);continue}
+    if(op.kind==='importApps'){for(const a of op.apps||[])if(!abi.has(a.id)){const n={...a,status:'pending'};ap.push(n);abi.set(a.id,n)}continue}
+    const x=by.get(op.sid);if(!x)continue;x.unsynced=true;
+    if(op.kind==='addPay'){if(!x.payments.some(p=>p.id===op.pay.id))x.payments.push({...op.pay,unsynced:true})}
+    else if(op.kind==='rmPay')x.payments=x.payments.filter(p=>p.id!==op.pid);
+    else if(op.kind==='update')Object.assign(x,op.fields);
+    else if(op.kind==='photo')x.photoLocal=op.dataUrl}
+  students=list;apps=ap;if(st)settings={...DEFSET,...st}}
+function refresh(){overlay();fillLevels();render();renderApps();renderSync();if(openId&&$('#ovP').classList.contains('on'))showProfile(openId);showIfReady()}
+async function queue(op){if(!me())throw{code:'nologin'};op.qid=rid();op.at=new Date().toISOString();op.user=me();outbox.push(op);
+  if(!await persist()){outbox.pop();await persist();throw{code:'storage'}}
+  refresh();flushSoon();return 'queued'}
+async function commit(op){return{queued:true,how:await queue(op)}}
+let fT=0;const flushSoon=()=>{clearTimeout(fT);fT=setTimeout(flush,250)};
+function remap(tmp,real){for(const o of outbox){if(o.sid===tmp)o.sid=real;if(o.kind==='app'&&o.fields&&o.fields.studentId===tmp)o.fields.studentId=real}
+  if(openId===tmp)openId=real;if(pendingOpen===tmp)pendingOpen=real}
+const wire=o=>{const{qid,error,...rest}=o;return{...rest,id:qid}};
+async function flush(){if(syncing||!outbox.length||!navigator.onLine||!API||!auth||!auth.key||!auth.role)return;syncing=true;renderSync();
+  try{while(outbox.length){const batch=outbox.slice(0,15);let res;
+      try{res=await withTimeout(api('syncOps',auth.key,me(),batch.map(wire)),60000)}
+      catch(e){if(needLogin(e))lockOut('This device needs to log in again (the login codes were changed). Your waiting changes are kept and will upload after you log in.');break}
+      if(!Array.isArray(res)||!res.length)break;
+      for(const r of res){const i=outbox.findIndex(o=>o.qid===r.id);if(i<0)continue;const op=outbox[i];outbox.splice(i,1);
+        if(r.ok){if(op.kind==='create'&&r.studentId){remap(op.tmp,r.studentId);recent.set(r.studentId,{payments:[],...op.data,studentId:r.studentId})}
+          const fid=op.kind==='photo'?r.photoId:op.kind==='logo'?r.logoId:'';if(fid&&op.dataUrl){photoCache[fid]=op.dataUrl;kv.set('ph:'+fid,op.dataUrl).catch(()=>{})}}
+        else{op.error=r.error||'Could not be saved';failed.push(op)}}
+      gen++;await persist();overlay()}}
+  finally{syncing=false}
+  await pull();refresh()}
+async function pull(){if(!navigator.onLine||!API||!auth||!auth.role||syncing)return;const g=gen;
+  try{const d=await withTimeout(api('getData',auth.key,me()),30000);if(g!==gen||syncing)return;
+    rawStudents=d.students||[];rawApps=d.applications||[];rawSettings=d.settings||{};lastPull=Date.now();loaded=true;msg('');
+    kv.set('cache',{students:rawStudents,applications:rawApps,settings:rawSettings,at:lastPull}).catch(()=>{});refresh()}
+  catch(e){if(needLogin(e))lockOut('Please log in again — the login codes were changed.');else if(!loaded)msg('Could not reach the server yet. Check the internet, or the server link in config.js.')}}
+function wantPhoto(id){if(photoCache[id]||photoWant.has(id)||!/^[A-Za-z0-9_-]+$/.test(id))return;photoWant.add(id);
+  ensurePhoto(id).then(u=>{if(!u)return;document.querySelectorAll(`[data-phid="${id}"]`).forEach(el=>{el.innerHTML=`<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0">`;el.style.position='relative'});
+    if(id===settings.logoId&&!settings.logoLocal){const im=$('#logoImg');im.src=u;im.hidden=false;const g=$('#gLogo');g.src=u;g.hidden=false}})}
+async function ensurePhoto(id){if(!id)return'';if(photoCache[id])return photoCache[id];
+  try{const v=await kv.get('ph:'+id);if(v){photoCache[id]=v;return v}}catch{}
+  if(navigator.onLine&&auth&&auth.role){try{const v=await withTimeout(api('getPhoto',auth.key,me(),id),30000);if(typeof v==='string'&&v.startsWith('data:image/')){photoCache[id]=v;kv.set('ph:'+id,v).catch(()=>{});return v}}catch{}}
+  photoWant.delete(id);return''}
+const opLabel=o=>o.kind==='create'?'New enrollee '+[o.data.lastName,o.data.firstName].filter(Boolean).join(', '):o.kind==='addPay'?'Payment of '+peso(o.pay.amount)+' for '+o.sid:o.kind==='rmPay'?'Removed payment for '+o.sid:o.kind==='update'?'Changes to '+o.sid:o.kind==='photo'?'Photo for '+o.sid:o.kind==='settings'?'Settings':o.kind==='logo'?'School logo':o.kind==='importApps'?'Imported applications':'Application update';
+function renderSync(){const el=$('#sync');if(!el)return;const n=outbox.length,off=!navigator.onLine;let h='';
+  if(n&&(off||!syncing))h+=`<div class="note" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:${off?'light-dark(#fff4d1,#3a3016)':'var(--soft)'}"><span><b>${off?'You’re offline.':'Waiting to upload.'}</b> ${n} change${n===1?' is':'s are'} saved on this device and will upload by ${n===1?'itself':'themselves'} when the internet is back. Keep using this same device until this message is gone.</span>${!off?'<button class="btn" data-sync>Upload now</button>':''}</div>`;
+  else if(n)h+=`<div class="note">Saving ${n} change${n===1?'':'s'}…</div>`;
+  else if(off)h+=`<div class="note" style="background:light-dark(#fff4d1,#3a3016)"><b>You’re offline.</b> You can keep adding students and payments — they’re saved on this device and upload when the internet is back.</div>`;
+  if(failed.length)h+=`<div class="note" style="background:light-dark(#ffe4e5,#3d1c22)"><b>${failed.length} saved change${failed.length===1?'':'s'} couldn’t be uploaded.</b><ul style="margin:6px 0 10px;padding-left:20px">${failed.map(o=>`<li>${esc(opLabel(o))} — ${esc(o.error)}</li>`).join('')}</ul><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-retry>Try again</button><button class="btn" data-discard>Discard</button></div></div>`;
+  el.innerHTML=h}
+window.addEventListener('online',()=>{renderSync();render();flush().then(()=>{if(!outbox.length)pull()})});window.addEventListener('offline',()=>{renderSync();render()});
+$('#sync').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-sync'))flush();
+  else if(b.hasAttribute('data-retry')){outbox.push(...failed.map(o=>{const c={...o,qid:rid()};delete c.error;return c}));failed=[];persist();refresh();flush()}
+  else if(b.hasAttribute('data-discard')){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirm discard?';return}failed=[];persist();refresh()}});
+const errMsg=e=>e&&e.code==='storage'?'This device has run out of space to keep changes. Connect to the internet so they can upload.':e&&e.code==='nologin'?'Please log in again.':'Could not save. Please try again.';
+const picOf=s=>s.photoLocal||photoUrl(s.photoId);
+
+/* ---------- login ---------- */
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const devName=()=>{const u=navigator.userAgent;return/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Windows/.test(u)?'Windows computer':/Macintosh/.test(u)?'Mac':'Device'};
+async function doLogin(ev){ev.preventDefault();const e=$('#gErr'),code=$('#gCode').value.trim(),btn=$('#gBtn');
+  if(!API){const u=$('#gApiIn').value.trim();if(!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/.test(u)){e.textContent='Paste the Web app link from Apps Script. It starts with https://script.google.com/macros/s/ and ends with /exec.';return}API=u;kv.set('api',u).catch(()=>{})}
+  if(!/^\d{6}$/.test(code)){e.textContent='Enter your 6-digit code.';return}
+  e.textContent='Checking…';btn.disabled=true;
+  try{const saved=(await kv.get('auth').catch(()=>null))||{},hashes=saved.hashes||{};
+    try{if(!navigator.onLine)throw{code:'unavailable'};const r=await withTimeout(api('login',code,saved.key||'',devName()),25000);
+      const keep=saved.key===r.key?hashes:{};auth={key:r.key,role:r.role,ver:r.ver,hashes:{...keep,[r.role]:{h:await sha(code+':'+r.key),ver:r.ver}}}}
+    catch(err){if(err&&err.code==='server'){e.textContent=err.message==='Wrong code'?'Wrong code. Try again.':err.message;if(!saved.key&&!window.ENROLL_API&&/Unknown action|not found/i.test(err.message||'')){API='';kv.del('api').catch(()=>{})}return}
+      if(!saved.key){e.textContent='No internet connection. The first login on this device needs the internet.';return}
+      const h=await sha(code+':'+saved.key),role=Object.keys(hashes).find(k=>hashes[k].h===h);
+      if(!role){e.textContent='No internet connection, and this code hasn’t been used on this device before. Connect to the internet to log in.';return}
+      auth={...saved,role,ver:hashes[role].ver}}
+    await kv.set('auth',auth);$('#gCode').value='';e.textContent='';openApp()}
+  finally{btn.disabled=false}}
+function showGate(m){$('#gMsg').textContent=m||(API?'':'First time on this device: paste the server link and your code.');$('#gApi').hidden=!!API;$('#gTitle').textContent=settings.schoolName||'Log in';
+  const lu=settings.logoLocal||photoCache[settings.logoId];const g=$('#gLogo');if(lu){g.src=lu;g.hidden=false}else g.hidden=true;
+  $('#gate').classList.remove('boot');$('#gate').classList.add('on');setTimeout(()=>$(API?'#gCode':'#gApiIn').focus(),60)}
+function lockOut(m){if(auth&&auth.role){auth={...auth,role:''};kv.set('auth',auth).catch(()=>{})}closeAll();showGate(m);$('#grid').innerHTML='';$('#sync').innerHTML='';$('#appBanner').innerHTML=''}
+function openApp(){$('#gate').classList.remove('on','boot');$('#roleChip').textContent=auth.role==='admin'?'Admin':'Staff';$('#setBtn').hidden=auth.role!=='admin';$('#newBtn').disabled=false;
+  refresh();(outbox.length?flush():pull())}
+$('#gForm').addEventListener('submit',doLogin);
+$('#outBtn').addEventListener('click',e=>{const b=e.currentTarget;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=outbox.length?'Log out? '+outbox.length+' waiting':'Tap again to log out';setTimeout(()=>{b.dataset.sure='';b.textContent='Log out'},4000);return}
+  b.dataset.sure='';b.textContent='Log out';lockOut(outbox.length?'Logged out. Your '+outbox.length+' waiting change(s) are kept and upload after the next login on this device.':'Logged out.')});
+
+/* ---------- profile ---------- */
+function showProfile(id){if(openId!==id)inactOpen=false;openId=id;const s=students.find(x=>x.studentId===id);if(!s){closeAll();return}
+  const ps=payState(s),u=picOf(s),pays=sortedPays(s);
+  const row=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'',active=(s.status||'Enrolled')==='Enrolled';
+  $('#prof').innerHTML=`<div class="dh"><div><small class="sid">${esc([s.pending?'Student ID will be given when back online':s.studentId,fmtSY(s.schoolYear)].filter(Boolean).join(' · '))}</small><h2>${esc(fullName(s))}</h2></div><button type="button" class="btn x" data-close>✕</button></div>
+  <div class="prof"><div class="big" data-phid="${esc(s.photoLocal?'':s.photoId||'')}">${u?`<img src="${u}" alt="Photo of ${esc(s.firstName)}">`:`<span class="ini" style="font-size:64px">${esc(initials(s))}</span>`}</div>
+  <div><dl>${row('Nickname',esc(s.nickname))}${row('Level',esc(s.level))}${row('School year',esc(fmtSY(s.schoolYear)))}${row('Status',esc(s.status||'Enrolled'))}${row('Birthdate',fmtDate(s.birthdate))}${row('Sex',esc(s.sex))}
+  ${row('Guardian',esc([s.guardianName,s.relationship&&'('+s.relationship+')'].filter(Boolean).join(' ')))}${row('Contact',esc(s.contact))}${row('Address',esc(s.address))}${row('Notes',esc(s.notes))}</dl>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-spdf>Download student record (PDF)</button></div>
+  ${canWrite?`<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn" data-edit>Edit details</button>${active?'<button class="btn" data-inact style="color:var(--coral)">Mark as no longer enrolled</button>':'<button class="btn pri" data-reenroll>Re-enroll</button>'}</div>`:''}</div></div>
+  ${!active?`<div class="note" style="margin-top:16px;background:var(--line)"><b>No longer enrolled — ${esc(s.status==='Graduated'?'Graduated / moved up':s.status)}</b>${s.inactiveDate?' since '+fmtDate(s.inactiveDate):''}${s.inactiveNote?`<br><span style="color:var(--mute)">${esc(s.inactiveNote)}</span>`:''}</div>`:''}
+  ${inactOpen&&active&&canWrite?`<div class="pay" style="background:light-dark(#ffe4e5,#3d1c22)"><label>Reason<select id="iRs"><option>Withdrawn</option><option>Transferred</option><option value="Graduated">Graduated / moved up</option></select></label><label>Last day<input id="iDt" type="date" value="${today()}"></label><label style="flex:2 1 200px">Note (optional)<input id="iNt" placeholder="e.g. Moved to Bulacan; transferred to ABC School"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-inact-cancel>Cancel</button><button class="btn pri" data-inact-save style="background:var(--coral);border-color:var(--coral)">Confirm</button></div></div><div class="err" id="iErr"></div>`:''}
+  <div class="money"><div><span>Total fee</span><b>${peso(ps.t)}</b></div><div><span>Amount paid</span><b style="color:var(--ok)">${peso(ps.p)}</b></div><div><span>Balance</span><b style="color:${ps.b>0?'var(--coral)':'var(--ok)'}">${peso(ps.b)}</b></div></div>
+  <div><span class="pill ${ps.k}">${ps.label}</span></div>
+  ${lastPayId&&pays.some(p=>p.id===lastPayId)?`<div class="note" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>Payment saved.</span><button class="btn pri" data-rcpt="${esc(lastPayId)}">Download receipt (PDF)</button></div>`:''}
+  ${canWrite&&ps.t>0&&ps.b>0?`<div class="pay"><label>Amount (₱)<input id="pAmt" type="number" min="0" step="0.01" inputmode="decimal"></label><label>Date<input id="pDate" type="date" value="${today()}"></label><label>OR no. / note<input id="pNote"></label><label>Received by<input id="pBy" value="${esc(settings.cashier)}"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-fill="full">Full / remaining</button>${ps.p===0?'<button class="btn" data-fill="half">Half</button>':''}<button class="btn pri" data-pay>Record payment</button></div></div><div class="err" id="pErr"></div>`
+   :ps.t<=0&&canWrite?'<p class="note" style="margin-top:12px">Set a total fee (Edit details) to start recording payments.</p>':''}
+  ${pays.length?`<table><thead><tr><th>Date</th><th>Type</th><th>Note</th><th>Receipt no.</th><th class="n">Amount</th><th></th>${canWrite?'<th></th>':''}</tr></thead><tbody>${pays.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(p.type)}</td><td>${esc(p.note)}</td><td style="white-space:nowrap">${esc(rcptNo(s,p))}</td><td class="n">${peso(p.amount)}</td><td class="n"><button class="rm" style="color:var(--blue2)" data-rcpt="${esc(p.id)}">Receipt</button></td>${canWrite?`<td class="n"><button class="rm" data-rm="${esc(p.id)}">Remove</button></td>`:''}</tr>`).join('')}</tbody></table>`:'<p style="color:var(--mute);margin-top:12px">No payments recorded yet.</p>'}`;
+  $('#ovP').classList.add('on')}
+
+async function recordPay(){const s=students.find(x=>x.studentId===openId);if(!s)return;const ps=payState(s);const amt=Math.round((Number($('#pAmt').value)||0)*100)/100;const e=$('#pErr');
+  if(amt<=0){e.textContent='Enter an amount.';return} if(amt>ps.b+0.005){e.textContent='That is more than the balance of '+peso(ps.b)+'.';return}
+  const type=amt>=ps.b-0.005?(ps.p===0?'Full payment':'Balance paid'):(ps.p===0&&Math.abs(amt-ps.t/2)<0.005?'Half payment':'Partial payment');
+  const pays=(Array.isArray(s.payments)?s.payments:[]).map(p=>({...p}));const rno=pays.reduce((m,p)=>Math.max(m,Number(p.rno)||0),pays.length)+1,pid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  pays.push({id:pid,rno,amount:amt,date:$('#pDate').value||today(),note:$('#pNote').value.trim(),receivedBy:$('#pBy').value.trim(),type});
+  e.textContent='Saving…';try{await commit({kind:'addPay',sid:s.studentId,pay:pays[pays.length-1]});lastPayId=pid;refresh();showProfile(openId)}catch(err){e.textContent=errMsg(err)}}
+async function removePay(btn){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='Confirm remove?';setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.textContent='Remove'}},4000);return}
+  const s=students.find(x=>x.studentId===openId);if(!s)return;
+  btn.textContent='Removing…';try{await commit({kind:'rmPay',sid:s.studentId,pid:btn.dataset.rm});refresh()}catch{btn.textContent='Failed — retry'}}
+
+/* ---------- form ---------- */
+const F=()=>$('#form').elements;
+function openForm(id,app){editId=id||null;editAppId=app?app.id:null;photoBlob=null;$('#form').reset();$('#fPhoto').value='';$('#fErr').textContent='';fillLevels();document.querySelector('[name=totalFee]').dataset.auto='';
+  const s=id?students.find(x=>x.studentId===id):null;
+  $('#fTitle').textContent=s?'Edit details':'New enrollee';$('#fId').textContent=s?(s.pending?'Student ID will be given when back online':s.studentId):'Student ID is assigned automatically on save';
+  const f=F();for(const k of['lastName','firstName','middleName','nickname','birthdate','sex','level','schoolYear','guardianName','relationship','contact','totalFee','address','notes','status'])f[k].value=s?(s[k]??''):'';
+  if(s&&s.level&&!LEVELS.includes(s.level)){f.level.insertAdjacentHTML('beforeend',`<option>${esc(s.level)}</option>`);f.level.value=s.level}
+  if(!s){f.schoolYear.value=defSY();f.status.value='Enrolled'}
+  if(app){for(const k of['lastName','firstName','middleName','nickname','birthdate','sex','schoolYear','guardianName','relationship','contact','address'])if(app[k])f[k].value=app[k];
+    if(app.level){if(!LEVELS.includes(app.level))f.level.insertAdjacentHTML('beforeend',`<option>${esc(app.level)}</option>`);f.level.value=app.level;const fee=settings.fees&&settings.fees[app.level];if(fee){f.totalFee.value=fee;f.totalFee.dataset.auto='1'}}
+    f.notes.value=[app.notes,app.email&&'Email: '+app.email,app.extra].filter(Boolean).join('\n');$('#fTitle').textContent='Enroll applicant'}
+  const u=s&&picOf(s);$('#pv').innerHTML=u?`<img src="${u}" alt="">`:'<span class="ini">?</span>';
+  $('#fPhoto').disabled=!assets;$('#phNote').textContent=assets?'JPG or PNG. It is resized automatically.':'Photo upload is available to editors of this app only.';
+  $('#ovP').classList.remove('on');$('#ovA').classList.remove('on');$('#ovF').classList.add('on');f.lastName.focus()}
+async function shrink(file,m=720,type='image/jpeg'){const url=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const sc=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,type,0.85))}finally{URL.revokeObjectURL(url)}}
+async function saveForm(ev){ev.preventDefault();const f=F(),e=$('#fErr');
+  const d={};for(const k of['lastName','firstName','middleName','nickname','birthdate','sex','level','schoolYear','guardianName','relationship','contact','address','notes','status'])d[k]=f[k].value.trim();d.schoolYear=normSY(d.schoolYear);
+  d.totalFee=Math.round((Number(f.totalFee.value)||0)*100)/100;d.updatedAt=new Date().toISOString();
+  if(!d.lastName||!d.firstName||!d.level){e.textContent='Last name, first name and level are required.';return}
+  const btn=$('#fSave');btn.disabled=true;e.textContent='Saving…';
+  try{const photoData=photoBlob?await toDataURL(photoBlob):null;
+    if(editId){const o=students.find(x=>x.studentId===editId)||{};if(d.status==='Enrolled'){d.inactiveDate='';d.inactiveNote=''}else if(!o.inactiveDate||(o.status||'Enrolled')==='Enrolled')d.inactiveDate=today()}
+    delete d.updatedAt;let id=editId;
+    if(editId)await commit({kind:'update',sid:editId,fields:d});
+    else{id='tmp-'+rid();await commit({kind:'create',tmp:id,data:{...d,createdAt:new Date().toISOString()}});
+      if(editAppId){try{await commit({kind:'app',id2:editAppId,fields:{status:'accepted',studentId:id,decidedAt:new Date().toISOString()}})}catch{}editAppId=null}}
+    if(photoData)await commit({kind:'photo',sid:id,dataUrl:photoData});
+    $('#ovF').classList.remove('on');e.textContent='';openId=id;pendingOpen=id;refresh();showIfReady()}
+  catch(err){e.textContent=errMsg(err)}
+  finally{btn.disabled=false}}
+let pendingOpen=null;function showIfReady(){if(pendingOpen&&students.some(s=>s.studentId===pendingOpen)){const id=pendingOpen;pendingOpen=null;showProfile(id)}}
+
+/* ---------- settings ---------- */
+function openSettings(){const f=$('#setForm').elements;for(const k of['schoolName','schoolAddress','schoolContact','cashier','receiptNote'])f[k].value=settings[k]||'';f.currentSY.value=normSY(settings.currentSY);f.formLink.value=settings.formLink||'';$('#syHint').textContent='Type a school year, e.g. 2027-2028, if you open enrollment or start classes early. Leave blank and it changes by itself every May (right now: SY: '+autoSY()+').';f.resetEachYear.checked=!!settings.resetEachYear;$('#sErr').textContent='';logoBlob=null;logoRemove=false;$('#lgFile').value='';showLogoPv(settings.logoLocal||photoUrl(settings.logoId));
+  $('#feeRows').innerHTML=LEVELS.map((l,i)=>`<label>${esc(l)} (₱)<input type="number" min="0" step="0.01" data-fee="${i}" value="${esc(settings.fees&&settings.fees[l]||'')}"></label>`).join('');
+  [...$('#setForm').querySelectorAll('input,button')].forEach(x=>x.disabled=!canWrite&&x.type!=='button');$('#lgFile').disabled=!assets;$('#lgRm').disabled=!assets;$('#lgNote').textContent='A square logo with a plain or clear background looks best.';$('#ovS').classList.add('on')}
+async function saveSettings(ev){ev.preventDefault();if(!canWrite)return;const f=$('#setForm').elements,fees={};
+  $('#feeRows').querySelectorAll('[data-fee]').forEach(i=>{const v=Number(i.value);if(v>0)fees[LEVELS[i.dataset.fee]]=Math.round(v*100)/100});
+  const sy=normSY(f.currentSY.value);if(sy&&!/^\d{4}-\d{4}$/.test(sy)){$('#sErr').textContent='Write the school year like 2027-2028.';return}
+  const fl=f.formLink.value.trim();if(fl&&!/^https:\/\//.test(fl)){$('#sErr').textContent='The form link should start with https://';return}
+  const s={...settings,formLink:fl,currentSY:sy,schoolName:f.schoolName.value.trim(),schoolAddress:f.schoolAddress.value.trim(),schoolContact:f.schoolContact.value.trim(),cashier:f.cashier.value.trim(),receiptNote:f.receiptNote.value.trim(),resetEachYear:f.resetEachYear.checked,fees};$('#sErr').textContent='Saving…';
+  delete s.logoLocal;delete s.lastBackup;if(logoRemove)s.logoId='';else delete s.logoId;
+  try{if(logoBlob)await commit({kind:'logo',dataUrl:await toDataURL(logoBlob)});await commit({kind:'settings',data:s});$('#ovS').classList.remove('on')}catch(err){$('#sErr').textContent=errMsg(err)}}
+
+/* ---------- receipts ---------- */
+const sortedPays=s=>(Array.isArray(s.payments)?s.payments:[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||(Number(a.rno)||0)-(Number(b.rno)||0));
+function rcptNo(s,p){const n=Number(p.rno)||sortedPays(s).indexOf(p)+1;return s.studentId+'-'+String(n).padStart(2,'0')}
+function words(n){const a=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],t=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  const h=x=>x<20?a[x]:x<100?t[Math.floor(x/10)]+(x%10?'-'+a[x%10]:''):a[Math.floor(x/100)]+' hundred'+(x%100?' '+h(x%100):'');
+  if(n===0)return'zero';const sc=['',' thousand',' million',' billion'],out=[];let i=0;while(n>0){const c=n%1000;if(c)out.unshift(h(c)+sc[i]);n=Math.floor(n/1000);i++}return out.join(' ')}
+function amountWords(v){const c=Math.round((Number(v)||0)*100),pe=Math.floor(c/100),ce=c%100;const w=words(pe);return w[0].toUpperCase()+w.slice(1)+(pe===1?' peso':' pesos')+(ce?' and '+String(ce).padStart(2,'0')+'/100':'')+' only'}
+const php=n=>'PHP '+(Number(n)||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function showLogoPv(u){$('#lgPv').innerHTML=u?`<img src="${u}" alt="" style="object-fit:contain;background:#fff">`:'<span class="ini">?</span>'}
+const imgCache={};
+async function loadImg(id,type){const u=!id?'':String(id).startsWith('data:')?id:await ensurePhoto(id);if(!u)return null;const k=(String(id).startsWith('data:')?id.slice(-64):id)+type;if(imgCache[k])return imgCache[k];
+  return imgCache[k]=new Promise(res=>{const i=new Image();i.onload=()=>{try{const m=type==='PNG'?600:900,sc=Math.min(1,m/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(i.naturalWidth*sc));c.height=Math.max(1,Math.round(i.naturalHeight*sc));const x=c.getContext('2d');if(type!=='PNG'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(i,0,0,c.width,c.height);
+    res({data:c.toDataURL(type==='PNG'?'image/png':'image/jpeg',0.88),w:c.width,h:c.height,type})}catch{delete imgCache[k];res(null)}};i.onerror=()=>{delete imgCache[k];res(null)};i.src=u})}
+function pdfHeader(d,W,L,R,logo){const H=34;d.setFillColor(31,79,209);d.rect(0,0,W,H,'F');d.setFillColor(255,201,60);d.rect(0,H,W,2.5,'F');
+  let cx=W/2,al='center',tw=R-L;
+  if(logo){d.setFillColor(255,255,255);d.roundedRect(L,5,24,24,3,3,'F');const f=Math.min(20/logo.w,20/logo.h),w=logo.w*f,h=logo.h*f;try{d.addImage(logo.data,logo.type,L+12-w/2,17-h/2,w,h)}catch{}cx=L+30;al='left';tw=R-cx}
+  d.setTextColor(255,255,255);d.setFont('helvetica','bold');let fs=15;d.setFontSize(fs);const nm=settings.schoolName||'Our School';let ln=d.splitTextToSize(nm,tw);
+  if(ln.length>2){fs=12;d.setFontSize(fs);ln=d.splitTextToSize(nm,tw).slice(0,2)}
+  let y=ln.length>1?12:15;d.text(ln,cx,y,{align:al});y+=fs*0.41*ln.length+0.5;
+  d.setFont('helvetica','normal');d.setFontSize(8);const sub=[settings.schoolAddress,settings.schoolContact].filter(Boolean).join('  |  ');if(sub)d.text(d.splitTextToSize(sub,tw).slice(0,2),cx,y,{align:al});
+  return H+2.5}
+function receiptPdf(s,p,logo){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a5'}),W=148,L=14,R=W-14;
+  const all=sortedPays(s),idx=all.indexOf(p),toDate=all.slice(0,idx+1).reduce((a,x)=>a+(Number(x.amount)||0),0),t=Number(s.totalFee)||0,bal=Math.max(0,t-toDate);
+  const o=pdfHeader(d,W,L,R,logo)-32.5;
+  d.setTextColor(20,26,46);d.setFont('helvetica','bold');d.setFontSize(13);d.text('ACKNOWLEDGMENT RECEIPT',L,44+o);
+  d.setFontSize(9);d.setFont('helvetica','normal');d.setTextColor(89,98,128);d.text('Receipt no.',R,40+o,{align:'right'});d.text('Date',R,50+o,{align:'right'});
+  d.setTextColor(20,26,46);d.setFont('helvetica','bold');d.text(rcptNo(s,p),R,44.5+o,{align:'right'});d.text(fmtDate(p.date)||String(p.date||''),R,54.5+o,{align:'right'});
+  let y=64+o;const row=(k,v)=>{d.setFont('helvetica','normal');d.setTextColor(89,98,128);d.setFontSize(9);d.text(k,L,y);d.setTextColor(20,26,46);d.setFont('helvetica','bold');d.setFontSize(10);const ln=d.splitTextToSize(String(v||'—'),R-L-38);d.text(ln,L+38,y);y+=6*ln.length+1};
+  row('Received from',s.guardianName?s.guardianName+(s.relationship?' ('+s.relationship+')':''):'Parent / guardian');
+  row('Student',fullName(s));row('Student ID',s.studentId);row('Level / School year',[s.level,fmtSY(s.schoolYear)].filter(Boolean).join('  ·  '));
+  row('Payment for',(p.type||'Payment')+' of school fees');if(p.note)row('Reference / note',p.note);
+  y+=2;d.setFillColor(234,240,255);const aw=d.splitTextToSize(amountWords(p.amount),R-L-10),bh=20+aw.length*4.5;d.roundedRect(L,y,R-L,bh,3,3,'F');
+  d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(89,98,128);d.text('Amount received',L+5,y+7);
+  d.setFont('helvetica','bold');d.setFontSize(18);d.setTextColor(31,79,209);d.text(php(p.amount),R-5,y+9,{align:'right'});
+  d.setFont('helvetica','italic');d.setFontSize(9);d.setTextColor(20,26,46);d.text(aw,L+5,y+16);y+=bh+8;
+  d.setFont('helvetica','bold');d.setFontSize(10);d.text('Account summary',L,y);y+=2;d.setDrawColor(220,225,238);d.line(L,y,R,y);y+=6;
+  for(const[k,v,c]of[['Total fee',t],['Total paid as of this receipt',toDate],['Remaining balance',bal,bal>0]]){d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(20,26,46);d.text(k,L,y);d.setFont('helvetica','bold');if(c)d.setTextColor(217,59,67);d.text(php(v),R,y,{align:'right'});y+=6.5}
+  d.setDrawColor(220,225,238);d.line(L,y-3,R,y-3);
+  y=Math.min(Math.max(y+14,180),198);d.setDrawColor(20,26,46);d.line(R-60,y,R,y);d.setFont('helvetica','bold');d.setFontSize(9.5);d.setTextColor(20,26,46);if(p.receivedBy)d.text(p.receivedBy,R-30,y-2,{align:'center'});
+  d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(89,98,128);d.text('Received by (signature over printed name)',R-30,y+4,{align:'center'});
+  d.text(d.splitTextToSize(settings.receiptNote||'Thank you! Please keep this receipt for your records.',R-L-66),L,y-2);
+  return d.output('blob')}
+function studentPdf(s,logo,photo){const{jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,L=16,R=W-16,ps=payState(s),gen=fmtDate(today());
+  let y=pdfHeader(d,W,L,R,logo)+12;
+  d.setTextColor(20,26,46);d.setFont('helvetica','bold');d.setFontSize(15);d.text('STUDENT RECORD',L,y);
+  d.setFontSize(10);d.setTextColor(31,79,209);d.text([s.studentId,fmtSY(s.schoolYear)].filter(Boolean).join('   ·   '),L,y+6);
+  const px=R-40,py=y-5,pw=40,ph=50;d.setDrawColor(220,225,238);d.setFillColor(234,240,255);d.roundedRect(px,py,pw,ph,2,2,'FD');
+  if(photo){const f=Math.min((pw-2)/photo.w,(ph-2)/photo.h),w=photo.w*f,h=photo.h*f;try{d.addImage(photo.data,'JPEG',px+pw/2-w/2,py+ph/2-h/2,w,h)}catch{}}
+  else{d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(89,98,128);d.text('No photo',px+pw/2,py+ph/2,{align:'center'})}
+  y+=16;const vw=px-6-(L+42);
+  const row=(k,v)=>{if(!v)return;d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(89,98,128);d.text(k,L,y);d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(20,26,46);const ln=d.splitTextToSize(String(v),cw);d.text(ln,L+42,y);y+=5.6*ln.length+0.8};
+  const sec=t=>{y+=4;if(y>262)newPage();d.setFont('helvetica','bold');d.setFontSize(11);d.setTextColor(31,79,209);d.text(t,L,y);y+=1.8;d.setDrawColor(220,225,238);d.line(L,y,lineR,y);y+=5.5};
+  const foot=()=>{d.setFont('helvetica','normal');d.setFontSize(8);d.setTextColor(140,146,166);d.text((settings.schoolName||'')+'  ·  Student record of '+s.studentId+'  ·  Printed '+gen,L,289);d.text('Page '+d.getNumberOfPages(),R,289,{align:'right'})};
+  const newPage=()=>{foot();d.addPage();y=20};
+  let cw=vw,lineR=px-6;sec('Child');
+  row('Full name',fullName(s));row('Nickname',s.nickname);
+  if(s.birthdate){const[a,b,c]=s.birthdate.split('-').map(Number),n=new Date();let age=n.getFullYear()-a-((n.getMonth()+1<b||(n.getMonth()+1===b&&n.getDate()<c))?1:0);row('Birthdate',fmtDate(s.birthdate)+(age>=0&&age<30?'  (age '+age+')':''))}
+  row('Sex',s.sex);row('Level',s.level);row('School year',fmtSY(s.schoolYear));
+  row('Status',(s.status==='Graduated'?'Graduated / moved up':s.status||'Enrolled')+(s.status&&s.status!=='Enrolled'&&s.inactiveDate?' since '+fmtDate(s.inactiveDate):''));
+  if(s.inactiveNote)row('Status note',s.inactiveNote);row('Date enrolled',s.createdAt?fmtDate(String(s.createdAt).slice(0,10)):'');
+  y=Math.max(y,py+ph+2);cw=R-L-42;lineR=R;
+  sec('Parent / guardian');row('Name',s.guardianName);row('Relationship',s.relationship);row('Contact number',s.contact);row('Address',s.address);
+  if(s.notes){sec('Notes (allergies, health, special needs)');d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(20,26,46);const ln=d.splitTextToSize(s.notes,R-L);d.text(ln,L,y);y+=5*ln.length+1}
+  sec('Account summary');
+  for(const[k,v,c]of[['Total fee',php(ps.t)],['Amount paid',php(ps.p)],['Balance',php(ps.b),ps.b>0],['Payment status',ps.label]]){d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(20,26,46);d.text(k,L,y);d.setFont('helvetica','bold');if(c)d.setTextColor(217,59,67);d.text(v,L+80,y,{align:'right'});y+=6}
+  const pays=sortedPays(s);sec('Payment history');
+  const cols=[[L,'Date'],[L+26,'Receipt no.'],[L+56,'Type'],[L+88,'Reference'],[L+128,'Received by'],[R,'Amount']];
+  const hdr=()=>{d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(89,98,128);cols.forEach(([x,t],i)=>d.text(t,x,y,{align:i===5?'right':'left'}));y+=2;d.setDrawColor(220,225,238);d.line(L,y,R,y);y+=5};
+  if(!pays.length){d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(89,98,128);d.text('No payments recorded yet.',L,y);y+=6}
+  else{hdr();for(const p of pays){if(y>276){newPage();hdr()}d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(20,26,46);
+    const cell=(t,x,w)=>d.text(d.splitTextToSize(String(t||'—'),w)[0],x,y);cell(fmtDate(p.date),L,25);cell(rcptNo(s,p),L+26,29);cell(p.type,L+56,31);cell(p.note,L+88,39);cell(p.receivedBy,L+128,30);
+    d.setFont('helvetica','bold');d.text(php(p.amount),R,y,{align:'right'});y+=6}
+    d.line(L,y-3.5,R,y-3.5);d.setFont('helvetica','bold');d.setFontSize(9.5);d.text('Total paid',L+128,y+1.5);d.text(php(ps.p),R,y+1.5,{align:'right'});y+=8}
+  foot();return d.output('blob')}
+async function downloadReceipt(btn){const s=students.find(x=>x.studentId===openId),p=s&&sortedPays(s).find(x=>x.id===btn.dataset.rcpt);if(!p)return;const old=btn.textContent,done=t=>{btn.textContent=t;setTimeout(()=>{if(btn.isConnected)btn.textContent=old},3000)};
+  if(!window.jspdf)return done('Still loading — try again');if(!downloads)return done('Downloads unavailable here');if(s.pending)return done('Ready once uploaded (needs the student ID)');
+  try{btn.textContent='Preparing…';const logo=await loadImg(settings.logoLocal||settings.logoId,'PNG');const name=('Receipt '+rcptNo(s,p)+' '+(s.lastName||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.pdf';
+    await downloads.save({filename:name,data:receiptPdf(s,p,logo)});done('Saved ✓')}
+  catch(e){done(e&&e.code==='declined'?old:e&&e.code==='host_unavailable'?'Open on a computer to save':'Could not save')}}
+async function downloadStudent(btn){const s=students.find(x=>x.studentId===openId);if(!s)return;const old=btn.textContent,done=t=>{btn.textContent=t;setTimeout(()=>{if(btn.isConnected)btn.textContent=old},3000)};
+  if(!window.jspdf)return done('Still loading — try again');if(!downloads)return done('Downloads unavailable here');if(s.pending)return done('Ready once uploaded (needs the student ID)');
+  try{btn.textContent='Preparing…';const[logo,photo]=await Promise.all([loadImg(settings.logoLocal||settings.logoId,'PNG'),loadImg(s.photoLocal||s.photoId,'JPEG')]);
+    const name=('Student record '+s.studentId+' '+(s.lastName||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.pdf';
+    await downloads.save({filename:name,data:studentPdf(s,logo,photo)});done('Saved ✓')}
+  catch(e){done(e&&e.code==='declined'?old:e&&e.code==='host_unavailable'?'Open on a computer to save':'Could not save')}}
+
+/* ---------- excel backup ---------- */
+async function backupXlsx(btn){const old='Download Excel backup',done=t=>{btn.textContent=t;setTimeout(()=>btn.textContent=old,3000)};
+  if(!window.XLSX)return done('Still loading — try again');if(!downloads)return done('Downloads unavailable here');if(!loaded)return done('Records still loading');
+  const SH=['Student ID','Last name','First name','Middle name','Nickname','Birthdate','Sex','Level','School year','Status','Inactive since','Inactive note','Parent / guardian','Relationship','Contact','Address','Notes','Total fee','Amount paid','Balance','Payment status','Date added'];
+  const PH=['Receipt no.','Date','Student ID','Student','Level','Type','Amount','Reference / note','Received by'];
+  const st=students.slice().sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId))),sr=[],pr=[];
+  for(const s of st){const p=payState(s);sr.push([s.studentId,s.lastName,s.firstName,s.middleName,s.nickname,s.birthdate,s.sex,s.level,normSY(s.schoolYear),s.status||'Enrolled',s.inactiveDate||'',s.inactiveNote||'',s.guardianName,s.relationship,s.contact,s.address,s.notes,p.t,p.p,p.b,p.label,String(s.createdAt||'').slice(0,10)].map(v=>v??''));
+    for(const x of sortedPays(s))pr.push([rcptNo(s,x),x.date||'',s.studentId,fullName(s),s.level||'',x.type||'',Number(x.amount)||0,x.note||'',x.receivedBy||''])}
+  const mk=(h,r,w)=>{const ws=XLSX.utils.aoa_to_sheet([h,...r]);ws['!cols']=w.map(c=>({wch:c}));ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(r.length,1),c:h.length-1}})};return ws};
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,mk(SH,sr,[12,16,18,14,12,12,8,11,12,11,13,24,22,12,15,30,24,12,12,12,14,12]),'Students');
+  XLSX.utils.book_append_sheet(wb,mk(PH,pr,[16,12,12,30,11,16,12,22,18]),'Payments');
+  try{const out=XLSX.write(wb,{bookType:'xlsx',type:'array'}),name='Enrollment backup '+today()+'.xlsx';
+    await downloads.save({filename:name,data:new Blob([out])});done('Saved ✓');
+    try{await commit({kind:'backupDone',date:today()})}catch{}}
+  catch(e){done(e&&e.code==='declined'?old:e&&e.code==='host_unavailable'?'Open on a computer to save':'Could not save')}}
+
+/* ---------- applications ---------- */
+const hash=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h*33)^str.charCodeAt(i))>>>0;return h.toString(36)};
+const p2=n=>String(n).padStart(2,'0');
+function normDate(v){if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+p2(v.getMonth()+1)+'-'+p2(v.getDate());
+  const t=String(v||'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+p2(m[2])+'-'+p2(m[3]);
+  m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){let[a,b,y]=[+m[1],+m[2],+m[3]];if(y<100)y+=2000;const[mo,d]=a>12?[b,a]:[a,b];return y+'-'+p2(mo)+'-'+p2(d)}
+  const d=new Date(t);return isNaN(d)?t:normDate(d)}
+function normLevel(v){const t=String(v||'').toLowerCase();if(!t)return'';if(t.includes('pre'))return'Pre-Kinder';if(t.includes('nurs'))return'Nursery';if(t.includes('kind')||t.includes('k2')||t.includes('k1'))return'Kinder';return String(v).trim()}
+function normSex(v){const t=String(v||'').toLowerCase().trim();return/^(f|female|girl|babae)/.test(t)?'Female':/^(m|male|boy|lalaki)/.test(t)?'Male':''}
+const MAP=[['email',h=>/e-?mail/.test(h)],['consent',h=>/consent|agree|privacy/.test(h)],['relationship',h=>/relationship|relation/.test(h)],['contact',h=>/contact|phone|mobile|cell|number/.test(h)],
+  ['address',h=>/address/.test(h)],['guardianName',h=>/(parent|guardian|mother|father)/.test(h)&&/\bname\b/.test(h)],['lastName',h=>/last name|surname|family name/.test(h)],['firstName',h=>/first name|given name/.test(h)],
+  ['middleName',h=>/middle/.test(h)],['nickname',h=>/nick/.test(h)],['fullName',h=>/\bname\b/.test(h)],['birthdate',h=>/birth|bday/.test(h)],['sex',h=>/\bsex\b|gender/.test(h)],
+  ['schoolYear',h=>/school year|\bs\.?y\b/.test(h)],['level',h=>/level|grade|class|applying/.test(h)],['notes',h=>/note|allerg|special|medical|remark|health|comment/.test(h)],['submitted',h=>/timestamp|submitted/.test(h)]];
+function parseRows(rows){const head=(rows[0]||[]).map(h=>String(h||'').trim()),keys=[],used=new Set();
+  head.forEach((h,i)=>{const l=h.toLowerCase();const m=MAP.find(([k,f])=>!used.has(k)&&f(l));if(m){used.add(m[0]);keys[i]=m[0]}else keys[i]=null});
+  if(!used.has('lastName')&&!used.has('fullName'))throw new Error('names');
+  const out=[];for(const r of rows.slice(1)){if(!r||r.every(c=>String(c??'').trim()===''))continue;const a={},ex=[];
+    r.forEach((c,i)=>{const v=c instanceof Date?c:String(c??'').trim();if(v==='')return;if(keys[i])a[keys[i]]=v;else if(head[i])ex.push(head[i]+': '+v)});
+    if(a.fullName&&!a.lastName){const n=String(a.fullName);if(n.includes(',')){a.lastName=n.split(',')[0].trim();a.firstName=n.split(',').slice(1).join(',').trim()}else{const w=n.split(/\s+/);a.lastName=w.pop();a.firstName=w.join(' ')}}
+    delete a.fullName;if(!a.lastName&&!a.firstName)continue;
+    a.birthdate=a.birthdate?normDate(a.birthdate):'';a.level=normLevel(a.level);if(a.schoolYear)a.schoolYear=normSY(a.schoolYear);a.sex=normSex(a.sex);a.submitted=a.submitted instanceof Date?a.submitted.toISOString():String(a.submitted||'');
+    for(const k in a)if(typeof a[k]!=='string')a[k]=String(a[k]);if(ex.length)a.extra=ex.join('\n');
+    a.id='app-'+hash([a.submitted,a.lastName,a.firstName,a.birthdate].join('|').toLowerCase());out.push(a)}return out}
+async function importFile(file){const m=$('#impMsg');if(!window.XLSX){m.textContent='Still loading — try again in a moment.';return}
+  m.textContent='Reading file…';let list;
+  try{const buf=await file.arrayBuffer(),csv=/\.csv$/i.test(file.name)||file.type==='text/csv';
+    const wb=csv?XLSX.read(new TextDecoder('utf-8').decode(buf).replace(/^\uFEFF/,''),{type:'string',raw:true}):XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];list=parseRows(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}))}
+  catch(e){m.textContent=e&&e.message==='names'?"Couldn't find the child's name columns. Name the form questions like \"Child's last name\" and \"Child's first name\".":"Couldn't read that file. Download the responses from Google Sheets as CSV or Excel and try again.";return}
+  const have=new Set(apps.map(a=>a.id)),fresh=list.filter(a=>!have.has(a.id)),skip=list.length-fresh.length;
+  try{if(fresh.length)await commit({kind:'importApps',apps:fresh})}catch(err){m.textContent=errMsg(err);return}
+  m.textContent=`Imported ${fresh.length} new application${fresh.length===1?'':'s'}`+(skip?`, skipped ${skip} already in the list`:'')+'.';$('#apF').value='pending';renderApps()}
+function renderApps(){const pend=apps.filter(a=>a.status==='pending').length;
+  $('#appBtn').textContent=pend?`Applications (${pend} new)`:'Applications';
+  $('#appBanner').innerHTML=pend&&canWrite?`<div class="note" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:light-dark(#fff4d1,#3a3016)"><span><b>${pend} new application${pend===1?'':'s'}</b> from parents waiting for review.</span><button class="btn sun" data-openapps>Review</button></div>`:'';
+  if(!$('#ovA').classList.contains('on'))return;const f=$('#apF').value,list=apps.filter(a=>a.status===f).sort((a,b)=>String(b.submitted||b.importedAt).localeCompare(String(a.submitted||a.importedAt)));
+  $('#apList').innerHTML=list.length?list.map(a=>`<div class="ap"><div><div class="nm">${esc([a.lastName,[a.firstName,a.middleName].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</div>
+    <small>${esc([a.level||'Level not given',a.birthdate&&'Born '+fmtDate(a.birthdate)].filter(Boolean).join(' · '))}</small>
+    <small>${esc([a.guardianName,a.relationship&&'('+a.relationship+')',a.contact].filter(Boolean).join(' '))}</small>${a.notes?`<small>Notes: ${esc(a.notes)}</small>`:''}${a.consent?'':'<small style="color:var(--coral)">No privacy consent answer found</small>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${a.status==='pending'&&canWrite?`<button class="btn" data-decline="${esc(a.id)}">Decline</button><button class="btn pri" data-enroll="${esc(a.id)}">Review &amp; enroll</button>`:a.status==='accepted'?`<span class="pill full">Student ${esc(a.studentId||'')}</span>`:canWrite?`<button class="btn" data-restore="${esc(a.id)}">Move back to new</button>`:''}</div></div>`).join('')
+    :`<div class="empty"><h3>Nothing here</h3><p>${f==='pending'?'New answers to your Google Form show up here by themselves once the form is linked to the Google Sheet. You can also upload a responses file above.':'No applications in this list yet.'}</p></div>`}
+async function setAppStatus(id,status,btn){if(status==='declined'&&btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='Confirm decline?';setTimeout(()=>{if(btn.isConnected){btn.dataset.sure='';btn.textContent='Decline'}},4000);return}
+  btn.disabled=true;try{await commit({kind:'app',id2:id,fields:{status,decidedAt:new Date().toISOString()}});refresh()}catch{btn.disabled=false;btn.textContent='Failed — retry'}}
+function openApps(){{const l=/^https:\/\//.test(settings.formLink||'')?settings.formLink:'';$('#linkBox').style.display=l?'':'none';$('#linkTxt').textContent=l;$('#openLink').href=l||'#'}
+  $('#impMsg').textContent='';$('#impBox').style.display=canWrite?'':'none';$('#ovP').classList.remove('on');$('#ovA').classList.add('on');renderApps()}
+
+async function setActive(on,btn){const id=openId;btn.disabled=true;
+  const d=on?{status:'Enrolled',inactiveDate:'',inactiveNote:''}:{status:$('#iRs').value,inactiveDate:$('#iDt').value||today(),inactiveNote:$('#iNt').value.trim()};
+  try{await commit({kind:'update',sid:id,fields:d});inactOpen=false;refresh();showProfile(openId)}
+  catch{btn.disabled=false;const e=$('#iErr');if(e)e.textContent='Could not save. Please try again.';else btn.textContent='Failed — retry'}}
+function closeAll(){lastPayId=null;document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));openId=null}
+
+/* ---------- events ---------- */
+['#q','#fLv','#fSY','#fPay','#fSt','#sort'].forEach(s=>$(s).addEventListener('input',render));
+$('#grid').addEventListener('click',e=>{const c=e.target.closest('.sc');if(c)showProfile(c.dataset.id);if(e.target.closest('[data-new]'))openForm()});
+$('#newBtn').addEventListener('click',()=>openForm());
+$('#appBtn').addEventListener('click',openApps);
+$('#lgFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;$('#lgNote').textContent='Preparing logo…';
+  try{logoBlob=await shrink(file,512,'image/png');logoRemove=false;showLogoPv(URL.createObjectURL(logoBlob));$('#lgNote').textContent='Logo ready — it uploads when you save settings.'}catch{logoBlob=null;$('#lgNote').textContent='Could not read that image. Please use a PNG or JPG.'}});
+$('#lgRm').addEventListener('click',()=>{logoBlob=null;logoRemove=true;$('#lgFile').value='';showLogoPv('');$('#lgNote').textContent='Logo will be removed when you save settings.'});
+$('#copyLink').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(settings.formLink);b.textContent='Copied — paste it in Messenger or SMS'}catch{b.textContent='Copy blocked — select the link above'}setTimeout(()=>b.textContent='Copy form link',3000)});
+$('#appBanner').addEventListener('click',e=>{if(e.target.closest('[data-openapps]'))openApps()});
+$('#apF').addEventListener('input',renderApps);
+$('#impFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importFile(f).finally(()=>e.target.value='')});
+$('#apList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.enroll){const a=apps.find(x=>x.id===b.dataset.enroll);if(a)openForm(null,a)}
+  else if(b.dataset.decline)setAppStatus(b.dataset.decline,'declined',b);else if(b.dataset.restore)setAppStatus(b.dataset.restore,'pending',b)});
+$('#setBtn').addEventListener('click',openSettings);
+$('#form').addEventListener('submit',saveForm);
+$('#setForm').addEventListener('submit',saveSettings);
+$('#fLevel').addEventListener('change',e=>{const fee=settings.fees&&settings.fees[e.target.value];const t=F().totalFee;if(fee&&(!t.value||t.dataset.auto==='1')){t.value=fee;t.dataset.auto='1'}});
+document.querySelector('[name=totalFee]').addEventListener('input',e=>e.target.dataset.auto='');
+$('#fPhoto').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;$('#phNote').textContent='Preparing photo…';
+  try{photoBlob=await shrink(file);$('#pv').innerHTML=`<img src="${URL.createObjectURL(photoBlob)}" alt="">`;$('#phNote').textContent='Photo ready — it uploads when you save.'}
+  catch{photoBlob=null;$('#phNote').textContent='Could not read that photo. Please use a JPG or PNG.'}});
+$('#prof').addEventListener('click',e=>{const t=e.target;
+  if(t.closest('[data-edit]'))openForm(openId);
+  else if(t.closest('[data-pay]'))recordPay();
+  else if(t.closest('[data-rm]'))removePay(t.closest('[data-rm]'));
+  else if(t.closest('[data-rcpt]'))downloadReceipt(t.closest('[data-rcpt]'));
+  else if(t.closest('[data-spdf]'))downloadStudent(t.closest('[data-spdf]'));
+  else if(t.closest('[data-inact]')){inactOpen=true;showProfile(openId)}
+  else if(t.closest('[data-inact-cancel]')){inactOpen=false;showProfile(openId)}
+  else if(t.closest('[data-inact-save]'))setActive(false,t.closest('button'));
+  else if(t.closest('[data-reenroll]'))setActive(true,t.closest('button'));
+  else if(t.dataset.fill){const s=students.find(x=>x.studentId===openId),ps=payState(s);$('#pAmt').value=(t.dataset.fill==='full'?ps.b:Math.min(ps.t/2,ps.b)).toFixed(2)}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target.classList.contains('ov'))closeAll()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+$('#bkBtn').addEventListener('click',e=>backupXlsx(e.currentTarget));
+$('#csvBtn').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Student ID','Last name','First name','Middle name','Level','School year','Status','Guardian','Contact','Total fee','Paid','Balance','Payment status']].concat(filtered().map(s=>{const p=payState(s);return[s.studentId,s.lastName,s.firstName,s.middleName,s.level,normSY(s.schoolYear),s.status||'Enrolled',s.guardianName,s.contact,p.t,p.p,p.b,p.label]}));
+  try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join(',')).join('\n'));$('#csvBtn').textContent='Copied — paste into Excel'}catch{$('#csvBtn').textContent='Copy blocked'}setTimeout(()=>$('#csvBtn').textContent='Copy list (CSV)',2500)});
+
+/* ---------- start ---------- */
+(async()=>{
+  API=String(window.ENROLL_API||'').trim()||await kv.get('api').catch(()=>'')||'';
+  try{outbox=await kv.get('outbox')||[];failed=await kv.get('failed')||[]}catch{}
+  try{const c=await kv.get('cache');if(c){rawStudents=c.students||[];rawApps=c.applications||[];rawSettings=c.settings||null;loaded=true;lastPull=0}}catch{}
+  auth=await kv.get('auth').catch(()=>null);overlay();
+  if(!API||!auth||!auth.role)showGate();
+  else{if(!loaded)msg('Loading student records…');openApp()}
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  setInterval(()=>{if(document.visibilityState!=='visible'||!navigator.onLine||!auth||!auth.role)return;if(outbox.length)flush();else if(Date.now()-lastPull>60000)pull()},20000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth&&auth.role&&navigator.onLine)(outbox.length?flush():pull())});
+})();
+}
+</script>
+</body></html>

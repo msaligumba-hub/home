@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="demo-config.js"></script><script src="../shared/gas-shim.js"></script><script src="server.js"></script><script src="../shared/gas-boot.js"></script>
+<title>201 Files · Demo</title>
+<script>window.__API_URL = "https://script.google.com/macros/s/DEMO_FILES201/exec";</script>
+<script>
+/* Connects the website to the Google Apps Script backend.
+ * Stands in for google.script.run, which only exists on script.google.com pages.
+ * Requests are sent without Google cookies, so having several Google accounts
+ * signed in does not get in the way. */
+(function () {
+  var API = window.__API_URL;
+
+  function post(fn, args) {
+    return fetch(API, {
+      method: 'POST',
+      // text/plain keeps this a "simple" request, so the browser skips the CORS preflight Apps Script can't answer
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args }),
+      credentials: 'omit',
+      redirect: 'follow'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Server error (' + r.status + ')');
+      return r.json();
+    }).then(function (d) {
+      if (d && d.__error) throw new Error(d.__error);
+      return d ? d.result : null;
+    });
+  }
+
+  function runner(ok, fail) {
+    return new Proxy({}, {
+      get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (h) { return runner(h, fail); };
+        if (name === 'withFailureHandler') return function (h) { return runner(ok, h); };
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          post(name, args).then(function (r) { if (ok) ok(r); }, function (e) { if (fail) fail(e); });
+        };
+      }
+    });
+  }
+
+  window.google = { script: { run: runner(null, null) } };
+
+  window.__bootPromise = fetch(API + '?action=boot', { credentials: 'omit', redirect: 'follow' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { if (d.__error) throw new Error(d.__error); return d; })
+    .catch(function (e) {
+      var show = function () {
+        document.body.innerHTML = '<div style="font:17px/1.5 system-ui,sans-serif;max-width:520px;margin:15vh auto;padding:24px;text-align:center">' +
+          '<h2 style="color:#6b1f3a">Can\'t connect right now</h2><p>Please check your internet connection and refresh the page. If it keeps happening, contact the church office.</p></div>';
+      };
+      if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+      throw e;
+    });
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--wine:#6b1f3a;--wine2:#8c2c4f;--ink:#1f1a1d;--muted:#655b60;--line:#e3d9dd;--soft:#f7f2f4;--bg:#fff;--ok:#0f6b50;--warn:#9a5b00;--err:#a3192f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,36px)}h2{font-size:22px}h3{font-size:18px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+.hide{display:none!important}
+.muted{color:var(--muted)}.small{font-size:14px}
+a{color:var(--wine2)}
+:focus-visible{outline:3px solid var(--wine2);outline-offset:2px}
+
+/* top bar */
+.bar{background:var(--wine);color:#fff;position:sticky;top:0;z-index:5}
+.bar .in{max-width:1180px;margin:0 auto;padding:10px max(3vw,14px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-family:Fraunces,Georgia,serif;font-size:19px;white-space:nowrap}
+.brand small{display:block;font-family:"Source Sans 3",sans-serif;font-size:12px;opacity:.8}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav button{flex:none;background:none;border:0;color:#fff;opacity:.85;padding:10px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;min-height:44px;font-weight:600}
+nav button:hover{background:rgba(255,255,255,.1);opacity:1}
+nav button.on{background:rgba(255,255,255,.18);opacity:1}
+.who{font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.who button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+@media(max-width:760px){.bar .in{padding-bottom:4px}nav{order:3;flex:0 0 100%;margin:0 -6px}.who{margin-left:auto}}
+@media(max-width:440px){#whoName{display:none}}
+
+main{max-width:1180px;margin:0 auto;padding:24px max(3vw,14px) 60px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.card{background:var(--bg);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(107,31,58,.06);padding:20px clamp(14px,3vw,26px);margin-bottom:16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--wine);color:#fff}.btn.pri:hover{background:var(--wine2)}
+.btn.sec{background:#fff;color:var(--wine);border:1.5px solid var(--line)}.btn.sec:hover{border-color:var(--wine2)}
+.btn.dan{background:#fff;color:var(--err);border:1.5px solid #f0c8d0}
+.btn:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border-radius:12px;padding:16px;border-top:4px solid var(--line);cursor:pointer;text-align:left;border-left:0;border-right:0;border-bottom:0;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.stat b{display:block;font-family:Fraunces,Georgia,serif;font-size:36px;line-height:1.05;font-weight:600}
+.stat span{color:var(--muted);font-size:14px;font-weight:600}
+.stat.s1{border-top-color:var(--wine)}.stat.s2{border-top-color:#2f6f8f}.stat.s3{border-top-color:#b07b18}.stat.s4{border-top-color:var(--err)}.stat.s5{border-top-color:#8a8086}
+
+/* lists */
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:last-child{border-bottom:0}
+.list li:hover .nm{color:var(--wine)}
+.av{width:40px;height:40px;border-radius:50%;background:#efe3e8;color:var(--wine);display:grid;place-items:center;font-weight:700;flex:none;font-size:14px}
+.nm{font-weight:700}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;background:#eee;color:#444}
+.chip.Member{background:#f3e3ea;color:var(--wine)}.chip.Pending{background:#fff1d6;color:var(--warn)}
+.chip.Visitor,.chip.Regular{background:#e0eef5;color:#245a74}.chip.Inactive,.chip.Transferred,.chip.Deceased{background:#ececec;color:#555}
+.chip.Open,.chip.Ongoing{background:#fde4e8;color:var(--err)}.chip.Restored,.chip.Closed{background:#dff3ea;color:var(--ok)}
+
+/* table */
+.tools{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:760px){.tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tools .q{grid-column:1/-1}}
+input[type=text],input[type=search],input[type=tel],input[type=email],input[type=date],input[type=password],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-height:44px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--wine2);box-shadow:0 0 0 3px rgba(140,44,79,.16)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover{background:#fbf6f8}
+.tbl .id{white-space:nowrap;color:var(--muted);font-size:14px}
+@media(max-width:700px){.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-inline-start:-7.5em;color:var(--muted);font-size:13px}}
+
+/* profile */
+.pro{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:600px){.pro{grid-template-columns:minmax(0,1fr)}}
+.pic{width:150px;height:176px;border-radius:12px;background:#efe3e8;display:grid;place-items:center;color:var(--wine);font-family:Fraunces,Georgia,serif;font-size:44px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px 22px;margin:8px 0 0}
+.dl div{padding:8px 0;border-bottom:1px solid var(--line)}
+.dl dt{font-size:13px;color:var(--muted);font-weight:600}
+.dl dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.sect h3{color:var(--wine);margin-bottom:2px}
+.case{border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.case .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.greet{border-top:4px solid #b07b18}
+.gmsg{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:#fffdf8}
+.gmsg p{white-space:pre-line;margin:6px 0 10px;font-size:16px}
+.lock{background:#fdf3f5;border:1.5px solid #f0c8d0;border-radius:10px;padding:10px 12px;font-size:14px;color:#6d2234}
+
+/* forms */
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 16px}
+.fg .wide{grid-column:1/-1}
+label.lb{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:7px 13px;min-height:42px;cursor:pointer;font-size:15px}
+.chips input{width:18px;height:18px;accent-color:var(--wine)}
+.chips label:has(input:checked){border-color:var(--wine);background:#f8edf1}
+.check{display:flex;gap:10px;align-items:center;font-weight:600}
+.check input{width:20px;height:20px;accent-color:var(--wine)}
+.savebar{position:sticky;bottom:0;background:rgba(247,242,244,.95);padding:12px 0;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--line)}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--wine)}
+.login .card{width:min(420px,100%);padding:30px}
+.login h1{color:var(--wine);margin:6px 0 4px}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(31,26,29,.5);display:grid;place-items:center;padding:16px;z-index:20}
+.modal .card{width:min(640px,100%);max-height:90vh;overflow:auto;margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;z-index:30;max-width:92vw;font-weight:600}
+.toast.err{background:var(--err)}
+.err{color:var(--err);font-weight:600}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(107,31,58,.2);border-top-color:var(--wine);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+code.link{display:block;background:var(--soft);border:1.5px solid var(--line);border-radius:9px;padding:10px 12px;overflow-wrap:anywhere;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{.bar,.savebar,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login hide">
+  <form class="card" id="loginForm">
+    <div class="muted small" id="loginChurch"></div>
+    <h1>201 Files</h1>
+    <p class="muted" style="margin-top:0">Staff login</p>
+    <label class="lb" for="lu">Username</label>
+    <input type="text" id="lu" autocomplete="username" autocapitalize="none">
+    <label class="lb" for="lp" style="margin-top:12px">Password</label>
+    <input type="password" id="lp" autocomplete="current-password">
+    <p id="lerr" class="err hide"></p>
+    <button class="btn pri" style="width:100%;margin-top:16px" id="lbtn">Log in</button>
+    <p class="small muted" style="margin-bottom:0">Forgot your password? Ask the admin, or the Sheet owner can reset it from the Church 201 menu.</p>
+  </form>
+</div>
+
+<div id="appView" class="hide">
+  <header class="bar">
+    <div class="in">
+      <div class="brand"><span id="churchName"></span><small>201 Files</small></div>
+      <nav id="nav">
+        <button data-v="dashboard">Dashboard</button>
+        <button data-v="members">Members</button>
+        <button data-v="new">Add member</button>
+        <button data-v="backup">Export &amp; backup</button>
+        <button data-v="settings">Settings</button>
+      </nav>
+      <div class="who"><span id="whoName"></span><button id="logout">Log out</button></div>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div id="modal" class="modal hide" role="dialog" aria-modal="true"><div class="card" id="modalBody"></div></div>
+<div id="toast" class="toast hide" role="status"></div>
+
+<script>
+(async () => {
+const BOOT = await window.__bootPromise;
+const S = { token: '', me: null, members: [], openCases: {}, settings: {}, view: 'dashboard', photos: {}, filters: { q: '', status: '', ministry: '', group: '' } };
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isAdmin = () => S.me && S.me.r === 'Admin';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- helpers ---------- */
+function call(action, payload) {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.ok) return resolve(res.data);
+        if (res && res.auth) { logoutLocal(); toast(res.error, true); }
+        reject(new Error((res && res.error) || 'Something went wrong.'));
+      })
+      .withFailureHandler(err => reject(new Error('Could not reach the server. Check your internet connection.')))
+      .api(S.token, action, payload || {});
+  });
+}
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isErr ? ' err' : '');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.add('hide'), isErr ? 6000 : 3000);
+}
+function niceDate(v) {
+  if (!v || !/^\d{4}-\d{2}-\d{2}/.test(v)) return v || '';
+  const [y, m, d] = v.slice(0, 10).split('-').map(Number);
+  return MONTHS[m - 1] + ' ' + d + ', ' + y + (v.length > 10 ? v.slice(10) : '');
+}
+function ageOf(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return '';
+  const [y, m, d] = v.split('-').map(Number), t = new Date();
+  let a = t.getFullYear() - y;
+  if (t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) a--;
+  return a;
+}
+const fullName = m => [m.FirstName, m.MiddleName, m.LastName, m.Suffix].filter(Boolean).join(' ');
+const listName = m => (m.LastName || '') + ', ' + (m.FirstName || '') + (m.Suffix ? ' ' + m.Suffix : '');
+const initials = m => ((m.FirstName || '?')[0] + (m.LastName || '')[0] || '').toUpperCase();
+const chip = s => '<span class="chip ' + esc(String(s || '').split(' ')[0]) + '">' + esc(s || '—') + '</span>';
+const byId = id => S.members.find(m => m.MemberID === id);
+
+function download(name, base64, mime) {
+  try {
+    const bin = atob(base64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { toast('Download blocked by the browser. Use the Drive link instead.', true); }
+}
+function downloadText(name, text, mime) {
+  download(name, btoa(unescape(encodeURIComponent(text))), mime);
+}
+function modal(html) { $('modalBody').innerHTML = html; $('modal').classList.remove('hide'); const f = $('modalBody').querySelector('input,select,textarea,button'); if (f) f.focus(); }
+function closeModal() { $('modal').classList.add('hide'); $('modalBody').innerHTML = ''; }
+function confirmBox(title, text, okLabel, danger) {
+  return new Promise(resolve => {
+    modal('<h2>' + esc(title) + '</h2><p>' + esc(text) + '</p><div class="row" style="justify-content:flex-end"><button class="btn sec" id="cNo">Cancel</button><button class="btn ' + (danger ? 'dan' : 'pri') + '" id="cYes">' + esc(okLabel) + '</button></div>');
+    $('cNo').onclick = () => { closeModal(); resolve(false); };
+    $('cYes').onclick = () => { closeModal(); resolve(true); };
+  });
+}
+function busy(btn, on, label) {
+  if (!btn) return;
+  if (on) { btn.dataset.l = btn.textContent; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> ' + esc(label || 'Working…'); }
+  else { btn.disabled = false; btn.textContent = btn.dataset.l || 'OK'; }
+}
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('Could not read the photo.'));
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('That file is not a picture. Try a JPG or PNG.'));
+      img.onload = () => {
+        const s = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+function loadPhoto(m, el) {
+  if (!m.PhotoId || !el) return;
+  const put = src => { if (!src) return; el.innerHTML = '<img alt="">'; el.querySelector('img').src = src; };
+  if (S.photos[m.PhotoId]) return put(S.photos[m.PhotoId]);
+  call('getPhoto', { id: m.PhotoId }).then(src => { S.photos[m.PhotoId] = src; put(src); }).catch(() => {});
+}
+
+/* ---------- login ---------- */
+function showLogin() {
+  $('appView').classList.add('hide');
+  $('loginView').classList.remove('hide');
+  $('loginChurch').textContent = BOOT.church;
+  $('lu').focus();
+}
+function logoutLocal() {
+  S.token = ''; S.me = null;
+  try { sessionStorage.removeItem('c201_token'); } catch (e) {}
+  showLogin();
+}
+$('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const btn = $('lbtn');
+  $('lerr').classList.add('hide');
+  busy(btn, true, 'Logging in…');
+  google.script.run
+    .withSuccessHandler(res => {
+      busy(btn, false);
+      if (!res.ok) { $('lerr').textContent = res.error; $('lerr').classList.remove('hide'); return; }
+      S.token = res.token;
+      try { sessionStorage.setItem('c201_token', res.token); } catch (e) {}
+      $('lp').value = '';
+      start();
+    })
+    .withFailureHandler(() => { busy(btn, false); $('lerr').textContent = 'Could not reach the server.'; $('lerr').classList.remove('hide'); })
+    .login($('lu').value, $('lp').value);
+});
+$('logout').onclick = () => { call('logout').catch(() => {}); logoutLocal(); };
+
+async function start() {
+  $('main').innerHTML = '<div class="empty"><span class="spin"></span> Loading records…</div>';
+  $('loginView').classList.add('hide');
+  $('appView').classList.remove('hide');
+  try {
+    const d = await call('bootstrap');
+    S.me = d.me; S.members = d.members; S.openCases = d.openCases || {}; S.settings = d.settings; S.greetingsToday = d.greetingsToday || []; S.greetingsSent = d.greetingsSent; S.messengerLink = d.messengerLink || '';
+    if (d.appUrl) BOOT.appUrl = d.appUrl;
+    if (d.siteUrl) BOOT.siteUrl = d.siteUrl;
+    BOOT.ministries = d.settings.MinistryList;
+    $('churchName').textContent = d.settings.ChurchName || BOOT.church;
+    $('whoName').textContent = (S.me.n || S.me.u) + ' · ' + S.me.r;
+    go(location.hash.slice(1) || 'dashboard');
+  } catch (e) {
+    if (S.token) $('main').innerHTML = '<div class="card err">' + esc(e.message) + '</div>';
+  }
+}
+
+/* ---------- routing ---------- */
+function go(v) {
+  S.view = v;
+  try { if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v); } catch (e) {}
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v.split('-')[0] || (v.startsWith('m-') && b.dataset.v === 'members')));
+  window.scrollTo(0, 0);
+  const [k, id] = [v.split('-')[0], v.slice(v.indexOf('-') + 1)];
+  if (v === 'dashboard') return viewDashboard();
+  if (v === 'members') return viewMembers();
+  if (v === 'new') return viewEdit(null);
+  if (v === 'backup') return viewBackup();
+  if (v === 'settings') return viewSettings();
+  if (k === 'm' && byId(id)) return viewProfile(id);
+  if (k === 'e' && byId(id)) return viewEdit(id);
+  viewDashboard();
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('modal').classList.contains('hide')) closeModal(); });
+
+/* ---------- dashboard ---------- */
+function viewDashboard() {
+  const cnt = s => S.members.filter(m => m.Status === s).length;
+  const pending = S.members.filter(m => m.Status === 'Pending review');
+  const month = new Date().getMonth() + 1;
+  const bdays = S.members.filter(m => /^\d{4}-\d{2}-\d{2}$/.test(m.Birthdate || '') && Number(m.Birthdate.slice(5, 7)) === month && !['Deceased', 'Transferred'].includes(m.Status))
+    .sort((a, b) => a.Birthdate.slice(8) < b.Birthdate.slice(8) ? -1 : 1);
+  const caseCount = Object.values(S.openCases).reduce((a, b) => a + b, 0);
+  const tile = (cls, n, label, status) => '<button class="stat ' + cls + '" data-status="' + esc(status) + '"><b>' + n + '</b><span>' + esc(label) + '</span></button>';
+  const li = (m, sub) => '<li data-id="' + esc(m.MemberID) + '"><div class="av">' + esc(initials(m)) + '</div><div style="flex:1"><div class="nm">' + esc(listName(m)) + '</div><div class="small muted">' + sub + '</div></div></li>';
+
+  const annivs = S.members.filter(m => m.CivilStatus === 'Married' && /^\d{4}-\d{2}-\d{2}$/.test(m.WeddingDate || '') && Number(m.WeddingDate.slice(5, 7)) === month && !['Deceased', 'Transferred', 'Pending review'].includes(m.Status))
+    .sort((a, b) => a.WeddingDate.slice(8) < b.WeddingDate.slice(8) ? -1 : 1);
+  const yr = new Date().getFullYear();
+  const greet = S.greetingsToday || [];
+  const sent = S.greetingsSent;
+  const greetCard = greet.length ?
+    '<section class="card greet"><div class="head" style="margin-bottom:4px"><div><h2>Today\'s greetings</h2>' +
+    '<div class="small muted">' + (sent ? '<span class="chip Restored">Sent ✓</span> Opened for the group by ' + esc(sent.by) + ' at ' + esc(sent.at) : 'Tap <b>Send to group chat</b>: the message is copied and your Messenger group opens. Then tap the message box, Paste, and Send.') + '</div></div>' +
+    (greet.length > 1 ? '<button class="btn pri" data-send="all">Send all to group chat</button>' : '') + '</div>' +
+    greet.map((g, i) => '<div class="gmsg"><div class="small muted"><b>' + esc(g.type) + '</b> · ' + esc(g.who) + ' · ' + esc(g.detail) + '</div><p>' + esc(g.text) + '</p>' +
+      '<div class="row"><button class="btn ' + (greet.length > 1 ? 'sec' : 'pri') + '" data-send="' + i + '">Send to group chat</button><button class="btn sec" data-copy="' + i + '">Copy only</button></div></div>').join('') +
+    '</section>' : '';
+
+  let backupNote = '';
+  if (!S.settings.lastBackup) backupNote = '<div class="card lock">No backup has been made yet. Go to <b>Export &amp; backup</b> to make your first one.</div>';
+
+  $('main').innerHTML =
+    '<div class="head"><div><h1>Dashboard</h1><div class="muted">' + S.members.length + ' records in total</div></div>' +
+    '<div class="row"><button class="btn pri" data-go="new">+ Add member</button><button class="btn sec" id="shareForm">Share membership form</button></div></div>' +
+    backupNote + greetCard +
+    '<div class="stats">' + tile('s1', cnt('Member'), 'Members', 'Member') + tile('s2', cnt('Regular Attendee'), 'Regular attendees', 'Regular Attendee') +
+    tile('s2', cnt('Visitor'), 'Visitors', 'Visitor') + tile('s3', pending.length, 'Waiting for review', 'Pending review') +
+    tile('s5', cnt('Inactive'), 'Inactive', 'Inactive') + (isAdmin() ? tile('s4', caseCount, 'Open disciplinary cases', '__cases') : '') + '</div>' +
+    '<div class="grid">' +
+    '<section class="card"><h2>New forms to review</h2><p class="small muted" style="margin:4px 0 6px">Submitted through the membership form. Open one to check it and set the status.</p>' +
+    (pending.length ? '<ul class="list">' + pending.map(m => li(m, 'Sent ' + esc(niceDate(m.SubmittedAt)) + ' · ' + esc(m.MemberID))).join('') + '</ul>' : '<div class="empty">No new forms. All caught up.</div>') + '</section>' +
+    '<section class="card"><h2>Birthdays in ' + MONTHS[month - 1] + '</h2><p class="small muted" style="margin:4px 0 6px">For greetings and prayer.</p>' +
+    (bdays.length ? '<ul class="list">' + bdays.map(m => li(m, esc(MONTHS[month - 1] + ' ' + Number(m.Birthdate.slice(8))) + ' · turns ' + (ageOf(m.Birthdate) + (new Date().getDate() >= Number(m.Birthdate.slice(8)) ? 0 : 1)))).join('') + '</ul>' : '<div class="empty">No birthdays this month.</div>') + '</section>' +
+    '<section class="card"><h2>Wedding anniversaries in ' + MONTHS[month - 1] + '</h2><p class="small muted" style="margin:4px 0 6px">Married members with a wedding date on file.</p>' +
+    (annivs.length ? '<ul class="list">' + annivs.map(m => li(m, esc(MONTHS[month - 1] + ' ' + Number(m.WeddingDate.slice(8))) + ' · ' + (yr - Number(m.WeddingDate.slice(0, 4))) + ' years' + (m.SpouseName ? ' · with ' + esc(m.SpouseName) : ''))).join('') + '</ul>' : '<div class="empty">No wedding anniversaries this month.</div>') + '</section>' +
+    '</div>';
+  $('main').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    copyText(greet[Number(b.dataset.copy)].text).then(ok => toast(ok ? 'Copied.' : 'Copy blocked. Press and hold the text to copy it.', !ok));
+  });
+  $('main').querySelectorAll('[data-send]').forEach(b => b.onclick = () => {
+    const all = b.dataset.send === 'all';
+    const t = all ? greet.map(g => g.text).join('\n\n') : greet[Number(b.dataset.send)].text;
+    sendToGroup(t, all ? greet.length + ' greetings' : greet[Number(b.dataset.send)].who);
+  });
+
+  $('main').querySelectorAll('.list li').forEach(li => li.onclick = () => go('m-' + li.dataset.id));
+  $('main').querySelectorAll('.stat').forEach(b => b.onclick = () => {
+    S.filters = { q: '', status: b.dataset.status === '__cases' ? '' : b.dataset.status, ministry: '', group: '', cases: b.dataset.status === '__cases' };
+    go('members');
+  });
+  $('main').querySelector('[data-go=new]').onclick = () => go('new');
+  $('shareForm').onclick = shareFormModal;
+}
+
+// Copies text. The synchronous fallback keeps working inside the Apps Script frame.
+function copyText(t) {
+  let ok = false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+    ok = document.execCommand('copy'); ta.remove();
+  } catch (e) {}
+  if (ok) return Promise.resolve(true);
+  try { return navigator.clipboard.writeText(t).then(() => true, () => false); } catch (e) { return Promise.resolve(false); }
+}
+function sendToGroup(text, what) {
+  const link = S.messengerLink;
+  const copied = copyText(text);
+  let win = null;
+  if (link) { try { win = window.open(link, '_blank'); if (win) win.opener = null; } catch (e) {} }
+  copied.then(ok => {
+    if (!link) {
+      modal('<h2>Set your group chat link first</h2><p>' + (ok ? 'The message is copied. ' : '') + 'To open the Messenger group with one tap, ' +
+        (isAdmin() ? 'add its link in <b>Settings › Birthday &amp; anniversary greetings</b>.' : 'ask the admin to add the group chat link in Settings.') + '</p>' +
+        (ok ? '' : '<textarea readonly style="min-height:140px">' + esc(text) + '</textarea>') +
+        '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" id="mClose">Close</button>' + (isAdmin() ? '<button class="btn pri" id="toSet">Go to Settings</button>' : '') + '</div>');
+      $('mClose').onclick = closeModal;
+      if ($('toSet')) $('toSet').onclick = () => { closeModal(); go('settings'); };
+      return;
+    }
+    if (!ok || !win) {
+      modal('<h2>Almost there</h2>' + (ok ? '<p>The message is copied.</p>' : '<p>Copy this message (press and hold, then Copy):</p><textarea readonly style="min-height:140px">' + esc(text) + '</textarea>') +
+        '<p>' + (win ? 'Your group chat opened in a new tab.' : 'Tap below to open the group chat.') + ' Tap the message box, <b>Paste</b>, then <b>Send</b>.</p>' +
+        '<div class="row" style="justify-content:flex-end"><button class="btn sec" id="mClose">Close</button><a class="btn pri" href="' + esc(link) + '" target="_blank" rel="noopener">Open group chat</a></div>');
+      $('mClose').onclick = closeModal;
+    } else {
+      toast('Copied. In Messenger: tap the message box, Paste, then Send.');
+    }
+    call('markGreetingsSent', { what }).then(r => { S.greetingsSent = r; if (S.view === 'dashboard' && $('modal').classList.contains('hide')) viewDashboard(); }).catch(() => {});
+  });
+}
+function formLink() { return BOOT.siteUrl ? BOOT.siteUrl + '/form' : (BOOT.appUrl ? BOOT.appUrl + '?page=form' : ''); }
+function shareFormModal() {
+  const link = formLink();
+  modal('<h2>Share the membership form</h2><p>Send this link to members (Messenger, Viber, SMS, or a QR code on the bulletin). They do not need an account. New forms appear on your dashboard under <b>New forms to review</b>.</p>' +
+    (link ? '<code class="link" id="flink">' + esc(link) + '</code>' : '<p class="err">The app link is not available yet. Deploy the app first (see the setup guide).</p>') +
+    '<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="mClose">Close</button>' + (link ? '<a class="btn sec" href="' + esc(link) + '" target="_blank" rel="noopener">Open form</a><button class="btn pri" id="copyLink">Copy link</button>' : '') + '</div>');
+  $('mClose').onclick = closeModal;
+  if (link) $('copyLink').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Select the link and copy it manually.', true));
+}
+
+/* ---------- members list ---------- */
+function filtered() {
+  const f = S.filters, q = (f.q || '').toLowerCase().trim();
+  return S.members.filter(m => {
+    if (f.status && m.Status !== f.status) return false;
+    if (f.ministry && !(m.Ministries || '').split(';').map(x => x.trim()).includes(f.ministry)) return false;
+    if (f.group && (m.SmallGroup || '') !== f.group) return false;
+    if (f.cases && !S.openCases[m.MemberID]) return false;
+    if (q) {
+      const hay = [m.MemberID, m.FirstName, m.MiddleName, m.LastName, m.Nickname, m.Mobile, m.Email, m.City, m.SmallGroup].join(' ').toLowerCase();
+      return q.split(/\s+/).every(w => hay.includes(w));
+    }
+    return true;
+  }).sort((a, b) => listName(a).localeCompare(listName(b)));
+}
+function viewMembers() {
+  const groups = [...new Set(S.members.map(m => m.SmallGroup).filter(Boolean))].sort();
+  const opt = (v, cur) => '<option' + (v === cur ? ' selected' : '') + ' value="' + esc(v) + '">' + esc(v) + '</option>';
+  $('main').innerHTML =
+    '<div class="head"><div><h1>Members</h1><div class="muted" id="count"></div></div><div class="row"><button class="btn sec" id="csv">Download this list (CSV)</button><button class="btn pri" id="add">+ Add member</button></div></div>' +
+    '<section class="card"><div class="tools">' +
+    '<input class="q" type="search" id="q" placeholder="Search name, ID, mobile, city…" value="' + esc(S.filters.q) + '">' +
+    '<select id="fs"><option value="">All statuses</option>' + BOOT.statuses.map(s => opt(s, S.filters.status)).join('') + '</select>' +
+    '<select id="fm"><option value="">All ministries</option>' + BOOT.ministries.map(s => opt(s, S.filters.ministry)).join('') + '</select>' +
+    '<select id="fg"><option value="">All small groups</option>' + groups.map(s => opt(s, S.filters.group)).join('') + '</select>' +
+    '</div>' + (S.filters.cases ? '<p class="lock">Showing members with open disciplinary cases. <a href="#" id="clrCases">Show all</a></p>' : '') +
+    '<div style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Mobile</th><th>Small group</th><th>Ministries</th></tr></thead><tbody id="rows"></tbody></table></div></section>';
+
+  const draw = () => {
+    const list = filtered();
+    $('count').textContent = list.length + ' of ' + S.members.length + ' shown';
+    $('rows').innerHTML = list.length ? list.map(m =>
+      '<tr data-id="' + esc(m.MemberID) + '"><td class="id" data-l="ID">' + esc(m.MemberID) + '</td>' +
+      '<td data-l="Name"><b>' + esc(listName(m)) + '</b>' + (isAdmin() && S.openCases[m.MemberID] ? ' <span class="chip Open">case</span>' : '') + '</td>' +
+      '<td data-l="Status">' + chip(m.Status) + '</td><td data-l="Mobile">' + esc(m.Mobile) + '</td>' +
+      '<td data-l="Small group">' + esc(m.SmallGroup) + '</td><td data-l="Ministries" class="small">' + esc(m.Ministries) + '</td></tr>').join('')
+      : '<tr><td colspan="6" class="empty">No records match. ' + (S.members.length ? 'Try clearing the search or filters.' : 'Add your first member or share the membership form.') + '</td></tr>';
+  };
+  draw();
+  $('q').oninput = e => { S.filters.q = e.target.value; draw(); };
+  $('fs').onchange = e => { S.filters.status = e.target.value; draw(); };
+  $('fm').onchange = e => { S.filters.ministry = e.target.value; draw(); };
+  $('fg').onchange = e => { S.filters.group = e.target.value; draw(); };
+  if ($('clrCases')) $('clrCases').onclick = e => { e.preventDefault(); S.filters.cases = false; viewMembers(); };
+  $('rows').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) go('m-' + tr.dataset.id); };
+  $('add').onclick = () => go('new');
+  $('csv').onclick = () => { downloadText('Members ' + new Date().toISOString().slice(0, 10) + '.csv', toCsv(filtered()), 'text/csv'); toast('CSV downloaded'); };
+}
+function toCsv(list) {
+  const cols = ['MemberID', 'Status'].concat(BOOT.fields.map(f => f.k)).concat(['Source', 'SubmittedAt', 'UpdatedAt', 'ConsentGiven', 'ConsentDate']);
+  const cell = v => { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return '﻿' + [cols.join(',')].concat(list.map(m => cols.map(c => cell(m[c])).join(','))).join('\r\n');
+}
+
+/* ---------- profile ---------- */
+function viewProfile(id) {
+  const m = byId(id);
+  const secs = BOOT.sections.map(sec => {
+    const rows = BOOT.fields.filter(f => f.s === sec.id).map(f => {
+      let v = m[f.k] || '';
+      if (f.t === 'date' && v) v = niceDate(v) + (f.k === 'Birthdate' ? ' (age ' + ageOf(m.Birthdate) + ')' : '');
+      return '<div><dt>' + esc(f.l) + '</dt><dd>' + (v ? esc(v) : '<span class="muted">—</span>') + '</dd></div>';
+    }).join('');
+    return '<section class="card sect"><h3>' + esc(sec.label) + '</h3><dl class="dl">' + rows + '</dl></section>';
+  }).join('');
+
+  $('main').innerHTML =
+    '<div class="noprint" style="margin-bottom:10px"><a href="#members" id="back">← All members</a></div>' +
+    '<section class="card"><div class="pro"><div class="pic" id="pic">' + esc(initials(m)) + '</div><div>' +
+    '<div class="muted small">' + esc(m.MemberID) + ' · ' + esc(m.Source || '') + '</div>' +
+    '<h1 style="margin:4px 0 6px">' + esc(fullName(m)) + '</h1>' + (m.Nickname ? '<div class="muted">“' + esc(m.Nickname) + '”</div>' : '') +
+    '<div class="row" style="margin:10px 0">' + chip(m.Status) + (m.ConsentGiven === 'Yes' ? '<span class="chip Restored">Privacy consent ✓</span>' : '<span class="chip Pending">No consent on file</span>') + '</div>' +
+    '<div class="small muted">Mobile: ' + esc(m.Mobile || '—') + ' · Email: ' + esc(m.Email || '—') + '</div>' +
+    '<div class="small muted">Added ' + esc(niceDate(m.SubmittedAt)) + ' · Last updated ' + esc(niceDate(m.UpdatedAt)) + '</div>' +
+    '<div class="row noprint" style="margin-top:14px"><button class="btn pri" id="edit">Edit record</button><button class="btn sec" id="pdf">Export 201 PDF</button>' +
+    '<select id="quickStatus" aria-label="Change status" style="width:auto">' + BOOT.statuses.map(s => '<option' + (s === m.Status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select>' +
+    (isAdmin() ? '<button class="btn dan" id="del">Delete</button>' : '') + '</div>' +
+    (m.Status === 'Pending review' ? '<p class="lock" style="margin-top:12px">This came from the membership form. Check the details, then change the status (for example to <b>Member</b> or <b>Visitor</b>) to accept it.</p>' : '') +
+    '</div></div></section>' + secs +
+    (isAdmin() ? '<section class="card" id="discBox"><div class="head" style="margin-bottom:6px"><div><h2>Disciplinary notes and actions</h2><div class="small muted">Visible to Admins only. Not shown on staff screens or staff PDFs.</div></div><button class="btn pri noprint" id="addCase">+ Add case</button></div><div id="cases"><div class="empty"><span class="spin"></span></div></div></section>' : '') +
+    '<section class="card noprint"><h2>Record history</h2><div id="hist" class="small"><span class="spin"></span></div></section>';
+
+  loadPhoto(m, $('pic'));
+  $('back').onclick = e => { e.preventDefault(); go('members'); };
+  $('edit').onclick = () => go('e-' + id);
+  $('pdf').onclick = () => pdfModal(m);
+  $('quickStatus').onchange = async e => {
+    const st = e.target.value;
+    try {
+      const saved = await call('saveMember', { member: { MemberID: id, Status: st } });
+      Object.assign(m, saved);
+      toast('Status changed to ' + st);
+      viewProfile(id);
+    } catch (err) { toast(err.message, true); e.target.value = m.Status; }
+  };
+  if ($('del')) $('del').onclick = async () => {
+    if (!(await confirmBox('Delete this record?', 'This permanently removes ' + fullName(m) + "'s 201 file, photo and disciplinary entries. Consider setting the status to Inactive or Transferred instead. Make a backup first if unsure.", 'Delete permanently', true))) return;
+    try { await call('deleteMember', { memberId: id }); S.members = S.members.filter(x => x.MemberID !== id); toast('Record deleted'); go('members'); }
+    catch (err) { toast(err.message, true); }
+  };
+  if (isAdmin()) { loadCases(id); $('addCase').onclick = () => caseModal(id, null); }
+  call('getLog', { memberId: id, limit: 50 }).then(rows => {
+    $('hist').innerHTML = rows.length ? '<table class="tbl"><tbody>' + rows.map(r => '<tr style="cursor:default"><td class="id">' + esc(r.Timestamp) + '</td><td><b>' + esc(r.Action) + '</b> by ' + esc(r.User) + '<div class="muted">' + esc(r.Details) + '</div></td></tr>').join('') + '</tbody></table>' : '<span class="muted">No history yet.</span>';
+  }).catch(err => { $('hist').textContent = err.message; });
+}
+
+function pdfModal(m) {
+  modal('<h2>Export 201 file as PDF</h2><p>Creates a printable 201 file for <b>' + esc(fullName(m)) + '</b>. A copy is also saved in Drive (Church 201 Files › 201 PDFs).</p>' +
+    (isAdmin() ? '<label class="check"><input type="checkbox" id="incDisc"> Include disciplinary records</label><p class="small muted">Leave unticked when the copy is going to anyone other than the pastor or elders.</p>' : '') +
+    '<p id="pdfOut" class="small"></p><div class="row" style="justify-content:flex-end"><button class="btn sec" id="pNo">Cancel</button><button class="btn pri" id="pGo">Create PDF</button></div>');
+  $('pNo').onclick = closeModal;
+  $('pGo').onclick = async () => {
+    const btn = $('pGo');
+    busy(btn, true, 'Creating PDF…');
+    try {
+      const r = await call('exportPdf', { memberId: m.MemberID, includeDiscipline: !!($('incDisc') && $('incDisc').checked) });
+      download(r.name, r.base64, 'application/pdf');
+      $('pdfOut').innerHTML = 'Done. If the download did not start, ' + (r.url && /^https:\/\//.test(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">open the PDF in Drive</a>.' : 'check the 201 PDFs folder in Drive.');
+      busy(btn, false); btn.textContent = 'Create again';
+    } catch (err) { busy(btn, false); $('pdfOut').innerHTML = '<span class="err">' + esc(err.message) + '</span>'; }
+  };
+}
+
+/* ---------- disciplinary cases ---------- */
+async function loadCases(id) {
+  const box = $('cases');
+  try {
+    const cases = await call('listCases', { memberId: id });
+    if (!box.isConnected) return;
+    box._cases = cases;
+    box.innerHTML = cases.length ? cases.map((c, i) =>
+      '<div class="case"><div class="top"><div><b>' + esc(niceDate(c.CaseDate)) + '</b> · ' + esc(c.Action || 'No action recorded') + ' <span class="small muted">' + esc(c.CaseID) + '</span></div><div class="row">' + chip(c.Status) +
+      '<button class="btn sec noprint" data-i="' + i + '">Edit</button></div></div>' +
+      '<dl class="dl">' +
+      [['Concern', c.Concern], ['Handled by', c.HandledBy], ['Action period', [niceDate(c.ActionStart), niceDate(c.ActionEnd)].filter(Boolean).join(' to ')],
+       ['Restoration date', niceDate(c.RestorationDate)], ['Restoration notes', c.RestorationNotes], ['Signed off by', c.SignedOffBy], ['Recorded by', c.CreatedBy + ' on ' + niceDate(c.CreatedAt)]]
+        .map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + (v ? esc(v) : '<span class="muted">—</span>') + '</dd></div>').join('') +
+      '</dl></div>').join('') : '<div class="empty">No disciplinary records.</div>';
+    box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => caseModal(id, cases[Number(b.dataset.i)]));
+  } catch (err) { box.innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
+}
+
+function caseModal(memberId, c) {
+  c = c || { Status: 'Open', CaseDate: new Date().toLocaleDateString('en-CA'), HandledBy: S.me.n || '' };
+  const sel = (id, opts, v) => '<select id="' + id + '"><option value="">Select…</option>' + opts.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  const inp = (id, t, v) => '<input type="' + t + '" id="' + id + '" value="' + esc(v || '') + '">';
+  modal('<h2>' + (c.CaseID ? 'Edit case' : 'New disciplinary case') + '</h2><p class="small muted">' + esc(fullName(byId(memberId))) + '. Write facts plainly and kindly; this may be read by the member later.</p>' +
+    '<div class="fg">' +
+    '<div><label class="lb" for="cDate">Case date *</label>' + inp('cDate', 'date', c.CaseDate) + '</div>' +
+    '<div><label class="lb" for="cBy">Handled by</label>' + inp('cBy', 'text', c.HandledBy) + '</div>' +
+    '<div class="wide"><label class="lb" for="cCon">Nature of the concern *</label><textarea id="cCon">' + esc(c.Concern || '') + '</textarea></div>' +
+    '<div><label class="lb" for="cAct">Action taken</label>' + sel('cAct', BOOT.caseActions, c.Action) + '</div>' +
+    '<div><label class="lb" for="cSt">Status</label>' + sel('cSt', BOOT.caseStatuses, c.Status) + '</div>' +
+    '<div><label class="lb" for="cS">Action start</label>' + inp('cS', 'date', c.ActionStart) + '</div>' +
+    '<div><label class="lb" for="cE">Action end</label>' + inp('cE', 'date', c.ActionEnd) + '</div>' +
+    '<div><label class="lb" for="cRd">Restoration date</label>' + inp('cRd', 'date', c.RestorationDate) + '</div>' +
+    '<div><label class="lb" for="cSo">Signed off by (pastor / elder)</label>' + inp('cSo', 'text', c.SignedOffBy) + '</div>' +
+    '<div class="wide"><label class="lb" for="cRn">Restoration notes</label><textarea id="cRn">' + esc(c.RestorationNotes || '') + '</textarea></div>' +
+    '</div><p id="cErr" class="err"></p><div class="row" style="justify-content:space-between;margin-top:8px">' +
+    (c.CaseID ? '<button class="btn dan" id="cDel">Delete case</button>' : '<span></span>') +
+    '<div class="row"><button class="btn sec" id="cNo">Cancel</button><button class="btn pri" id="cSave">Save case</button></div></div>');
+  $('cNo').onclick = closeModal;
+  $('cSave').onclick = async () => {
+    const data = { CaseID: c.CaseID || '', MemberID: memberId, CaseDate: $('cDate').value, HandledBy: $('cBy').value, Concern: $('cCon').value, Action: $('cAct').value, Status: $('cSt').value || 'Open',
+      ActionStart: $('cS').value, ActionEnd: $('cE').value, RestorationDate: $('cRd').value, SignedOffBy: $('cSo').value, RestorationNotes: $('cRn').value };
+    if (!data.CaseDate || !data.Concern.trim()) { $('cErr').textContent = 'Case date and the concern are required.'; return; }
+    busy($('cSave'), true, 'Saving…');
+    try {
+      await call('saveCase', { case: data });
+      closeModal(); toast('Case saved');
+      await refreshOpenCases(memberId);
+      loadCases(memberId);
+    } catch (err) { busy($('cSave'), false); $('cErr').textContent = err.message; }
+  };
+  if ($('cDel')) $('cDel').onclick = async () => {
+    closeModal();
+    if (!(await confirmBox('Delete this case?', 'This removes the disciplinary entry permanently. Usually it is better to mark it Closed or Restored.', 'Delete case', true))) return;
+    try { await call('deleteCase', { caseId: c.CaseID }); toast('Case deleted'); await refreshOpenCases(memberId); loadCases(memberId); }
+    catch (err) { toast(err.message, true); }
+  };
+}
+async function refreshOpenCases(memberId) {
+  try {
+    const cases = await call('listCases', { memberId });
+    const n = cases.filter(c => c.Status === 'Open' || c.Status === 'Ongoing').length;
+    if (n) S.openCases[memberId] = n; else delete S.openCases[memberId];
+  } catch (e) {}
+}
+
+/* ---------- add / edit ---------- */
+function viewEdit(id) {
+  const m = id ? Object.assign({}, byId(id)) : { Status: 'Member' };
+  let photo = '', removePhoto = false;
+  const field = f => {
+    const v = m[f.k] || '', fid = 'x_' + f.k;
+    const lab = '<label class="lb" for="' + fid + '">' + esc(f.l) + (f.k === 'FirstName' || f.k === 'LastName' ? ' *' : '') + '</label>';
+    if (f.t === 'select') return '<div>' + lab + '<select id="' + fid + '"><option value="">—</option>' + f.opts.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></div>';
+    if (f.t === 'textarea') return '<div class="wide">' + lab + '<textarea id="' + fid + '">' + esc(v) + '</textarea></div>';
+    if (f.t === 'multi') {
+      const picked = v.split(';').map(x => x.trim()).filter(Boolean);
+      const all = BOOT.ministries.concat(picked.filter(p => !BOOT.ministries.includes(p)));
+      return '<div class="wide"><span class="lb">' + esc(f.l) + '</span><div class="chips" id="' + fid + '">' + all.map(o => '<label><input type="checkbox" value="' + esc(o) + '"' + (picked.includes(o) ? ' checked' : '') + '> ' + esc(o) + '</label>').join('') + '</div></div>';
+    }
+    return '<div>' + lab + '<input type="' + f.t + '" id="' + fid + '" value="' + esc(v) + '"></div>';
+  };
+  $('main').innerHTML =
+    '<div class="head"><div><h1>' + (id ? 'Edit ' + esc(fullName(m)) : 'Add a member') + '</h1><div class="muted">' + (id ? esc(m.MemberID) : 'A member ID is given when you save.') + '</div></div></div>' +
+    '<section class="card"><h3 style="color:var(--wine)">Status and photo</h3><div class="fg" style="margin-top:10px">' +
+    '<div><label class="lb" for="x_Status">Status</label><select id="x_Status">' + BOOT.statuses.map(s => '<option' + (s === m.Status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></div>' +
+    '<div><span class="lb">Photo</span><div class="row"><div class="pic" id="epic" style="width:70px;height:82px;font-size:22px">' + esc(id ? initials(m) : '+') + '</div>' +
+    '<input type="file" id="ephoto" accept="image/*" class="hide"><button type="button" class="btn sec" id="ePick">Choose photo</button><button type="button" class="btn sec' + (m.PhotoId ? '' : ' hide') + '" id="eRm">Remove</button></div></div>' +
+    (m.ConsentGiven === 'Yes' ? '<div><span class="lb">Data privacy consent</span><span class="chip Restored">On file · ' + esc(m.ConsentDate) + '</span></div>'
+      : '<div><span class="lb">Data privacy consent</span><label class="check"><input type="checkbox" id="x_Consent"> Member signed a paper consent form</label></div>') +
+    '</div></section>' +
+    BOOT.sections.map(sec => '<section class="card"><h3 style="color:var(--wine)">' + esc(sec.label) + '</h3><div class="fg" style="margin-top:10px">' + BOOT.fields.filter(f => f.s === sec.id).map(field).join('') + '</div></section>').join('') +
+    '<div class="savebar"><button class="btn sec" id="eCancel">Cancel</button><button class="btn pri" id="eSave">' + (id ? 'Save changes' : 'Add member') + '</button></div>';
+
+  if (id) loadPhoto(m, $('epic'));
+  $('ePick').onclick = () => $('ephoto').click();
+  $('ephoto').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { photo = await resizeImage(f); removePhoto = false; $('epic').innerHTML = '<img alt="">'; $('epic').querySelector('img').src = photo; $('eRm').classList.remove('hide'); }
+    catch (err) { toast(err.message, true); }
+  };
+  $('eRm').onclick = () => { photo = ''; removePhoto = true; $('epic').textContent = initials(m) || '+'; $('eRm').classList.add('hide'); };
+  $('eCancel').onclick = () => go(id ? 'm-' + id : 'members');
+  $('eSave').onclick = async () => {
+    const data = { MemberID: id || '', Status: $('x_Status').value };
+    BOOT.fields.forEach(f => {
+      if (f.t === 'multi') data[f.k] = [...$('x_' + f.k).querySelectorAll('input:checked')].map(x => x.value).join('; ');
+      else data[f.k] = $('x_' + f.k).value.trim();
+    });
+    if ($('x_Consent') && $('x_Consent').checked) data.ConsentGiven = 'Yes';
+    if (!data.FirstName || !data.LastName) { toast('First and last name are required.', true); ($('x_' + (data.FirstName ? 'LastName' : 'FirstName'))).focus(); return; }
+    busy($('eSave'), true, 'Saving…');
+    try {
+      const saved = await call('saveMember', { member: data, photo: photo || null, removePhoto: removePhoto });
+      if (photo && saved.PhotoId) S.photos[saved.PhotoId] = photo;
+      const i = S.members.findIndex(x => x.MemberID === saved.MemberID);
+      if (i >= 0) S.members[i] = saved; else S.members.push(saved);
+      toast(id ? 'Changes saved' : 'Member added: ' + saved.MemberID);
+      go('m-' + saved.MemberID);
+    } catch (err) { busy($('eSave'), false); toast(err.message, true); }
+  };
+}
+
+/* ---------- export & backup ---------- */
+function viewBackup() {
+  $('main').innerHTML =
+    '<div class="head"><div><h1>Export &amp; backup</h1><div class="muted">Last backup: ' + esc(S.settings.lastBackup ? niceDate(S.settings.lastBackup) : 'none yet') + '</div></div></div>' +
+    '<div class="grid">' +
+    '<section class="card"><h2>Full backup</h2><p>Downloads everything (members, disciplinary records, logins list, activity log) as an Excel file, and saves two copies in Drive › Church 201 Files › Backups: an Excel file and a Google Sheet copy you can restore from.</p>' +
+    '<button class="btn pri" id="bk">Make a full backup now</button><p id="bkOut" class="small"></p>' +
+    '<p class="small muted">Store downloaded backups somewhere safe. They contain sensitive personal information.</p></section>' +
+    '<section class="card"><h2>Members list (CSV)</h2><p>A simple spreadsheet of all member details, without disciplinary records. Opens in Excel or Google Sheets.</p>' +
+    '<button class="btn sec" id="csvAll">Download all members (CSV)</button></section>' +
+    '<section class="card"><h2>Automatic weekly backup</h2><p>The Sheet owner can turn this on once: open the Google Sheet, then <b>Church 201 › 3. Turn on weekly automatic backup</b>. A copy is then saved every Monday.</p></section>' +
+    '<section class="card"><h2>201 file PDFs</h2><p>Open a member and choose <b>Export 201 PDF</b>. Each PDF is also saved to Drive › Church 201 Files › 201 PDFs.</p><button class="btn sec" id="toMembers">Go to members</button></section>' +
+    '</div>';
+  $('bk').onclick = async () => {
+    const btn = $('bk');
+    busy(btn, true, 'Making backup…');
+    try {
+      const r = await call('backupNow');
+      if (r.base64) download(r.name, r.base64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      S.settings.lastBackup = new Date().toLocaleString();
+      $('bkOut').innerHTML = 'Backup made. ' + (/^https:\/\//.test(r.folderUrl || '') ? '<a href="' + esc(r.folderUrl) + '" target="_blank" rel="noopener">Open the Backups folder</a>' : '');
+    } catch (err) { $('bkOut').innerHTML = '<span class="err">' + esc(err.message) + '</span>'; }
+    busy(btn, false);
+  };
+  $('csvAll').onclick = () => { downloadText('All members ' + new Date().toISOString().slice(0, 10) + '.csv', toCsv(S.members.slice().sort((a, b) => listName(a).localeCompare(listName(b)))), 'text/csv'); toast('CSV downloaded'); };
+  $('toMembers').onclick = () => go('members');
+}
+
+/* ---------- settings ---------- */
+function viewSettings() {
+  const link = formLink();
+  $('main').innerHTML =
+    '<div class="head"><div><h1>Settings</h1></div></div><div class="grid">' +
+    '<section class="card"><h2>Membership form link</h2><p>Share this with members. No account needed.</p>' + (link ? '<code class="link">' + esc(link) + '</code><div class="row" style="margin-top:10px"><button class="btn pri" id="sCopy">Copy link</button><a class="btn sec" href="' + esc(link) + '" target="_blank" rel="noopener">Open form</a></div>' : '<p class="err">Deploy the app first to get the link.</p>') + '</section>' +
+    (isAdmin() ? '<section class="card"><h2>Church details</h2><div class="fg">' +
+      '<div class="wide"><label class="lb" for="sName">Church name</label><input type="text" id="sName" value="' + esc(S.settings.ChurchName) + '"></div>' +
+      '<div class="wide"><label class="lb" for="sMail">Email me when a new form comes in</label><input type="email" id="sMail" value="' + esc(S.settings.NotifyEmail) + '" placeholder="Leave empty to turn off"></div>' +
+      '<div class="wide"><label class="lb" for="sMin">Ministries (one per line)</label><textarea id="sMin" style="min-height:170px">' + esc(BOOT.ministries.join('\n')) + '</textarea></div>' +
+      '</div><button class="btn pri" id="sSave" style="margin-top:12px">Save settings</button></section>' : '') +
+    (isAdmin() ? '<section class="card" id="greetBox"><h2>Birthday &amp; anniversary greetings</h2><div id="greetBody"><span class="spin"></span></div></section>' : '') +
+    (isAdmin() ? '<section class="card"><h2>Logins</h2><p class="small muted">Admin: sees everything, including disciplinary records. Staff: manages member records only.</p><div id="users"><span class="spin"></span></div><button class="btn sec" id="uAdd" style="margin-top:10px">+ Add a login</button></section>' : '') +
+    '<section class="card"><h2>Change my password</h2><div class="fg">' +
+    '<div class="wide"><label class="lb" for="pCur">Current password</label><input type="password" id="pCur" autocomplete="current-password"></div>' +
+    '<div class="wide"><label class="lb" for="pNew">New password (8+ characters)</label><input type="password" id="pNew" autocomplete="new-password"></div>' +
+    '</div><button class="btn sec" id="pSave" style="margin-top:12px">Change password</button></section>' +
+    '</div><section class="card"><h2>Activity log</h2><p class="small muted">Every login, change, export and backup.</p><div id="log" class="small"><span class="spin"></span></div></section>';
+
+  if ($('sCopy')) $('sCopy').onclick = () => navigator.clipboard.writeText(link).then(() => toast('Link copied'), () => toast('Select the link and copy it manually.', true));
+  if ($('sSave')) $('sSave').onclick = async () => {
+    busy($('sSave'), true, 'Saving…');
+    try {
+      const st = await call('saveSettings', { ChurchName: $('sName').value, NotifyEmail: $('sMail').value, MinistryList: $('sMin').value.split('\n').map(s => s.trim()).filter(Boolean) });
+      S.settings = Object.assign(S.settings, st); BOOT.ministries = st.MinistryList;
+      $('churchName').textContent = st.ChurchName; toast('Settings saved');
+    } catch (err) { toast(err.message, true); }
+    busy($('sSave'), false);
+  };
+  $('pSave').onclick = async () => {
+    try { await call('changePassword', { current: $('pCur').value, next: $('pNew').value }); $('pCur').value = $('pNew').value = ''; toast('Password changed'); }
+    catch (err) { toast(err.message, true); }
+  };
+  if (isAdmin()) { loadUsers(); $('uAdd').onclick = () => userModal(null); loadGreetSettings(); }
+  call('getLog', { limit: 150 }).then(rows => {
+    $('log').innerHTML = rows.length ? '<div style="overflow-x:auto"><table class="tbl stack"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Member</th><th>Details</th></tr></thead><tbody>' +
+      rows.map(r => '<tr style="cursor:default"><td class="id" data-l="When">' + esc(r.Timestamp) + '</td><td data-l="Who">' + esc(r.User) + '</td><td data-l="What"><b>' + esc(r.Action) + '</b></td><td data-l="Member">' + esc(r.MemberID) + '</td><td data-l="Details" class="muted">' + esc(r.Details) + '</td></tr>').join('') + '</tbody></table></div>' : '<span class="muted">Nothing yet.</span>';
+  }).catch(err => { $('log').textContent = err.message; });
+}
+async function loadGreetSettings() {
+  const box = $('greetBody');
+  try {
+    const g = await call('greetings');
+    if (!box.isConnected) return;
+    const st = g.settings;
+    box.innerHTML =
+      '<p class="small muted" style="margin-top:4px">Every morning between 7 and 8 AM, the greetings for that day are emailed to you, ready to paste into the Messenger group. Mondays also list the week ahead. The dashboard shows them too, with Copy buttons.</p>' +
+      '<label class="check" style="margin:6px 0 12px"><input type="checkbox" id="gOn"' + (st.GreetingsOn ? ' checked' : '') + '> Send the daily greetings email</label>' +
+      '<div class="fg">' +
+      '<div class="wide"><label class="lb" for="gLink">Messenger group chat link</label><input type="text" id="gLink" inputmode="url" value="' + esc(st.MessengerLink || '') + '" placeholder="https://www.messenger.com/t/1234567890">' +
+      '<div class="small muted">On a computer, open the group chat at messenger.com and copy the address from the browser bar. The <b>Send to group chat</b> button opens this chat.</div></div>' +
+      '<div class="wide"><label class="lb" for="gMail">Send to (email)</label><input type="email" id="gMail" value="' + esc(st.GreetingsEmail) + '" placeholder="you@gmail.com"></div>' +
+      '<div class="wide"><label class="check"><input type="checkbox" id="gTitles"' + (st.UseTitles ? ' checked' : '') + '> Add Bro. / Sis. before names</label></div>' +
+      '<div class="wide"><label class="lb" for="gB">Birthday message</label><textarea id="gB">' + esc(st.BirthdayTemplate) + '</textarea><div class="small muted">{name} = full name with Bro./Sis. · {first} = first name only</div></div>' +
+      '<div class="wide"><label class="lb" for="gA">Wedding anniversary message</label><textarea id="gA">' + esc(st.AnniversaryTemplate) + '</textarea><div class="small muted">{couple} = both names · {years} = e.g. 10th</div></div>' +
+      '</div><div class="row" style="margin-top:12px"><button class="btn pri" id="gSave">Save greetings</button><button class="btn sec" id="gTest">Email me a test now</button></div>' +
+      '<h3 style="margin:20px 0 6px;color:var(--wine)">Next 30 days</h3>' +
+      (g.upcoming.length ? '<ul class="list">' + g.upcoming.map(d => '<li style="cursor:default;align-items:flex-start"><div class="av" style="font-size:12px;line-height:1.1;text-align:center">' + esc(MONTHS[Number(d.date.slice(5, 7)) - 1]) + '<br>' + Number(d.date.slice(8)) + '</div><div>' +
+        d.items.map(x => '<div><b>' + esc(x.who) + '</b> <span class="small muted">· ' + esc(x.type) + ' · ' + esc(x.detail) + '</span></div>').join('') + '</div></li>').join('') + '</ul>'
+        : '<p class="muted">No birthdays or wedding anniversaries in the next 30 days.</p>');
+    $('gSave').onclick = async () => {
+      busy($('gSave'), true, 'Saving…');
+      try {
+        await call('saveGreetings', { MessengerLink: $('gLink').value.trim(), GreetingsOn: $('gOn').checked, GreetingsEmail: $('gMail').value, UseTitles: $('gTitles').checked, BirthdayTemplate: $('gB').value, AnniversaryTemplate: $('gA').value });
+        toast($('gOn').checked ? 'Saved. Daily greetings email is on.' : 'Saved. Daily greetings email is off.');
+        const b = await call('bootstrap'); S.greetingsToday = b.greetingsToday || []; S.messengerLink = b.messengerLink || ''; S.greetingsSent = b.greetingsSent;
+        loadGreetSettings();
+      } catch (err) { busy($('gSave'), false); toast(err.message, true); }
+    };
+    $('gTest').onclick = async () => {
+      busy($('gTest'), true, 'Sending…');
+      try { const r = await call('sendGreetingsNow'); toast('Test email sent to ' + r.to); }
+      catch (err) { toast(err.message, true); }
+      busy($('gTest'), false);
+    };
+  } catch (err) { box.innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
+}
+async function loadUsers() {
+  try {
+    const users = await call('listUsers');
+    $('users').innerHTML = '<ul class="list">' + users.map((u, i) => '<li data-i="' + i + '"><div class="av">' + esc((u.Name || u.Username)[0].toUpperCase()) + '</div><div style="flex:1"><div class="nm">' + esc(u.Name) + '</div><div class="small muted">' + esc(u.Username) + ' · ' + esc(u.Role) + (u.Active === 'Yes' ? '' : ' · turned off') + '</div></div><span class="small" style="color:var(--wine2)">Edit</span></li>').join('') + '</ul>';
+    $('users').querySelectorAll('li').forEach(li => li.onclick = () => userModal(users[Number(li.dataset.i)]));
+  } catch (err) { $('users').innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
+}
+function userModal(u) {
+  const isNew = !u;
+  u = u || { Role: 'Staff', Active: 'Yes' };
+  modal('<h2>' + (isNew ? 'Add a login' : 'Edit ' + esc(u.Name)) + '</h2><div class="fg">' +
+    '<div><label class="lb" for="uU">Username</label><input type="text" id="uU" autocapitalize="none" value="' + esc(u.Username || '') + '"' + (isNew ? '' : ' disabled') + '></div>' +
+    '<div><label class="lb" for="uN">Full name</label><input type="text" id="uN" value="' + esc(u.Name || '') + '"></div>' +
+    '<div><label class="lb" for="uR">Role</label><select id="uR"><option' + (u.Role === 'Staff' ? ' selected' : '') + '>Staff</option><option' + (u.Role === 'Admin' ? ' selected' : '') + '>Admin</option></select></div>' +
+    '<div><label class="lb" for="uP">' + (isNew ? 'Password (8+ characters)' : 'New password (leave empty to keep)') + '</label><input type="password" id="uP" autocomplete="new-password"></div>' +
+    (isNew ? '' : '<div class="wide"><label class="check"><input type="checkbox" id="uA"' + (u.Active === 'Yes' ? ' checked' : '') + '> Login is active</label></div>') +
+    '</div><p id="uErr" class="err"></p><div class="row" style="justify-content:flex-end"><button class="btn sec" id="uNo">Cancel</button><button class="btn pri" id="uSave">Save</button></div>');
+  $('uNo').onclick = closeModal;
+  $('uSave').onclick = async () => {
+    busy($('uSave'), true, 'Saving…');
+    try {
+      await call('saveUser', { Username: $('uU').value, Name: $('uN').value, Role: $('uR').value, Password: $('uP').value, Active: $('uA') ? $('uA').checked : true });
+      closeModal(); toast('Login saved'); loadUsers();
+    } catch (err) { busy($('uSave'), false); $('uErr').textContent = err.message; }
+  };
+}
+
+/* ---------- boot ---------- */
+window.addEventListener('hashchange', () => { if (S.me && location.hash.slice(1) !== S.view) go(location.hash.slice(1) || 'dashboard'); });
+try { S.token = sessionStorage.getItem('c201_token') || ''; } catch (e) {}
+if (S.token) start(); else showLogin();
+})();
+</script>
+</body>
+</html>
