@@ -65,6 +65,24 @@ window.DEMO = {
       reply(5, 48, 'Mark', 'Sure. Which room adviser should I put for Kinder B?', 'Waiting');
       reply(7, 19, 'Ate Liza', 'We\u2019ll have the technician look at it tomorrow at 7am, before classes.', 'In progress');
       set(8, 8, 'Joy', { assignee: 'Paolo' });
+      // Open the demo with ?busy in the address (then press Reset demo) to see the board with 150 more tickets.
+      if (typeof location !== "undefined" && /[?&]busy\b/.test(location.search)) {
+        const names = ['Ana Reyes', 'Ben Cruz', 'Carla Lim', 'Dino Santos', 'Ella Go', 'Fe Bautista', 'Gino Tan', 'Hazel Uy', 'Ivan Ramos', 'Jessa Co'];
+        const cats = st.categories, pri = ['Low', 'Normal', 'Normal', 'Normal', 'High', 'Urgent'];
+        const subj = ['Laptop won\u2019t charge', 'Need a new HDMI cable', 'Room 4 light is flickering', 'Can\u2019t print from my phone', 'Wi\u2011Fi password for guests',
+          'Speaker crackles during worship', 'Door lock in Room 1 is stuck', 'Add me to the teachers\u2019 group chat', 'Projector remote is missing', 'Email keeps asking for my password'];
+        const team = ['Mark', 'Joy', 'Paolo', 'Ate Liza'];
+        const flow = ['New', 'Open', 'In progress', 'Waiting', 'Resolved', 'Closed'];
+        for (let i = 0; i < 150; i++) {
+          const h = 1440 - i * 9.4, who = team[i % 4];
+          const id = atH(h, () => S.submitTicket({ name: names[i % 10], email: '', phone: '0917000' + String(1000 + i), category: cats[i % cats.length], priority: pri[(i * 7) % 6],
+            subject: subj[(i * 3) % 10], details: 'Sample ticket number ' + (i + 1) + ' for trying a busy board.' }).id);
+          const end = flow[(i * 5) % 6];
+          if (end === 'New') continue;
+          atH(h - 1, () => S.updateTicket(tok(who), id, { assignee: who, status: end === 'Closed' ? 'Resolved' : end }));
+          if (end === 'Closed') atH(h - 2, () => S.updateTicket(tok(who), id, { status: 'Closed' }));
+        }
+      }
     } finally { window.Date = RealDate; }
     P.setProperty('SESSIONS', '{}');
     CacheService.getScriptCache().removeAll(['submits', 'loginFails', 'trackFails']);
