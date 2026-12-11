@@ -265,10 +265,10 @@ dialog h2{font-size:24px;margin-bottom:16px}
 <section id="deskView" class="app" hidden>
   <aside class="sb">
     <div class="sbBrand"><img class="logo" src="logo.png" alt="Greater Heights IT Helpdesk logo"><div><b id="dOrg">Helpdesk</b><small>IT Helpdesk</small></div></div>
-    <button class="btn pri sbNew" id="newBtn"><span aria-hidden="true">+</span><span class="lbl">New ticket</span></button>
+    <button class="btn pri sbNew" id="newBtn" aria-label="New ticket"><span aria-hidden="true">+</span><span class="lbl">New ticket</span></button>
     <nav class="sbNav" aria-label="Desk">
       <a class="on" href="#/desk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Tickets</a>
-      <button type="button" id="setBtn" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+      <button type="button" id="setBtn" aria-label="Settings" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
     </nav>
     <div class="sbUser"><span class="av" id="dAv"></span><div class="u"><b id="dWho"></b><small id="dRole"></small></div><button class="btn sm ghost" id="outBtn" title="Log out">Log out</button></div>
   </aside>
@@ -417,7 +417,7 @@ table.list{border-radius:10px;box-shadow:var(--sh)}
   .app{grid-template-columns:1fr}
   .sb{height:auto;flex-direction:row;align-items:center;gap:10px;padding:10px 14px}
   .sbBrand{border:0;padding:0;margin-right:auto}.sbBrand .logo{width:38px;height:38px}
-  .sbNav{display:none}.sbUser{margin:0;border:0;padding:0}.sbUser .u,.sbUser .av{display:none}
+  .sbNav{display:flex}.sbNav a{display:none}.sbNav button{font-size:0;gap:0;padding:8px;color:#fff}.sbUser{margin:0;border:0;padding:0}.sbUser .u,.sbUser .av{display:none}
   .sbNew{width:auto;padding:0 12px}.sbNew .lbl{display:none}
   .top .row,.wrap{padding-left:14px;padding-right:14px}}
 
