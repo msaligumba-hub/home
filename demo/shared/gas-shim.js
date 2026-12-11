@@ -38,8 +38,10 @@
   }
   DB = load();
   let dirty = false;
+  let wiped = false; // after Reset demo, nothing may write the old data back before the page reloads
   function save() {
     dirty = false;
+    if (wiped) return;
     try {
       const o = Object.assign({}, DB, { sheets: DB.sheets.map(s => Object.assign({}, s, { rows: s.rows.map(r => r.map(enc)) })) });
       localStorage.setItem(KEY, JSON.stringify(o));
@@ -474,5 +476,5 @@
   window.UrlFetchApp = { fetch() { throw new Error('The demo does not connect to other websites.'); }, fetchAll() { throw new Error('The demo does not connect to other websites.'); } };
   window.Logger = { log: (...a) => { console.log('[server]', ...a); return window.Logger; } };
 
-  window.__GAS = { DB: () => DB, save, reset() { localStorage.removeItem(KEY); }, key: KEY, sent: SENT };
+  window.__GAS = { DB: () => DB, save, reset() { wiped = true; localStorage.removeItem(KEY); }, key: KEY, sent: SENT };
 })();
