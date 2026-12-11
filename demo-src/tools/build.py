@@ -93,10 +93,12 @@ OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'shared').exists(): shutil.rmtree(OUT / 'shared')
 shutil.copytree(HERE / 'shared', OUT / 'shared')
 
-APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix']
+APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe']
 if 'enroll' in APPS: build('enroll', 'enroll', 'apps-script/Code.gs', ['index.html', 'config.js'])
 if 'songbook' in APPS: build('songbook', 'GHSongBook', 'Code.gs', ['index.html'])
 if 'files201' in APPS: build201()
 if 'cyrus' in APPS: build('cyrus', 'projectcyrus', None, ['index.html'])
 if 'laundry' in APPS: build('laundry', 'LaundyClinic', None, ['index.html'])
 if 'ghflix' in APPS: build_ghflix()
+if 'karman' in APPS: build('karman', 'cardetailing', None, ['index.html'])
+if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])
