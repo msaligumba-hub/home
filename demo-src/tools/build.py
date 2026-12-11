@@ -69,6 +69,26 @@ def build_ghflix():
     assert 'macros/s/AKfy' not in (dst / 'index.html').read_text()
     print('built', app)
 
+def build_karman():
+    """Karman Detailing keeps bookings on the device (Google sync is off), so the demo only
+    preloads sample bookings and uses the demo studio code 123456 instead of the real one."""
+    import hashlib
+    app, src, dst = 'karman', SRC / 'cardetailing', OUT / 'karman'
+    if dst.exists(): shutil.rmtree(dst)
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns('.git', 'CNAME', 'README.md', 'google-apps-script'))
+    core = (dst / 'core.js').read_text()
+    assert "url: ''" in core, 'Karman sync is turned on now; the demo must not reach the real Google Sheet'
+    for page in ('index.html', 'admin.html'):
+        t = (dst / page).read_text()
+        if page == 'admin.html':
+            new = hashlib.sha256(b'123456').hexdigest()
+            t2 = re.sub(r"const HASH = '[0-9a-f]{64}'", f"const HASH = '{new}'", t)
+            assert t2 != t, 'studio lock not found'
+            t = t2
+        (dst / page).write_text(inject(t, app))
+    for f in ('demo-config.js', 'server.js'): shutil.copy(HERE / 'apps' / app / f, dst / f)
+    print('built', app)
+
 def build(app, repo, server_path, page_files):
     src, dst = SRC / repo, OUT / app
     if dst.exists(): shutil.rmtree(dst)
@@ -100,5 +120,5 @@ if 'files201' in APPS: build201()
 if 'cyrus' in APPS: build('cyrus', 'projectcyrus', None, ['index.html'])
 if 'laundry' in APPS: build('laundry', 'LaundyClinic', None, ['index.html'])
 if 'ghflix' in APPS: build_ghflix()
-if 'karman' in APPS: build('karman', 'cardetailing', None, ['index.html'])
+if 'karman' in APPS: build_karman()
 if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])

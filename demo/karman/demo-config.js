@@ -4,7 +4,7 @@ window.DEMO = {
   key: 'demo_karman',
   storageKeys: ['kd_', 'demo_karman_seeded'],
   openFirst: true,
-  hint: 'Book a slot like a customer, or open <b>Studio</b> with PIN <code>1234</code> to see every booking. Names and numbers are made up.'
+  hint: 'Book a slot like a customer, then open the <a href="admin.html" style="color:#c4b5fd">Studio page</a> with access code <code>123456</code> to see every booking. Names and numbers are made up.'
 };
 (function () {
   try { if (localStorage.getItem('demo_karman_seeded')) return; } catch (e) { return; }

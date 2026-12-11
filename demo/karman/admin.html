@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="demo-config.js"></script><script src="../shared/gas-shim.js"></script><script src="server.js"></script><script src="../shared/gas-boot.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karman Detailing — Studio · Demo</title>
+<meta name="claude:search" content="Locked studio dashboard for a car detailing business: a day schedule of booked bays, booking statuses, walk-in bookings, a shareable customer booking link, prices and opening hours, and Google Sheets and Calendar sync. Dark glossy look with a keypad lock screen.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0b0e">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="alternate icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<style>
+#gate{position:fixed;inset:0;z-index:100;background:radial-gradient(120% 80% at 50% 0%,#1d2029,#0a0b0e 65%);display:grid;place-items:center;padding:24px;padding-top:max(24px,env(safe-area-inset-top))}
+body:not(.locked) #gate{display:none}
+body.locked>*:not(#gate):not(script):not(style){display:none!important}
+.gbox{width:min(320px,100%);text-align:center}
+.gbox img{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.gbox h1{font-size:24px;margin:14px 0 4px}
+.gbox p{color:var(--mute);margin:0 0 18px;font-size:14px;min-height:21px}
+.gbox p.bad{color:var(--red2)}
+.dots{display:flex;justify-content:center;gap:12px;margin-bottom:22px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #4a505d}
+.dots i.f{background:var(--red);border-color:var(--red)}
+.dots.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.pad button{height:66px;width:66px;border-radius:50%;justify-self:center;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.07),transparent 70%),var(--panel2);font-size:24px;font-weight:650;box-shadow:0 5px 0 #08090c;transition:transform .06s,box-shadow .06s}
+.pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #08090c;background:var(--red)}
+.pad .ghost{background:none;border:0;box-shadow:none;font-size:15px;color:var(--mute)}
+</style>
+</head>
+<body class="locked">
+<div id="gate" role="dialog" aria-label="Enter access code">
+  <div class="gbox">
+    <img src="img/icon.jpg" alt="">
+    <h1>Karman Studio</h1>
+    <p id="gmsg">Enter the access code</p>
+    <div class="dots" id="gdots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="gpad"></div>
+  </div>
+</div>
+<script>
+{
+const HASH = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', LEN = 6; let code = '';
+const b = document.body;
+try { if (localStorage.getItem('kd_gate') === HASH) b.classList.remove('locked'); } catch (e) {}
+const sha = async s => { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); };
+const dots = document.getElementById('gdots'), msg = document.getElementById('gmsg');
+const draw = () => [...dots.children].forEach((d, i) => d.classList.toggle('f', i < code.length));
+async function press(k) {
+  if (k === 'del') { code = code.slice(0, -1); draw(); return; } if (code.length >= LEN) return; code += k; draw();
+  if (code.length === LEN) { let h = ''; try { h = await sha(code); } catch (e) {}
+    if (h === HASH) { code = ''; draw(); msg.textContent = 'Enter the access code'; msg.className = ''; b.classList.remove('locked'); try { localStorage.setItem('kd_gate', HASH); } catch (e) {} }
+    else { msg.textContent = 'Wrong code. Try again.'; msg.className = 'bad'; dots.classList.add('shake'); setTimeout(() => { dots.classList.remove('shake'); code = ''; draw(); }, 380); } }
+}
+const pad = document.getElementById('gpad');
+pad.innerHTML = ['1','2','3','4','5','6','7','8','9','','0','del'].map(k => k ? `<button type="button" data-k="${k}" ${k === 'del' ? 'class="ghost" aria-label="Delete"' : ''}>${k === 'del' ? 'Delete' : k}</button>` : '<span></span>').join('');
+pad.onclick = e => { const t = e.target.closest('button'); if (t) press(t.dataset.k); };
+addEventListener('keydown', e => { if (!b.classList.contains('locked')) return; if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); });
+window.kdLock = () => { try { localStorage.removeItem('kd_gate'); } catch (e) {} code = ''; draw(); b.classList.add('locked'); scrollTo(0, 0); };
+}
+</script>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="admin.html"><img src="img/icon.jpg" alt=""><span>KARMAN <b>/</b> Studio</span></a>
+    <span class="tsp"></span>
+    <button class="pill hide" id="syncb" type="button">Sync</button>
+    <div class="net" id="net"><i></i><span>Online</span></div>
+    <button class="pill" type="button" onclick="kdLock()">Lock</button>
+  </div>
+</header>
+
+<style>
+.dash{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-top:26px;padding-bottom:60px}
+@media(min-width:1100px){.dash{grid-template-columns:minmax(0,1fr) 400px;gap:36px}.side{position:sticky;top:88px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;padding-bottom:10px}}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.stat{padding:16px 18px;border-radius:16px;background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);box-shadow:0 6px 0 #07080a}
+.stat small{color:var(--mute);font-size:13px;display:block}
+.stat b{font-size:clamp(22px,3vw,32px);font-style:italic;font-weight:850;white-space:nowrap}
+.stat.hot{background:linear-gradient(160deg,#3a1512,#1a0d0c);border-color:#5a1f1b}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.ctl h2{font-size:clamp(24px,2.6vw,32px);margin-right:auto}
+.ctl input,.ctl select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:8px 12px;font-size:16px}
+.ctl .q{flex:1 1 220px}
+.sched{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.srow .tm{font-size:20px;font-weight:850;font-style:italic;white-space:nowrap;padding-top:8px}
+.srow .tm small{display:block;font-size:12px;font-style:normal;font-weight:500;color:var(--mute)}
+.srow .bk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.free{border:1px dashed var(--line);border-radius:14px;padding:14px;color:var(--mute);font-size:14px;display:flex;align-items:center}
+.dh{font-size:18px;margin:22px 0 10px;color:var(--mute)}
+.bc{padding:14px;border-left:4px solid #5b6a8a}
+.bc.Inprogress{border-left-color:var(--warn)}.bc.Completed{border-left-color:var(--ok)}.bc.Cancelled{border-left-color:#5a1f1b;opacity:.6}
+.bc .row{display:flex;gap:8px;align-items:flex-start}
+.bc h3{font-size:17px}
+.bc .meta{color:var(--mute);font-size:14px;margin-top:4px}
+.bc .meta b{color:var(--ink)}
+.bc .acts{margin-top:10px;gap:8px}
+.bc select.btn{appearance:none;padding-right:14px}
+.id{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--mute);font-size:12px}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr);gap:6px}.srow .tm{padding:0}}
+.side .card{margin-bottom:16px}
+.side h3{font-size:20px;margin-bottom:6px}
+.linkbox{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere;margin:10px 0}
+details.card{padding:0 16px}
+details.card summary{min-height:56px;display:flex;align-items:center;font-weight:850;font-style:italic;font-size:18px;cursor:pointer}
+details.card>div{padding-bottom:16px}
+.side .form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+</style>
+<main class="wrap dash">
+<section>
+  <div class="stats" id="stats"></div>
+  <div class="ctl">
+    <h2 id="bt">Today's schedule</h2>
+    <button class="btn sm" id="prev" type="button" aria-label="Previous day">‹</button>
+    <input type="date" id="fdate" aria-label="Date">
+    <button class="btn sm" id="next" type="button" aria-label="Next day">›</button>
+    <button class="btn sm" id="today" type="button">Today</button>
+    <button class="btn sm" id="alld" type="button">All dates</button>
+  </div>
+  <div class="ctl">
+    <select id="fstat" aria-label="Status"><option value="">All statuses</option><option>Confirmed</option><option>In progress</option><option>Completed</option><option>Cancelled</option></select>
+    <input class="q" id="fq" placeholder="Search name, phone, reg no., booking ID" aria-label="Search">
+  </div>
+  <div id="board"></div>
+</section>
+
+<aside class="side">
+  <div class="card">
+    <h3>Customer booking link</h3>
+    <p class="note" style="margin:0">Send this to customers. It opens the booking page — no code needed.</p>
+    <div class="linkbox" id="clink"></div>
+    <div class="acts" style="margin-top:4px"><button class="btn red sm" id="cplink" type="button">Copy link</button><a class="btn sm" id="walink" target="_blank" rel="noopener">Share on WhatsApp</a><a class="btn sm" href="index.html#walkin">+ Walk-in booking</a></div>
+  </div>
+
+  <details class="card" id="syncset">
+    <summary>Google Sheets &amp; Calendar</summary>
+    <div class="form">
+      <div class="f w"><label for="s_url">Sync web-app URL</label><input id="s_url" placeholder="https://script.google.com/macros/s/…/exec"><div class="note">Leave blank to use the address built into the app.</div></div>
+      <div class="f w"><label for="s_key">Staff sync key</label><input id="s_key" type="password" autocomplete="off"><div class="note">Lets this device download every booking and change statuses.</div></div>
+      <div class="acts f w" style="margin:0"><button class="btn red sm" id="ssave" type="button">Save &amp; sync now</button><a class="btn sm hide" id="calA" target="_blank" rel="noopener">Open Calendar</a><a class="btn sm hide" id="sheetA" target="_blank" rel="noopener">Open Sheet</a></div>
+      <p class="note f w" id="syncmsg" style="margin:0"></p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>Prices &amp; opening hours</summary>
+    <div class="form">
+      <div class="f"><label for="s_open">Opens at</label><input id="s_open" type="time"></div>
+      <div class="f"><label for="s_close">Closes at</label><input id="s_close" type="time"></div>
+      <div class="f"><label for="s_len">Slot length (min)</label><select id="s_len"><option>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select></div>
+      <div class="f"><label for="s_bays">Cars per slot</label><input id="s_bays" type="number" min="1" max="20"></div>
+      <div class="f"><label for="s_off">Weekly closed day</label><select id="s_off"><option value="-1">None</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></div>
+      <div class="f"><label for="s_gst">GST %</label><input id="s_gst" type="number" min="0" max="28" step="0.5"></div>
+      <div class="f w"><label for="s_wa">Studio WhatsApp number</label><div class="ph"><span>+91</span><input id="s_wa" inputmode="numeric" maxlength="10"></div></div>
+      <div class="f w"><label>Prices (₹, before GST)</label></div>
+      <div class="f w"><div class="form" id="s_prices"></div></div>
+      <div class="acts f w" style="margin:0"><button class="btn red sm" id="save" type="button">Save</button><span class="note" id="savemsg"></span></div>
+      <p class="note f w" style="margin:0">With Google sync on, customers' phones get these prices and hours automatically.</p>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>Backup &amp; restore</summary>
+    <div>
+      <div class="acts" style="margin-top:0"><button class="btn sm" id="dl" type="button">Download backup</button><button class="btn sm" id="cp" type="button">Copy backup</button><button class="btn sm" id="csv" type="button">Copy as CSV</button></div>
+      <div class="f" style="margin-top:12px"><label for="imp">Restore — paste backup text</label><textarea id="imp"></textarea></div>
+      <div class="acts"><button class="btn sm" id="impb" type="button">Restore</button><span class="note" id="impmsg"></span></div>
+    </div>
+  </details>
+</aside>
+</main>
+
+<div class="ov hide" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script src="core.js"></script>
+<script>
+{
+const custURL = new URL('./', location.href).href.replace(/#.*$/, '');
+$('#clink').textContent = custURL;
+$('#cplink').onclick = () => copy(custURL);
+$('#walink').href = 'https://wa.me/?text=' + encodeURIComponent('Book your slot at Karman Detailing: ' + custURL);
+
+/* board */
+$('#fdate').value = ymd(new Date());
+const shift = n => { const d = $('#fdate').value ? pd($('#fdate').value) : new Date(); d.setDate(d.getDate() + n); $('#fdate').value = ymd(d); render(); };
+$('#prev').onclick = () => shift(-1); $('#next').onclick = () => shift(1);
+$('#today').onclick = () => { $('#fdate').value = ymd(new Date()); render(); };
+$('#alld').onclick = () => { $('#fdate').value = ''; render(); };
+['#fdate', '#fstat', '#fq'].forEach(s => $(s).addEventListener('input', render));
+
+function card(b) {
+  return `<div class="card bc ${esc(b.status.replace(' ', ''))}"><div class="row"><div><h3>${esc(b.name)}</h3><div class="id">${esc(b.id)} · ${esc(b.src || 'App')} · ${t12(b.time)}</div></div>
+  <span style="margin-left:auto;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end">${b.clash ? '<span class="badge b-clash">Slot clash</span>' : ''}${b.dirty && SYNC() ? '<span class="badge b-wait">Not synced</span>' : ''}<span class="badge b-${esc(b.status.replace(' ', ''))}">${esc(b.status)}</span></span></div>
+  <div class="meta">${esc(b.car)} (${esc(b.type)}) · ${esc(b.reg)} · +91 ${esc(b.phone)}<br>${b.svcs.map(s => esc(s.n)).join(', ')} · <b>${b.from ? 'from ' : ''}${inr(b.tot)}</b>${b.notes ? `<br><i>“${esc(b.notes)}”</i>` : ''}</div>
+  <div class="acts"><select class="btn sm" data-st="${esc(b.id)}" aria-label="Status">${STATS.map(s => `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="btn sm" data-view="${esc(b.id)}" type="button">View</button><a class="btn sm" href="https://wa.me/91${esc(b.phone)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`;
+}
+function render() {
+  const td = ymd(new Date());
+  const T = books.filter(b => b.date === td && b.status !== 'Cancelled');
+  const up = books.filter(b => b.date > td && b.status === 'Confirmed');
+  const mo = td.slice(0, 7); const done = books.filter(b => b.date.startsWith(mo) && b.status === 'Completed');
+  $('#stats').innerHTML = [['Today', T.length + ' car' + (T.length === 1 ? '' : 's'), 1], ['In the bay', books.filter(b => b.status === 'In progress').length], ['Upcoming', up.length], ['Done this month', inr(done.reduce((a, b) => a + b.tot, 0))]]
+    .map(([k, v, h]) => `<div class="stat ${h ? 'hot' : ''}"><small>${k}</small><b>${v}</b></div>`).join('');
+  const fd = $('#fdate').value, fs = $('#fstat').value, q = $('#fq').value.trim().toLowerCase();
+  const L = books.filter(b => (!fd || b.date === fd) && (!fs || b.status === fs) && (!q || (b.name + ' ' + b.phone + ' ' + b.reg + ' ' + b.id).toLowerCase().includes(q))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  $('#bt').textContent = fd ? (fd === td ? "Today's schedule" : sdate(fd)) : 'All bookings';
+  let h = '';
+  if (fd) {
+    const times = [...new Set([...(fs || q ? [] : slotList()), ...L.map(b => b.time)])].sort();
+    const closed = isOff(pd(fd));
+    if (closed && !L.length) h = '<div class="empty">Closed on this day.</div>';
+    else if (!times.length) h = '<div class="empty">No bookings match.</div>';
+    else h = '<div class="sched">' + times.map(t => { const B = L.filter(b => b.time === t); const used = B.filter(b => b.status !== 'Cancelled').length; const free = set.bays - used;
+      return `<div class="srow"><div class="tm">${t12(t)}<small>${used}/${set.bays} bays</small></div><div class="bk">${B.map(card).join('')}${!fs && !q && free > 0 ? `<div class="free">${free} bay${free > 1 ? 's' : ''} free</div>` : ''}</div></div>`; }).join('') + '</div>';
+  } else {
+    if (!L.length) h = '<div class="empty">No bookings yet. Share the customer link to get started.</div>';
+    let last = ''; for (const b of L) { if (b.date !== last) { h += `<h3 class="dh">${esc(fdate(b.date))}</h3>`; last = b.date; } h += `<div style="margin-bottom:10px">${card(b)}</div>`; }
+  }
+  $('#board').innerHTML = h;
+}
+$('#board').addEventListener('change', e => { const x = e.target.closest('[data-st]'); if (!x) return; const b = books.find(b => b.id === x.dataset.st);
+  b.status = x.value; b.upd = Date.now(); b.dirty = 1; saveBooks(); render(); toast(b.id + ' → ' + x.value); sync(); });
+$('#board').addEventListener('click', e => { const x = e.target.closest('[data-view]'); if (!x) return; const b = books.find(b => b.id === x.dataset.view);
+  $('#sheet').innerHTML = `<h2>${esc(b.name)}</h2><div class="bigid" style="font-size:22px">${esc(b.id)}</div><div class="ticket">
+    <div class="r"><span>When</span><span>${esc(fdate(b.date))}, ${t12(b.time)}</span></div><div class="r"><span>Mobile</span><span>+91 ${esc(b.phone)}</span></div>
+    <div class="r"><span>Car</span><span>${esc(b.car)} (${esc(b.type)}) · ${esc(b.reg)}</span></div>
+    ${b.svcs.map(s => `<div class="r"><span>${esc(s.n)}</span><span>${s.from ? 'from ' : ''}${inr(s.p)}</span></div>`).join('')}
+    <div class="r"><span>GST ${b.gst}%</span><span>${inr(b.gstAmt)}</span></div><div class="r tot"><span>Total</span><span>${b.from ? 'from ' : ''}${inr(b.tot)}</span></div>
+    ${b.notes ? `<p class="note" style="margin:8px 0 0">Notes: ${esc(b.notes)}</p>` : ''}</div>
+    <div class="acts"><button class="btn" id="cpy" type="button">Copy details</button><button class="btn" id="cls" type="button">Close</button></div>`;
+  $('#ov').classList.remove('hide'); $('#cls').onclick = () => $('#ov').classList.add('hide'); $('#cpy').onclick = () => copy(msg(b)); });
+$('#ov').onclick = e => { if (e.target.id === 'ov') $('#ov').classList.add('hide'); };
+
+/* settings */
+function fillSet() {
+  $('#s_open').value = set.open; $('#s_close').value = set.close; $('#s_len').value = String(set.len); $('#s_bays').value = set.bays; $('#s_off').value = String(set.off);
+  $('#s_gst').value = set.gst; $('#s_wa').value = set.wa; $('#s_url').value = set.url || ''; $('#s_key').value = staffKey;
+  $('#s_prices').innerHTML = svcs().map(s => `<div class="f"><label for="pr_${s.id}">${esc(s.n)}${s.from ? ' (from)' : ''}</label><input id="pr_${s.id}" type="number" min="0" step="50" value="${s.p}"></div>`).join('');
+}
+$('#save').onclick = () => {
+  const o = $('#s_open').value, c = $('#s_close').value; if (!o || !c || o >= c) { $('#savemsg').textContent = 'Closing time must be after opening time'; return; }
+  const prices = {}; for (const s of SVCS) { const v = +$('#pr_' + s.id).value; if (v >= 0) prices[s.id] = v; }
+  set = Object.assign({}, set, { open: o, close: c, len: +$('#s_len').value, bays: Math.max(1, +$('#s_bays').value || 1), off: +$('#s_off').value, gst: +$('#s_gst').value || 0, wa: $('#s_wa').value.replace(/\D/g, '').slice(0, 10), prices });
+  sv('kd_set', set); sv('kd_setdirty', 1); $('#savemsg').textContent = 'Saved'; render(); sync(); setTimeout(() => $('#savemsg').textContent = '', 2000);
+};
+$('#ssave').onclick = () => { set.url = $('#s_url').value.trim(); sv('kd_set', set); staffKey = $('#s_key').value.trim(); sv('kd_key', staffKey); syncErr = ''; sync(); };
+
+/* backup */
+const backup = () => JSON.stringify({ app: 'karman-detailing', v: 2, saved: new Date().toISOString(), set: pubSet(), books }, null, 1);
+$('#cp').onclick = () => copy(backup());
+$('#dl').onclick = () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([backup()], { type: 'application/json' })); a.download = 'karman-backup-' + ymd(new Date()) + '.json'; document.body.appendChild(a); a.click(); a.remove(); toast('Backup saved'); } catch (e) { copy(backup()); } };
+$('#csv').onclick = () => { const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Booking ID', 'Date', 'Time', 'Status', 'Name', 'Mobile', 'Car', 'Type', 'Reg no', 'Services', 'Subtotal', 'GST', 'Total', 'Source', 'Notes']].concat(books.map(b => [b.id, b.date, t12(b.time), b.status, b.name, b.phone, b.car, b.type, b.reg, b.svcs.map(s => s.n).join(' + '), b.sub, Math.round(b.gstAmt), Math.round(b.tot), b.src || 'App', b.notes]));
+  copy(rows.map(r => r.map(q).join(',')).join('\n')); };
+$('#impb').onclick = () => { try { const d = JSON.parse($('#imp').value); if (!Array.isArray(d.books)) throw 0; const have = new Set(books.map(b => b.id)); let n = 0;
+  for (const b of d.books) if (b && b.id && !have.has(b.id)) { b.dirty = 1; b.upd = b.upd || Date.now(); books.push(b); n++; }
+  if (d.set) { set = Object.assign({}, set, d.set); sv('kd_set', set); } saveBooks(); $('#impmsg').textContent = 'Restored ' + n + ' booking' + (n === 1 ? '' : 's'); $('#imp').value = ''; fillSet(); render(); sync(); }
+  catch (e) { $('#impmsg').textContent = "That doesn't look like a Karman backup"; } };
+
+fillSet(); render();
+window.onKDSync = () => { render(); if (!document.activeElement || !document.activeElement.closest('.side')) fillSet(); };
+setInterval(render, 60000);
+}
+</script>
+</body>
+</html>

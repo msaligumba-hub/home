@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="day">
 <head><script src="demo-config.js"></script><script src="../shared/gas-shim.js"></script><script src="server.js"></script><script src="../shared/gas-boot.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,247 +7,642 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#1C1713">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  // apply the saved theme before anything draws
+  (function(){ try {
+    var t = localStorage.getItem('ghs_theme') || 'day';
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+    document.documentElement.dataset.theme = t;
+  } catch(e){} })();
+</script>
 <style>
-  :root{
-    --bg:#f6f7fb; --card:#fff; --ink:#1b1f2a; --muted:#6b7280; --line:#e5e7ef;
-    --brand:#4f46e5; --brand-ink:#fff; --soft:#eef0ff; --red:#e11d48; --green:#059669; --amber:#d97706;
-    --r:14px;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0f1117; --card:#181b24; --ink:#eef0f6; --muted:#9aa1b2; --line:#2a2f3c; --soft:#23264a; }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);
-    display:flex;align-items:center;gap:12px;padding:12px 16px}
-  header .logo{font-weight:800;font-size:19px;letter-spacing:-.3px}
-  header .logo span{color:var(--brand)}
-  header .who{margin-left:auto;color:var(--muted);font-size:14px}
-  main{max-width:820px;margin:0 auto;padding:16px 16px 100px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
-  h2{margin:0 0 12px;font-size:20px} h3{margin:18px 0 8px;font-size:16px}
-  label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
-  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-  button{font:inherit;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;background:var(--soft);color:var(--ink)}
-  button.primary{background:var(--brand);color:var(--brand-ink);font-weight:600}
-  button.danger{background:transparent;color:var(--red)}
-  button:disabled{opacity:.5;cursor:default}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .muted{color:var(--muted)} .small{font-size:13px}
-  .err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
-  .hidden{display:none!important}
-  nav.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);
-    display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-  nav.tabs button{flex:1;max-width:200px;background:none;border-radius:0;padding:12px 2px;color:var(--muted);font-size:13px;white-space:nowrap}
-  nav.tabs button.on{color:var(--brand);font-weight:700}
-  .seg{display:flex;background:var(--soft);border-radius:10px;padding:4px;margin-bottom:12px}
-  .seg button{flex:1;background:none;padding:8px} .seg button.on{background:var(--card);font-weight:600}
-  .job{display:block;cursor:pointer}
-  .job:hover{border-color:var(--brand)}
-  .job .t{font-weight:700} .job .p{color:var(--muted);font-size:14px;margin-top:4px;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft)}
-  .chip.done{background:#d1fae5;color:#065f46} .chip.error{background:#ffe4e6;color:#9f1239}
-  .chip.transcribing{background:#fef3c7;color:#92400e} .chip.waiting{background:#e0e7ff;color:#3730a3}
-  @media (prefers-color-scheme: dark){
-    .chip.done{background:#064e3b;color:#a7f3d0}.chip.error{background:#4c0519;color:#fecdd3}
-    .chip.transcribing{background:#451a03;color:#fde68a}.chip.waiting{background:#1e1b4b;color:#c7d2fe}
-  }
-  .bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:8px}
-  .bar>i{display:block;height:100%;background:var(--brand);width:0;transition:width .3s}
-  .recbtn{width:96px;height:96px;border-radius:50%;background:var(--red);color:#fff;font-size:15px;font-weight:700;
-    display:flex;align-items:center;justify-content:center;margin:8px auto;box-shadow:0 6px 20px rgba(225,29,72,.35)}
-  .recbtn.on{animation:pulse 1.6s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(225,29,72,.5)}70%{box-shadow:0 0 0 18px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
-  .timer{text-align:center;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
-  .live{min-height:120px;max-height:300px;overflow:auto;background:var(--bg);border-radius:10px;padding:12px;white-space:pre-wrap}
-  .live i{color:var(--muted)}
-  .seg-line{display:flex;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
-  .seg-line .ts{color:var(--brand);font-size:13px;font-variant-numeric:tabular-nums;min-width:62px;padding-top:2px}
-  mark{background:#fde68a;color:#000;border-radius:3px}
-  ul.clean{margin:4px 0 0;padding-left:20px} ul.clean li{margin:4px 0}
-  .titleedit{font-size:20px;font-weight:700;border:0;background:none;padding:0;color:var(--ink)}
-  .drop{border:2px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer}
-  .drop.over{border-color:var(--brand);background:var(--soft)}
-  .share-badge{font-size:12px;color:var(--muted);margin-left:6px}
-  .sharebox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-  .sharebox .seg{margin:6px 0 0}
-  .linkrow{display:flex;gap:8px;margin-top:8px} .linkrow input{flex:1;font-size:13px}
-  table.users{width:100%;border-collapse:collapse;font-size:14px}
-  table.users td:first-child{word-break:break-word}
-  table.users th,table.users td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-  table.users th{color:var(--muted);font-weight:600;font-size:13px}
-  .tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--soft);margin-left:4px}
-  .stat{display:inline-block;margin-right:18px} .stat b{font-size:22px;display:block}
-  .pubbar{background:var(--soft);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#111827;color:#fff;
-    padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+/* ===================== THEMES ===================== */
+:root, [data-theme=day]{
+  --bg:#F4EEE3; --panel:#EFE6D6; --card:#FBF8F2; --line:#E2D8C6; --line2:#D9CDB8;
+  --ink:#221C16; --muted:#6B5F52; --faint:#9A8C7B; --accent:#7A2E22;
+  --studio:#1C1713; --studio-ink:#F4EEE3; --studio-muted:#9C8F7E; --studio-line:#4A4036; --studio-bar:#4A4036;
+  --amber:#E9A43A; --amber-ink:#1C1713; --mark:#F1D9A8; --word-bg:#1C1713; --word-fg:#E9A43A;
+  --ok:#2E6B52; --ok-dot:#2E9B6E; --ok-bg:#EAF3EE; --ok-line:#BFD8CB; --off:#8C7F70; --off-bg:#EFE6D6;
+  --rec:#C8462F; --danger:#A3321F;
+  --btn:#221C16; --btn-ink:#F4EEE3;
+  --serif:'Fraunces',Georgia,serif; --read:'Newsreader',Georgia,serif; --sans:'Inter Tight',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace; --logo-style:italic; --logo-weight:400;
+}
+[data-theme=night]{
+  --bg:#14110E; --panel:#1A1612; --card:#1E1915; --line:#2E2720; --line2:#3A3129;
+  --ink:#EDE5D6; --muted:#A89A87; --faint:#7E7262; --accent:#E9A43A;
+  --studio:#211B16; --studio-ink:#F4EEE3; --studio-muted:#9C8F7E; --studio-line:#3A3129; --studio-bar:#4A4036;
+  --amber:#E9A43A; --amber-ink:#14110E; --mark:#4A3A22; --word-bg:#E9A43A; --word-fg:#14110E;
+  --ok:#5EE0B5; --ok-dot:#5EE0B5; --ok-bg:#12241D; --ok-line:#2B5F51; --off:#8D8270; --off-bg:#221C17;
+  --rec:#D9533A; --danger:#F08A73;
+  --btn:#E9A43A; --btn-ink:#14110E;
+}
+[data-theme=studio]{
+  --bg:#0D0E12; --panel:#121318; --card:#181A21; --line:#23262F; --line2:#2A2D37;
+  --ink:#ECEAE4; --muted:#8D90A0; --faint:#6A6E7C; --accent:#FFB547;
+  --studio:#16181F; --studio-ink:#ECEAE4; --studio-muted:#8D90A0; --studio-line:#2A2D37; --studio-bar:#3A3E4A;
+  --amber:#FFB547; --amber-ink:#0D0E12; --mark:#3A2E14; --word-bg:#FFB547; --word-fg:#0D0E12;
+  --ok:#5EE0B5; --ok-dot:#5EE0B5; --ok-bg:#12241D; --ok-line:#2B5F51; --off:#8D90A0; --off-bg:#181A21;
+  --rec:#FF5A4E; --danger:#FF8A7E;
+  --btn:#FFB547; --btn-ink:#0D0E12;
+  --serif:'Space Grotesk',system-ui,sans-serif; --read:'Inter',system-ui,sans-serif; --sans:'Inter',system-ui,sans-serif;
+  --logo-style:normal; --logo-weight:500;
+}
+
+/* ===================== BASICS ===================== */
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{min-height:220px;resize:vertical;line-height:1.55}
+label.lbl{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.mono{font-family:var(--mono);letter-spacing:1.2px;text-transform:uppercase;font-size:10.5px}
+.serif{font-family:var(--serif)}
+.err{color:var(--danger);font-size:14px;min-height:18px;margin-top:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.ico{width:18px;height:18px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:14px;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:transparent;font-weight:600}
+.btn.amber{background:var(--amber);color:var(--amber-ink);border-color:transparent;font-weight:600}
+.btn.ghost{background:none}
+.btn.danger{color:var(--danger);background:none;border-color:transparent}
+.btn.sm{min-height:34px;padding:6px 11px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.3px;margin:0}
+h2{font-size:22px} h3{font-size:16px;margin:16px 0 6px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 10px;border-radius:9px;color:var(--muted);font-size:14px;white-space:nowrap}
+.seg button.on{background:var(--btn);color:var(--btn-ink);font-weight:600}
+.bar{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--ok-dot);width:0;transition:width .3s}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.chip.done{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
+.chip.error{color:var(--danger);border-color:var(--danger)}
+.chip.transcribing,.chip.generating{color:var(--amber-ink);background:var(--amber);border-color:transparent}
+.chip.waiting,.chip.uploading{color:var(--muted)}
+.lap{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:4px 9px;border-radius:99px;border:1px solid var(--ok-line);background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+.lap i{width:6px;height:6px;border-radius:50%;background:var(--ok-dot)}
+.lap.off{border-color:var(--line2);background:var(--off-bg);color:var(--off)} .lap.off i{background:var(--off)}
+.logo{font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:-.5px;white-space:nowrap}
+.logo span{font-style:var(--logo-style);font-weight:var(--logo-weight);color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--studio);color:var(--studio-ink);border:1px solid var(--studio-line);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+mark{background:var(--amber);color:var(--amber-ink);border-radius:3px}
+
+/* ===================== SHELL ===================== */
+.shell{display:grid;grid-template-columns:1fr;min-height:100vh}
+#side{display:none}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--ink)}
+main#main{min-width:0;padding:16px 16px 110px}
+.view{max-width:860px;margin:0 auto}
+nav#tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;justify-content:space-around;align-items:center;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+nav#tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--muted);min-width:58px;padding:6px 0}
+nav#tabs button.on{color:var(--ink);font-weight:600}
+nav#tabs .recbig{width:58px;height:58px;min-width:58px;border-radius:50%;background:var(--rec);color:#fff;margin-top:-26px;box-shadow:0 0 0 6px var(--bg);justify-content:center;padding:0}
+
+/* desktop: sidebar + wide content */
+@media (min-width:1024px){
+  .shell{grid-template-columns:300px 1fr}
+  #side{display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto;padding:22px 18px;border-right:1px solid var(--line);background:var(--bg)}
+  .topbar,nav#tabs,.phone-only{display:none!important}
+  main#main{padding:0 0 40px}
+  .view{max-width:none;margin:0}
+  .view.padded{padding:28px 36px;max-width:1100px}
+}
+@media (max-width:1023px){ .desk-only{display:none!important} }
+
+/* sidebar */
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.quick button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 0;border-radius:12px;border:1px solid var(--line2);background:var(--card);font-size:12px;color:var(--ink)}
+.quick button.dark{background:var(--btn);color:var(--btn-ink);border-color:transparent}
+.quick button.dark svg{color:var(--amber)}
+[data-theme=night] .quick button.dark svg,[data-theme=studio] .quick button.dark svg{color:var(--btn-ink)}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px;color:var(--muted)}
+.search input{border:0;background:none;padding:10px 0;outline:none}
+.work{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-size:13px}
+.jlist{display:flex;flex-direction:column}
+.job{display:block;width:100%;text-align:left;padding:12px;border-radius:12px;border-bottom:1px solid var(--line);color:var(--ink)}
+.job:hover{background:var(--card)}
+.job.sel{background:var(--studio);color:var(--studio-ink);border-color:transparent}
+.job.sel .jmeta{color:var(--amber)}
+.jmeta{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.jtitle{font-family:var(--serif);font-size:16px;font-weight:600;margin-top:3px;line-height:1.25}
+.jprev{font-size:13px;color:var(--muted);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job.sel .jprev{color:var(--studio-muted)}
+.acct{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+[data-theme=day] .avatar{color:#F4EEE3}
+
+/* ===================== DETAIL ===================== */
+.studio{background:var(--studio);color:var(--studio-ink);padding:18px 18px 16px;border-radius:20px;border:1px solid var(--studio-line);position:sticky;top:69px;z-index:10}
+@media (min-width:1024px){ .studio{border-radius:0;border:0;padding:24px 36px 18px;top:0} }
+.st-title{display:block;width:100%;font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.15;letter-spacing:-.5px;color:var(--studio-ink);background:none;border:0;padding:0;margin:4px 0 2px;resize:none;overflow:hidden;min-height:0;height:auto}
+@media (min-width:1024px){ .st-title{font-size:32px} }
+.st-title:focus{outline:1px dashed var(--studio-muted)}
+.st-meta{font-size:13px;color:var(--studio-muted)}
+.studio .kicker{color:var(--amber)}
+.prow{display:flex;align-items:center;gap:12px;margin-top:14px}
+.pplay{width:50px;height:50px;border-radius:50%;background:var(--amber);color:var(--amber-ink);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.wave{position:relative;flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:2px}
+.wave i{flex:1;border-radius:2px;background:var(--studio-bar);min-height:3px}
+.wave i.on{background:var(--amber)}
+.wave input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+.ptime{font-family:var(--mono);font-size:12px;white-space:nowrap;text-align:right}
+.ptime small{display:block;color:var(--studio-muted);font-size:11px}
+.pbtn{min-height:34px;padding:5px 10px;border-radius:99px;border:1px solid var(--studio-line);color:var(--studio-ink);font-size:12px;white-space:nowrap}
+.prow2{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.prow2 label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--studio-muted)}
+.prow2 input{width:auto}
+.studio .st-status{margin-top:10px}
+.studio .bar{background:var(--studio-line)} .studio .bar>i{background:var(--amber)}
+.dtabs{display:flex;gap:20px;margin:16px 4px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.dtabs::-webkit-scrollbar{display:none}
+.dtabs button{padding:10px 0;color:var(--muted);white-space:nowrap;flex:none}
+.dtabs button.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.dgrid{display:block}
+@media (max-width:1023px){
+  #vDetail:not(.t-trans) [data-p=trans],#vDetail:not(.t-notes) [data-p=notes],
+  #vDetail:not(.t-mine) [data-p=mine],#vDetail:not(.t-ask) [data-p=ask],#vDetail:not(.t-more) [data-p=more],[data-p=verses]{display:none}
+  .askform{bottom:calc(84px + env(safe-area-inset-bottom))}
+  #vDetail.typing .studio .prow2,#vDetail.typing .studio .st-meta,#vDetail.typing .studio .kicker{display:none}
+  #vDetail.typing .studio{padding-top:12px;padding-bottom:10px}
+  #pad{min-height:42vh}
+}
+/* side tabs (laptop) */
+.stabs{display:flex;gap:4px;padding:14px 16px 0;position:sticky;top:0;z-index:2;background:var(--panel)}
+.stabs button{flex:1;padding:8px 4px;border-radius:9px;font-size:13px;color:var(--muted);white-space:nowrap}
+.stabs button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+@media (min-width:1024px){
+  .dside:not(.s-notes) [data-p=notes],.dside:not(.s-mine) [data-p=mine],.dside:not(.s-ask) [data-p=ask],
+  .dside:not(.s-verses) [data-p=verses],.dside:not(.s-more) [data-p=more]{display:none}
+  .dside{display:flex;flex-direction:column}
+  .dside.s-ask .dpanel[data-p=ask]{flex:1;display:flex;flex-direction:column;border-bottom:0}
+  .dside.s-ask .askform{margin-top:auto}
+}
+/* ask about this recording */
+.chat{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.chat .q{align-self:flex-end;max-width:88%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:14.5px}
+.chat .a{font-family:var(--read);font-size:16px;line-height:1.6}
+.chat .a.err{color:var(--danger);font-family:var(--sans);font-size:14px}
+.tlink{font-family:var(--mono);font-size:11.5px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:1px 6px;margin:0 1px;cursor:pointer;white-space:nowrap}
+.tlink:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.sugg{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.sugg button{text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13.5px;color:var(--ink)}
+.sugg button:hover{border-color:var(--accent)}
+.askform{position:sticky;bottom:0;display:flex;gap:8px;align-items:center;padding:12px 0 4px;background:var(--bg);margin-top:16px}
+@media (min-width:1024px){ .askform{background:var(--panel);padding:14px 0 6px} }
+.askform input{flex:1;border-radius:12px;padding:11px 14px;background:var(--card)}
+.askform .go{width:42px;height:42px;border-radius:12px;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;flex:none}
+.typingdots{display:inline-flex;gap:4px}.typingdots i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:td 1s infinite}
+.typingdots i:nth-child(2){animation-delay:.15s}.typingdots i:nth-child(3){animation-delay:.3s}
+@keyframes td{50%{opacity:.25}}
+/* verses */
+.verse{padding:12px 0;border-top:1px solid var(--line)}
+.verse:first-of-type{border-top:0}
+.verse .ref{font-family:var(--serif);font-weight:600;font-size:16px;color:var(--accent)}
+.verse .vn{color:var(--muted);font-size:14px;margin-top:2px}
+.verse .at{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+
+/* my notepad */
+.padcard h3{margin:0}
+#pad{display:block;width:100%;min-height:220px;max-height:60vh;margin-top:10px;font-family:var(--read);font-size:16.5px;line-height:1.6;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
+#pad:focus{outline:2px solid color-mix(in srgb,var(--accent) 40%,transparent);outline-offset:0;border-color:var(--accent)}
+.padstate{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--faint)}
+.padstate.err{color:var(--danger)}
+.jumps{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.jumps button{display:flex;gap:10px;align-items:baseline;text-align:left;padding:6px 8px;border-radius:8px;font-size:13.5px;color:var(--ink)}
+.jumps button:hover{background:var(--card)}
+.jumps b{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--accent);flex:none}
+.jumps span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.noted{display:inline-flex;color:var(--accent)}
+@media (min-width:1024px){
+  .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+  .dside{position:sticky;top:var(--stH,0px);max-height:calc(100vh - var(--stH,0px));overflow:auto;background:var(--panel);border-left:1px solid var(--line);min-height:calc(100vh - var(--stH,0px))}
+  [data-p=trans]{padding:8px 44px 40px}
+}
+.dpanel{padding:18px 4px}
+@media (min-width:1024px){ .dpanel{padding:22px 24px;border-bottom:1px solid var(--line)} }
+.transhead{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
+.seg-line{display:flex;gap:16px;padding:8px 8px;border-radius:10px;cursor:pointer;font-family:var(--read);font-size:18px;line-height:1.7;color:var(--ink)}
+@media (min-width:1024px){ .seg-line{font-size:19px;gap:20px} }
+.seg-line:not(.active){opacity:.82}
+.seg-line .ts{font-family:var(--mono);font-size:11px;color:var(--faint);min-width:46px;padding-top:7px;flex:none}
+.seg-line.active{opacity:1}
+.seg-line.active .ts{color:var(--accent);font-weight:500}
+.seg-line.active .tx{background:linear-gradient(transparent 62%,var(--mark) 62%);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.seg-line:hover{background:var(--card)}
+.w{border-radius:3px;transition:background .08s,color .08s}
+.w.on{background:var(--word-bg);color:var(--word-fg);box-shadow:0 0 0 2px var(--word-bg)}
+.seg-line .txt[contenteditable=true]{outline:none;flex:1;background:var(--card);border:1px dashed var(--line2);border-radius:8px;padding:2px 8px}
+.edited-dot{color:var(--amber);font-size:10px;margin-left:4px}
+.editbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.editbar input{flex:1;min-width:110px;padding:8px 10px}
+.notes p{font-family:var(--read);font-size:16px;line-height:1.6;margin:4px 0 0}
+.notes h4{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);margin:18px 0 8px;font-weight:500}
+.notes ol,.notes ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;line-height:1.45}
+.scrip{display:flex;gap:10px;margin:6px 0} .scrip b{font-family:var(--serif);color:var(--accent);white-space:nowrap}
+.notes .q{font-family:var(--serif);font-style:italic}
+.share-seg{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.share-seg button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:left}
+.share-seg button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.linkrow{display:flex;gap:8px;margin-top:10px} .linkrow input{flex:1;font-size:13px}
+.exp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;color:var(--ink)}
+.studio .note{background:rgba(255,255,255,.06);border-color:var(--studio-line);color:var(--studio-ink)}
+.studio .note a{color:var(--amber)}
+.pubbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+
+/* ===================== OTHER VIEWS ===================== */
+.hero h1{font-size:34px;letter-spacing:-1px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.tile{display:flex;align-items:center;gap:14px;text-align:left;padding:18px;border-radius:18px;border:1px solid var(--line);background:var(--card)}
+.tile .ti{width:46px;height:46px;border-radius:14px;background:var(--btn);color:var(--btn-ink);display:flex;align-items:center;justify-content:center;flex:none}
+.tile b{display:block;font-family:var(--serif);font-size:18px}
+.askbar{display:flex;align-items:center;gap:8px;background:var(--studio);border-radius:14px;padding:6px 6px 6px 16px;border:1px solid var(--studio-line)}
+.askbar input{border:0;background:none;color:var(--studio-ink);padding:10px 0;outline:none}
+.askbar input::placeholder{color:var(--studio-muted)}
+.askbar .go{width:42px;height:42px;border-radius:10px;background:var(--amber);color:var(--amber-ink);display:flex;align-items:center;justify-content:center;flex:none}
+.answer{white-space:pre-wrap;line-height:1.65;font-family:var(--read);font-size:17px;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:16px;margin-top:14px}
+.answer a.cite{font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--accent);background:var(--panel);border-radius:6px;padding:1px 6px;margin:0 1px}
+.src{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:var(--card)}
+.src:hover{border-color:var(--accent)} .src .n{font-family:var(--mono);color:var(--accent);font-size:12px;padding-top:2px}
+.recbtn{width:104px;height:104px;border-radius:50%;background:var(--rec);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;margin:10px auto;box-shadow:0 8px 24px rgba(200,70,47,.35)}
+.recbtn.on{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(200,70,47,.5)}70%{box-shadow:0 0 0 20px rgba(200,70,47,0)}100%{box-shadow:0 0 0 0 rgba(200,70,47,0)}}
+.timer{text-align:center;font-family:var(--mono);font-size:36px}
+.live{min-height:120px;max-height:320px;overflow:auto;background:var(--panel);border-radius:12px;padding:14px;white-space:pre-wrap;font-family:var(--read);font-size:17px;line-height:1.6}
+.live i{color:var(--muted)}
+.drop{border:2px dashed var(--line2);border-radius:16px;padding:30px;text-align:center;cursor:pointer;display:block;width:100%;color:var(--ink)}
+.drop.over{border-color:var(--accent);background:var(--panel)}
+.voicerow{display:flex;gap:8px} .voicerow select{flex:1}
+.twocol{display:grid;gap:16px}
+@media (min-width:1024px){ .twocol{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start} }
+table.users{width:100%;border-collapse:collapse;font-size:14px}
+table.users th,table.users td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+table.users td:first-child{word-break:break-word}
+table.users th{color:var(--muted);font-weight:500;font-size:12px}
+.tag{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:99px;background:var(--panel);border:1px solid var(--line);margin-left:4px}
+.stat{display:inline-block;margin:0 22px 8px 0} .stat b{font-family:var(--serif);font-size:26px;display:block}
+.menu{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.menu>*{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}
+.menu>*:last-child{border-bottom:0}
+.menu .sub{display:block;font-size:12px;color:var(--muted)}
+.switch{position:relative;width:48px;height:28px;flex:none}
+.switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.switch span{position:absolute;inset:0;border-radius:99px;background:var(--line2);transition:.2s;pointer-events:none}
+.switch span::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+span{background:var(--ok-dot)} .switch input:checked+span::after{left:23px}
+.themepick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.themepick button{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);font-size:13px}
+.themepick button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.themepick .sw{display:flex;height:26px;border-radius:7px;overflow:hidden;margin-bottom:6px;border:1px solid var(--line)}
+.themepick .sw i{flex:1}
+.authwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.authcard{width:100%;max-width:420px}
+
+/* public link view */
+.public #side,.public #tabs,.public .topbar{display:none!important}
+.public .shell{grid-template-columns:1fr!important}
+.public .studio{top:0}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">GH <span>Scribe</span></div>
-  <div class="who" id="who"></div>
-  <button id="btnLogout" class="hidden small">Sign out</button>
-</header>
-
-<main>
-  <!-- ========== SIGN IN ========== -->
-  <section id="vAuth" class="hidden">
-    <div class="card" style="max-width:420px;margin:30px auto">
+<!-- ======================= SIGN IN ======================= -->
+<section id="vAuth" class="authwrap hidden">
+  <div class="authcard">
+    <div class="logo" style="font-size:34px;text-align:center">GH <span>Scribe</span></div>
+    <div class="muted small" style="text-align:center;margin:4px 0 22px">Sermons, meetings and notes — transcribed, searchable and shareable</div>
+    <div class="card">
       <div class="seg"><button id="tabIn" class="on">Sign in</button><button id="tabUp">Create account</button></div>
-      <div id="nameWrap" class="hidden"><label>Your name</label><input id="aName" autocomplete="name"></div>
-      <label>Email</label><input id="aEmail" type="email" autocomplete="email">
-      <label>Password</label><input id="aPass" type="password" autocomplete="current-password">
-      <div class="muted small hidden" id="aNote" style="margin-top:10px">Note: recordings you upload are stored by Greater Heights and can be seen by the GH Scribe admins. You choose whether to share each one with other members.</div>
+      <div id="nameWrap" class="hidden"><label class="lbl" for="aName">Your name</label><input id="aName" autocomplete="name"></div>
+      <label class="lbl" for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email">
+      <label class="lbl" for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password">
+      <div class="muted tiny hidden" id="aNote" style="margin-top:10px">Recordings you upload are stored by Greater Heights and can be seen by the GH Scribe admins. You choose whether to share each one with other members.</div>
       <div class="err" id="aErr"></div>
-      <button class="primary" id="aGo" style="width:100%;margin-top:6px">Sign in</button>
+      <button class="btn primary" id="aGo" style="width:100%;margin-top:4px">Sign in</button>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ========== LIST ========== -->
-  <section id="vList" class="hidden">
-    <h2>My transcripts</h2>
-    <div class="row" style="margin-bottom:12px">
-      <input id="q" placeholder="Search your transcripts…" style="flex:1">
-      <button id="btnRefresh" title="Refresh">↻</button>
+<div class="shell hidden" id="shell">
+  <!-- ======================= SIDEBAR (laptop) ======================= -->
+  <aside id="side" aria-label="Library">
+    <div class="row" style="flex-wrap:nowrap;padding:0 4px"><div class="logo">GH <span>Scribe</span></div><span class="spacer"></span><span class="lap off" id="lapChip"><i></i><span>LAPTOP</span></span></div>
+    <div class="quick" id="quick">
+      <button class="dark" data-go="vRecord"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Record</button>
+      <button data-go="vUpload" data-new="aud"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload</button>
+      <button data-go="vUpload" data-new="tts"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h10M4 12h7M4 17h10M17 9v6M20 7v10"/></svg>Text → audio</button>
     </div>
-    <div id="jobs"></div>
-  </section>
+    <div class="seg" id="sTabs"><button data-l="mine" class="on">Mine</button><button data-l="shared">Shared</button><button data-l="ask">Ask</button></div>
+    <label class="search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="sq" placeholder="Search titles and notes…" aria-label="Search the library"></label>
+    <div class="work hidden" id="workCard"></div>
+    <div class="jlist" id="sideJobs"></div>
+    <div class="acct">
+      <button id="acctBtn" class="row" style="flex:1;min-width:0;flex-wrap:nowrap;text-align:left" aria-label="Account settings">
+        <span class="avatar" id="avatar">?</span>
+        <span style="min-width:0"><b id="acctName" style="display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></b><span class="tiny muted" id="acctRole">Settings</span></span>
+      </button>
+      <button class="btn sm hidden" id="admBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Admin</span></button>
+    </div>
+  </aside>
 
-  <!-- ========== SHARED LIBRARY ========== -->
-  <section id="vShared" class="hidden">
-    <h2>Shared with everyone</h2>
-    <div class="row" style="margin-bottom:12px">
-      <input id="qs" placeholder="Search shared sermons and meetings…" style="flex:1">
-      <button id="btnRefreshS" title="Refresh">↻</button>
-    </div>
-    <div id="sharedJobs"></div>
-  </section>
+  <div style="min-width:0">
+    <!-- ======================= TOP BAR (phone) ======================= -->
+    <header class="topbar">
+      <button class="iconbtn hidden" id="btnBack" aria-label="Back"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="logo" style="font-size:20px">GH <span>Scribe</span></div>
+      <span class="spacer"></span>
+      <span class="lap off" id="lapChipM"><i></i><span>LAPTOP</span></span>
+      <button class="iconbtn" id="themeBtn" aria-label="Change theme"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    </header>
 
-  <!-- ========== ADMIN ========== -->
-  <section id="vAdmin" class="hidden">
-    <h2>Admin</h2>
-    <div class="seg"><button id="admU" class="on">Users</button><button id="admT">All transcripts</button></div>
-    <div id="admUsers">
-      <div class="card" id="admStats"></div>
-      <div class="card" style="overflow-x:auto">
-        <input id="qu" placeholder="Search users…" style="margin-bottom:8px">
-        <table class="users"><thead><tr><th>User</th><th>Transcripts</th><th></th></tr></thead><tbody id="userRows"></tbody></table>
-      </div>
-    </div>
-    <div id="admJobs" class="hidden">
-      <input id="qa" placeholder="Search all transcripts, titles or names…" style="margin-bottom:12px">
-      <div id="allJobs"></div>
-    </div>
-  </section>
-
-  <!-- ========== DETAIL ========== -->
-  <section id="vDetail" class="hidden">
-    <button id="btnBack" style="margin-bottom:12px">← Back</button>
-    <div class="pubbar hidden" id="pubBar"><b>GH Scribe</b><span class="muted small" style="flex:1">Shared transcript</span><button class="primary" id="btnJoin">Sign in / Join</button></div>
-    <div class="card">
-      <input class="titleedit" id="dTitle" style="width:100%">
-      <div class="muted small" id="dMeta"></div>
-      <div id="dStatus"></div>
-      <div class="row" style="margin-top:12px" id="dActions">
-        <button id="btnCopy">Copy text</button>
-        <button id="btnTxt">Download .txt</button>
-        <button class="danger" id="btnDel">Delete</button>
-      </div>
-      <div class="sharebox hidden" id="shareBox">
-        <div class="small"><b>Who can see this</b></div>
-        <div class="seg" id="shareSeg">
-          <button data-s="private">🔒 Only me</button>
-          <button data-s="members">👥 All members</button>
-          <button data-s="public">🌐 Anyone with link</button>
+    <main id="main">
+      <!-- HOME (laptop) -->
+      <section id="vHome" class="view padded hidden">
+        <div class="hero"><div class="muted" id="homeDate"></div><h1 id="homeHello">Welcome</h1></div>
+        <div class="askbar" style="margin-top:20px;max-width:760px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/></svg>
+          <input id="homeAsk" placeholder="Ask anything… “When did Pastor preach about forgiveness?”" aria-label="Ask the library"><button class="go" id="homeAskGo" aria-label="Ask"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <div class="tiles">
+          <button class="tile" data-go="vRecord"><span class="ti"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span><b>Record live</b><span class="small muted">Sermons, meetings, classes</span></span></button>
+          <button class="tile" data-go="vUpload" data-new="aud"><span class="ti"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span><span><b>Upload audio</b><span class="small muted">MP3, M4A, video files</span></span></button>
+          <button class="tile" data-go="vUpload" data-new="tts"><span class="ti"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h10M4 12h7M4 17h10M17 9v6M20 7v10"/></svg></span><span><b>Text to audio</b><span class="small muted">English or Filipino voices</span></span></button>
         </div>
-        <div class="muted small" id="shareHint"></div>
-        <div class="linkrow hidden" id="linkRow"><input id="shareLink" readonly><button class="primary" id="btnCopyLink">Copy link</button></div>
-      </div>
-    </div>
-    <div class="card hidden" id="dSummaryCard">
-      <h2>Summary</h2>
-      <div id="dSummary"></div>
-    </div>
-    <div class="card hidden" id="dTransCard">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Transcript</h2></div>
-      <input id="dFind" placeholder="Find in transcript…" style="margin:10px 0">
-      <div id="dTrans"></div>
-    </div>
-  </section>
+        <div class="muted" style="margin-top:30px">Pick a recording on the left to read and listen.</div>
+      </section>
 
-  <!-- ========== RECORD ========== -->
-  <section id="vRecord" class="hidden">
-    <div class="card">
-      <h2>Live recording</h2>
-      <div id="recSetup">
-        <label>Title</label><input id="rTitle" placeholder="e.g. Sunday service, Staff meeting">
-        <label>Language</label>
-        <select id="rLang"><option value="auto">Auto-detect</option><option value="en">English</option><option value="tl">Filipino / Tagalog</option></select>
-        <label>Who can see it</label>
-        <select id="rShare"><option value="members">👥 All members (shared library)</option><option value="public">🌐 Anyone with the link</option><option value="private">🔒 Only me</option></select>
-        <label class="row" style="color:var(--ink);gap:8px;margin-top:12px">
-          <input type="checkbox" id="rCaps" style="width:auto"> Show live captions while recording (preview only)
-        </label>
-      </div>
-      <button class="recbtn" id="rBtn">REC</button>
-      <div class="timer" id="rTimer">00:00</div>
-      <div class="row hidden" id="rCtrls" style="justify-content:center">
-        <button id="rPause">Pause</button>
-        <button class="primary" id="rStop">Stop &amp; save</button>
-      </div>
-      <div class="muted small" id="rInfo" style="text-align:center;margin-top:8px">
-        Audio is saved online every 30 seconds while you record.
-      </div>
-    </div>
-    <div class="card" id="rLiveCard">
-      <h3 style="margin-top:0">Live captions <span class="muted small">— the final transcript will be more accurate</span></h3>
-      <div class="live" id="rLive"><i>Captions will appear here…</i></div>
-    </div>
-  </section>
+      <!-- LIBRARY (phone) -->
+      <section id="vLib" class="view hidden">
+        <div class="row" style="margin-bottom:12px"><h2>Library</h2><span class="spacer"></span><button class="btn sm ghost" id="btnRefresh" aria-label="Refresh">↻</button></div>
+        <div class="seg" id="libTabs" style="margin-bottom:12px"><button data-l="mine" class="on">Mine</button><button data-l="shared">Shared</button></div>
+        <label class="search" style="margin-bottom:12px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Search titles and notes…" aria-label="Search the library"></label>
+        <div class="work hidden" id="workCardM" style="margin-bottom:12px"></div>
+        <div class="jlist" id="libJobs"></div>
+      </section>
 
-  <!-- ========== UPLOAD ========== -->
-  <section id="vUpload" class="hidden">
-    <div class="card">
-      <h2>Upload audio or video</h2>
-      <label>Title</label><input id="uTitle" placeholder="Uses the file name if empty">
-      <label>Language</label>
-      <select id="uLang"><option value="auto">Auto-detect</option><option value="en">English</option><option value="tl">Filipino / Tagalog</option></select>
-      <label>Who can see it</label>
-        <select id="uShare"><option value="members">👥 All members (shared library)</option><option value="public">🌐 Anyone with the link</option><option value="private">🔒 Only me</option></select>
-      <div class="drop" id="uDrop" style="margin-top:14px">
-        <div style="font-size:30px">⬆</div>
-        <div><b>Tap to choose a file</b> or drag it here</div>
-        <div class="muted small">MP3, M4A, WAV, MP4, and more</div>
-      </div>
-      <input type="file" id="uFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.webm" class="hidden">
-      <div id="uProg" class="hidden" style="margin-top:14px">
-        <div id="uProgText" class="small"></div>
-        <div class="bar"><i id="uBar"></i></div>
-      </div>
-    </div>
-  </section>
-</main>
+      <!-- ASK -->
+      <section id="vAsk" class="view padded hidden">
+        <div class="kicker">Ask the library</div>
+        <h2 style="font-size:28px;margin:6px 0 6px">What would you like to know?</h2>
+        <div class="muted small" style="margin-bottom:14px">Ask about any sermon or meeting, in English or Tagalog. Answers link to the exact moment in each recording.</div>
+        <div class="askbar" style="max-width:760px"><input id="askQ" placeholder="e.g. What did Pastor say about forgiveness?" aria-label="Your question"><button class="go" id="askGo" aria-label="Ask"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <label class="row small muted" style="gap:6px;margin-top:10px"><input type="checkbox" id="askMine" style="width:auto"> Only my own recordings</label>
+        <div id="askOut" style="max-width:760px"></div>
+      </section>
 
-<nav class="tabs hidden" id="tabs">
-  <button data-v="vList" class="on">📄 Mine</button>
-  <button data-v="vShared">👥 Shared</button>
-  <button data-v="vRecord">🎙 Record</button>
-  <button data-v="vUpload">⬆ Upload</button>
-  <button data-v="vAdmin" id="navAdmin" class="hidden">⚙ Admin</button>
+      <!-- DETAIL -->
+      <section id="vDetail" class="view hidden t-trans">
+        <div class="pubbar hidden" id="pubBar"><div class="logo" style="font-size:18px">GH <span>Scribe</span></div><span class="muted small spacer">Shared transcript</span><button class="btn primary sm" id="btnJoin">Sign in / Join</button></div>
+        <div class="studio" id="player">
+          <div class="kicker" id="dKicker"></div>
+          <textarea class="st-title" id="dTitle" rows="1" aria-label="Title"></textarea>
+          <div class="st-meta" id="dMeta"></div>
+          <div class="st-status" id="dStatus"></div>
+          <div id="pArea" class="hidden">
+            <div class="prow">
+              <button class="pplay" id="pPlay" aria-label="Play"><svg id="pIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+              <div class="wave" id="wave"><input type="range" id="pSeek" min="0" max="100" step="0.1" value="0" aria-label="Position"></div>
+              <div class="ptime" id="pTime">0:00<small>/ 0:00</small></div>
+              <button class="pbtn desk-only" id="pSpeed2" aria-label="Speed">1×</button>
+            </div>
+            <div class="prow2">
+              <button class="pbtn" id="pBack" aria-label="Back 10 seconds">↺ 10</button>
+              <button class="pbtn" id="pFwd" aria-label="Forward 10 seconds">10 ↻</button>
+              <button class="pbtn phone-only" id="pSpeed" aria-label="Speed">1×</button>
+              <label><input type="checkbox" id="pFollow" checked> Follow along</label>
+              <span class="spacer"></span>
+              <span class="tiny hidden" id="pLoading" style="color:var(--studio-muted)">Loading audio… <span id="pPct">0%</span><span class="bar" style="display:inline-block;width:80px;vertical-align:middle;margin:0 0 0 8px"><i id="pBar"></i></span></span>
+              <button class="pbtn desk-only hidden" id="pDl" aria-label="Save audio">⬇ Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="dtabs phone-only" id="dTabs"><button data-t="trans" class="on">Transcript</button><button data-t="notes">Notes</button><button data-t="mine">My notes</button><button data-t="ask">Ask</button><button data-t="more">Share &amp; export</button></div>
+        <div class="dgrid">
+          <div data-p="trans" id="dTransCard">
+            <div class="transhead"><h3 id="dTransH" style="margin:0">Transcript</h3><span class="spacer"></span><button class="btn sm hidden" id="btnEdit">Edit text</button></div>
+            <div class="editbar hidden" id="editBar">
+              <input id="fFind" placeholder="Find (e.g. a misheard name)" aria-label="Find"><input id="fRep" placeholder="Replace with" aria-label="Replace with"><button class="btn sm" id="fAll">Replace all</button>
+              <div style="flex-basis:100%;height:0"></div>
+              <span class="muted tiny spacer">Tap any line to fix it.</span><button class="btn sm" id="eCancel">Cancel</button><button class="btn sm primary" id="eSave">Save changes</button>
+            </div>
+            <label class="search" style="margin:6px 0 8px"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="dFind" placeholder="Search the text…" aria-label="Search the text"></label>
+            <div id="dTrans"></div>
+          </div>
+          <aside class="dside s-notes" id="dSide">
+            <div class="stabs desk-only" id="sideTabs"><button data-s="notes">Notes</button><button data-s="mine">My notes</button><button data-s="ask">Ask</button><button data-s="verses">Verses</button><button data-s="more">Share</button></div>
+            <div class="dpanel padcard hidden" data-p="mine" id="padCard">
+              <div class="row" style="flex-wrap:nowrap"><h3>My notepad</h3><span class="padstate" id="padState"></span><span class="spacer"></span>
+                <button class="btn sm" id="padTime" title="Add the current time (Alt+T)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>+ Time</button></div>
+              <div class="tiny muted" style="margin-top:4px">Only you can see these. They save by themselves.</div>
+              <textarea id="pad" placeholder="Type your notes while you listen…&#10;&#10;Tap + Time to mark the moment, then tap the time later to hear it again." aria-label="My notepad" spellcheck="true"></textarea>
+              <div class="jumps" id="padJumps"></div>
+              <div class="row" style="margin-top:10px;gap:8px">
+                <label class="row small muted" style="gap:6px"><input type="checkbox" id="padAuto" style="width:auto"> Add the time to each new line</label>
+                <span class="spacer"></span><button class="btn sm ghost" id="padCopy">Copy</button><button class="btn sm ghost" id="padDl">Download</button></div>
+            </div>
+            <div class="dpanel notes hidden" data-p="notes" id="dSummaryCard">
+              <div class="row"><h3 style="margin:0" id="dSumH">Notes</h3><span class="spacer"></span>
+                <span class="row hidden" id="redoRow" style="gap:6px"><select id="redoKind" style="width:auto;padding:6px 8px;font-size:13px" aria-label="Notes style"><option value="sermon">Sermon notes</option><option value="meeting">Meeting notes</option><option value="general">Summary</option></select><button class="btn sm" id="btnRedoSum">↻ Redo</button></span></div>
+              <div id="dSummary"></div>
+            </div>
+            <div class="dpanel" data-p="verses" id="versesCard">
+              <h3 style="margin:0">Bible verses</h3>
+              <div class="tiny muted" style="margin-top:4px">Tap a time to hear where it was read or mentioned.</div>
+              <div id="versesList" style="margin-top:8px"></div>
+            </div>
+            <div class="dpanel" data-p="ask" id="askCard">
+              <h3 style="margin:0">Ask about this <span id="askWhat">recording</span></h3>
+              <div class="tiny muted" style="margin-top:4px">Answers come only from this recording, with the times so you can listen again.</div>
+              <div class="chat" id="chat"></div>
+              <div class="sugg" id="sugg"></div>
+              <form class="askform" id="askForm"><input id="askOne" placeholder="Ask about this sermon…" aria-label="Your question" autocomplete="off"><button class="go" aria-label="Ask"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+            </div>
+            <div class="dpanel" data-p="more">
+              <h4 class="kicker" style="margin:0 0 4px">Download</h4>
+              <div class="exp">
+                <button class="btn sm hidden" id="btnAudio">MP3</button>
+                <button class="btn sm" id="btnWord">Word</button>
+                <button class="btn sm" id="btnPdf">PDF</button>
+                <button class="btn sm" id="btnSrt">Subtitles</button>
+                <button class="btn sm" id="btnTxt">.txt</button>
+                <button class="btn sm" id="btnCopy">Copy</button>
+              </div>
+              <div class="row" style="margin-top:12px;gap:8px">
+                <button class="btn sm hidden" id="btnTranslate">Translate</button>
+                <button class="btn sm hidden" id="btnMakeAudio">Make audio</button>
+                <button class="btn sm hidden" id="btnRedo">Transcribe again</button>
+              </div>
+            </div>
+            <div class="dpanel hidden" data-p="more" id="shareBox">
+              <h4 class="kicker" style="margin:0 0 4px">Who can see this</h4>
+              <div class="share-seg" id="shareSeg">
+                <button data-s="private"><b>Only me</b><span class="tiny muted spacer" style="text-align:right">and the admins</span></button>
+                <button data-s="members"><b>All members</b><span class="tiny muted spacer" style="text-align:right">Shared tab</span></button>
+                <button data-s="public"><b>Anyone with the link</b><span class="tiny muted spacer" style="text-align:right">no account needed</span></button>
+              </div>
+              <div class="muted tiny" id="shareHint" style="margin-top:8px"></div>
+              <div class="linkrow hidden" id="linkRow"><input id="shareLink" readonly aria-label="Public link"><button class="btn primary sm" id="btnCopyLink">Copy link</button></div>
+            </div>
+            <div class="dpanel" data-p="more"><button class="btn danger sm hidden" id="btnDel">Delete this recording</button></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- RECORD -->
+      <section id="vRecord" class="view padded hidden">
+        <div class="twocol">
+          <div class="studio" style="position:static;border-radius:20px;border:1px solid var(--studio-line)">
+            <div class="kicker">Live recording</div>
+            <div id="recSetup">
+              <label class="lbl" style="color:var(--studio-muted)" for="rTitle">Title</label><input id="rTitle" placeholder="e.g. Sunday Service, Staff meeting">
+              <div class="row" style="gap:10px;flex-wrap:nowrap">
+                <div style="flex:1"><label class="lbl" style="color:var(--studio-muted)" for="rKind">What is it?</label>
+                  <select id="rKind"><option value="sermon">Sermon</option><option value="meeting">Meeting</option><option value="general">Other</option></select></div>
+                <div style="flex:1"><label class="lbl" style="color:var(--studio-muted)" for="rLang">Language</label>
+                  <select id="rLang"><option value="auto">Auto-detect</option><option value="en">English</option><option value="tl">Filipino</option></select></div>
+              </div>
+              <label class="lbl" style="color:var(--studio-muted)" for="rShare">Who can see it</label>
+              <select id="rShare"><option value="members">All members (shared library)</option><option value="public">Anyone with the link</option><option value="private">Only me</option></select>
+              <label class="row small" style="gap:8px;margin-top:12px;color:var(--studio-ink)"><input type="checkbox" id="rCaps" style="width:auto"> Show live captions (preview only)</label>
+            </div>
+            <button class="recbtn" id="rBtn">REC</button>
+            <div class="timer" id="rTimer">00:00</div>
+            <div class="row hidden" id="rCtrls" style="justify-content:center;margin-top:8px">
+              <button class="pbtn" id="rPause" style="min-height:44px;padding:8px 18px">Pause</button>
+              <button class="btn amber" id="rStop">Stop &amp; save</button>
+            </div>
+            <div class="tiny" id="rInfo" style="text-align:center;margin-top:10px;color:var(--studio-muted)">Audio is saved online every 30 seconds while you record.</div>
+          </div>
+          <div id="rLiveCard">
+            <h3 style="margin-top:0">Live captions <span class="muted small" style="font-family:var(--sans);font-weight:400">— the final transcript will be more accurate</span></h3>
+            <div class="live" id="rLive"><i>Captions will appear here…</i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NEW: upload or text to audio -->
+      <section id="vUpload" class="view padded hidden">
+        <div class="seg" style="max-width:520px;margin-bottom:16px"><button id="segAud" class="on">Transcribe audio</button><button id="segTts">Text to audio</button></div>
+        <div class="card" id="audCard" style="max-width:760px">
+          <h2>Upload audio or video</h2>
+          <label class="lbl" for="uTitle">Title</label><input id="uTitle" placeholder="Uses the file name if empty">
+          <div class="row" style="gap:10px;flex-wrap:nowrap">
+            <div style="flex:1"><label class="lbl" for="uKind">What is it?</label><select id="uKind"><option value="sermon">Sermon</option><option value="meeting">Meeting</option><option value="general">Other</option></select></div>
+            <div style="flex:1"><label class="lbl" for="uLang">Language</label><select id="uLang"><option value="auto">Auto-detect</option><option value="en">English</option><option value="tl">Filipino</option></select></div>
+          </div>
+          <label class="lbl" for="uShare">Who can see it</label>
+          <select id="uShare"><option value="members">All members (shared library)</option><option value="public">Anyone with the link</option><option value="private">Only me</option></select>
+          <button class="drop" id="uDrop" style="margin-top:16px">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+            <div><b>Tap to choose a file</b> or drag it here</div><div class="muted small">MP3, M4A, WAV, MP4, and more</div></button>
+          <input type="file" id="uFile" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.mp4,.mov,.webm" class="hidden">
+          <div id="uProg" class="hidden" style="margin-top:14px"><div id="uProgText" class="small"></div><div class="bar"><i id="uBar"></i></div></div>
+        </div>
+        <div class="card hidden" id="ttsCard" style="max-width:760px">
+          <h2>Text to audio</h2>
+          <div class="muted small" id="ttsOff" style="display:none;margin-top:6px">Text to Audio isn't set up yet. An admin needs to add the Google Text-to-Speech key.</div>
+          <label class="lbl" for="tTitle">Title</label><input id="tTitle" placeholder="e.g. Sunday devotional, Bible study notes">
+          <div class="row" style="gap:10px;flex-wrap:nowrap">
+            <div style="flex:1"><label class="lbl" for="tLang">Language</label><select id="tLang"><option value="en">English</option><option value="fil">Filipino</option></select></div>
+            <div style="flex:1"><label class="lbl" for="tRate">Speed</label><select id="tRate"><option value="0.9">Slower</option><option value="1" selected>Normal</option><option value="1.1">A bit faster</option><option value="1.25">Faster</option></select></div>
+          </div>
+          <label class="lbl" for="tVoice">Voice</label>
+          <div class="voicerow"><select id="tVoice"><option>Loading voices…</option></select><button class="btn" id="tPreview">▶ Hear</button></div>
+          <label class="lbl" for="tShare">Who can see it</label>
+          <select id="tShare"><option value="members">All members (shared library)</option><option value="public">Anyone with the link</option><option value="private">Only me</option></select>
+          <label class="lbl" for="tText">Text</label>
+          <div class="row" style="margin-bottom:8px"><button class="btn sm" id="tPick">Open Word, PDF or text file</button><span class="muted small" id="tFileName"></span></div>
+          <input type="file" id="tFile" accept=".docx,.pdf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden">
+          <textarea id="tText" placeholder="Paste or type your text here, or open a document above. You can edit it before making the audio."></textarea>
+          <div class="muted small" id="tCount" style="margin-top:4px"></div>
+          <button class="btn primary" id="tGo" style="width:100%;margin-top:12px">Make audio</button>
+          <div class="err" id="tErr"></div>
+        </div>
+      </section>
+
+      <!-- ADMIN -->
+      <section id="vAdmin" class="view padded hidden">
+        <div class="row" style="margin-bottom:14px"><h2 id="admTitle" style="font-size:28px">Admin</h2></div>
+        <div class="seg" style="max-width:420px;margin-bottom:14px"><button id="admU" class="on">Users &amp; usage</button><button id="admT">All transcripts</button></div>
+        <div id="admUsers">
+          <div class="card" id="admStats" style="margin-bottom:14px"></div>
+          <div class="card" style="overflow-x:auto">
+            <label class="search" style="margin-bottom:8px"><input id="qu" placeholder="Search users…" aria-label="Search users"></label>
+            <table class="users"><thead><tr><th>User</th><th>Transcripts</th><th>Role</th></tr></thead><tbody id="userRows"></tbody></table>
+            <div class="muted small" style="margin-top:10px;line-height:1.7"><b>Admin</b> – everything, including users and roles · <b>Editor</b> – manage all transcripts · <b>Member</b> – record and upload their own · <b>Viewer</b> – listen and export only</div>
+          </div>
+        </div>
+        <div id="admJobs" class="hidden">
+          <label class="search" style="margin-bottom:12px;max-width:520px"><input id="qa" placeholder="Search all transcripts, titles or names…" aria-label="Search all transcripts"></label>
+          <div class="jlist" id="allJobs" style="max-width:760px"></div>
+        </div>
+      </section>
+
+      <!-- ME -->
+      <section id="vMe" class="view padded hidden">
+        <div style="max-width:560px">
+          <div class="studio" style="position:static;border-radius:20px;display:flex;align-items:center;gap:14px">
+            <span class="avatar" id="meAvatar" style="width:56px;height:56px;font-size:24px;font-family:var(--serif)">?</span>
+            <div style="min-width:0"><div class="serif" style="font-size:20px;font-weight:600" id="meName"></div><div class="tiny" style="color:var(--studio-muted)" id="meEmail"></div>
+              <span class="chip transcribing" id="meRole" style="margin-top:6px"></span></div>
+          </div>
+          <div id="meAdmin" class="hidden">
+            <div class="kicker" style="margin:20px 4px 8px">Admin</div>
+            <div class="menu">
+              <button data-adm="u" id="meUsers"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7"/></svg><span class="spacer"><b>Users &amp; usage</b><span class="sub">Who has access, roles, and this month's limits</span></span>›</button>
+              <button data-adm="t"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="spacer"><b>All transcripts</b><span class="sub">Every recording from every user</span></span>›</button>
+            </div>
+          </div>
+          <div class="kicker" style="margin:20px 4px 8px">My settings</div>
+          <div class="menu">
+            <label><span class="spacer"><b>Email me when ready</b><span class="sub">Transcripts, audio and translations</span></span><span class="switch"><input type="checkbox" id="nOn" aria-label="Email me when ready"><span></span></span></label>
+            <div style="display:block"><b>Appearance</b><span class="sub">Pick a look for this device</span>
+              <div class="themepick" id="themePick">
+                <button data-th="day"><span class="sw"><i style="background:#F4EEE3"></i><i style="background:#7A2E22"></i><i style="background:#1C1713"></i></span>Day</button>
+                <button data-th="night"><span class="sw"><i style="background:#14110E"></i><i style="background:#E9A43A"></i><i style="background:#EDE5D6"></i></span>Night</button>
+                <button data-th="studio"><span class="sw"><i style="background:#0D0E12"></i><i style="background:#FFB547"></i><i style="background:#5EE0B5"></i></span>Studio</button>
+                <button data-th="auto"><span class="sw"><i style="background:#F4EEE3"></i><i style="background:#14110E"></i></span>Auto</button>
+              </div></div>
+          </div>
+          <button class="btn" id="btnLogout" style="width:100%;margin-top:18px;color:var(--danger)">Sign out</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ======================= BOTTOM MENU (phone) ======================= -->
+<nav id="tabs" class="hidden" aria-label="Main">
+  <button data-v="vLib" class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Library</button>
+  <button data-v="vAsk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg>Ask</button>
+  <button data-v="vRecord" class="recbig" aria-label="Record"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg></button>
+  <button data-v="vUpload"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
+  <button data-v="vMe"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Me</button>
 </nav>
-
+<audio id="aud" preload="auto" class="hidden"></audio>
 <script>
-/* ===== SETTINGS: paste your Apps Script web app URL here ===== */
+/* ===== SETTINGS: your Apps Script web app URL ===== */
 const API_URL = 'https://script.google.com/macros/s/DEMO_GHSCRIBE/exec';
-/* ============================================================== */
+/* ================================================== */
 
 const PART_SIZE = 4 * 1024 * 1024;   // upload chunk size (4 MB)
 const FLUSH_SECONDS = 30;            // live recording: save to Drive every 30 s
 
 const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
@@ -255,25 +650,34 @@ const store = {
 };
 let token = store.get('ghs_token');
 let busy = false;            // recording or uploading
-let jobsCache = [];
-let pollTimer = null;
+let jobsCache = [], sharedCache = [], adminJobsCache = [], usersCache = [];
+let pollTimer = null, libTimer = null, statusTimer = null;
 let current = null;          // {job, result, publicMode}
-let isAdmin = store.get('ghs_admin') === '1';
-let lastList = 'vList';
-let sharedCache = [], adminJobsCache = [], usersCache = [];
-const SHARE_LABEL = { private:'🔒 Only me', members:'👥 Members', public:'🌐 Public link' };
+let myRole = store.get('ghs_role') || 'member';
+let myAi = store.get('ghs_ai') === '1', myNotify = store.get('ghs_notify') !== '0';
+let libTab = 'mine', libQuery = '', curView = '', lastList = 'vLib';
+let noted = new Set();   // recordings that have my notes
+const ROLE_LABEL = { admin:'Admin', editor:'Editor', member:'Member', viewer:'Viewer' };
+const ROLE_HELP = { admin:'Everything, including users and roles', editor:'Manage all transcripts', member:'Record and upload their own', viewer:'Listen and export only' };
 const SITE = location.origin + location.pathname;
+const desk = matchMedia('(min-width:1024px)');
+const isDesk = () => desk.matches;
 
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
+function toast(msg){ $$('.toast').forEach(x => x.remove()); const t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),3500); }
 function fmtTime(sec){ sec=Math.max(0,Math.floor(sec||0)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60;
   return (h? h+':'+String(m).padStart(2,'0') : String(m).padStart(2,'0')) + ':' + String(s).padStart(2,'0'); }
 function fmtDate(ms){ return new Date(ms).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}); }
+function shortDate(ms){ return new Date(ms).toLocaleDateString([], {month:'short',day:'numeric'}); }
 const LANG = {auto:'Auto', en:'English', tl:'Filipino'};
-const STATUS = {uploading:'Uploading', waiting:'Waiting for transcriber', transcribing:'Transcribing', done:'Done', error:'Error'};
+const STATUS = {uploading:'Uploading', waiting:'In line', transcribing:'Transcribing', generating:'Creating audio', done:'Done', error:'Error'};
+const PENDING = ['uploading','waiting','transcribing','generating'];
+const KIND_LABEL = { sermon:'Sermon', meeting:'Meeting' };
+const SRC_LABEL = { live:'Live', upload:'Upload', tts:'Text to audio', translate:'Translation' };
+const SHARE_LABEL = { private:'Only me', members:'Members', public:'Public link' };
+const ICON_PLAY = '<path d="M8 5v14l11-7z"/>', ICON_PAUSE = '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>';
 
 async function api(action, data = {}) {
-  if (API_URL.startsWith('PASTE_')) throw new Error('The API link is not set yet (API_URL in index.html).');
   const res = await fetch(API_URL, { method:'POST', body: JSON.stringify(Object.assign({action, token}, data)) });
   const j = await res.json();
   if (!j.ok) {
@@ -292,38 +696,102 @@ function blobToBase64(blob){
   return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = bad; r.readAsDataURL(blob); });
 }
 
+/* ---------------- themes ---------------- */
+const THEMES = ['day', 'night', 'studio'];
+function applyTheme(){
+  let t = store.get('ghs_theme') || 'day';
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#1C1713';
+  $$('#themePick button').forEach(b => b.classList.toggle('on', b.dataset.th === (store.get('ghs_theme') || 'day')));
+  $('#themeBtn').innerHTML = t === 'day'
+    ? '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'
+    : '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>';
+}
+function setTheme(t){ store.set('ghs_theme', t); applyTheme(); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (store.get('ghs_theme') === 'auto') applyTheme(); });
+$('#themeBtn').onclick = () => {
+  const now = document.documentElement.dataset.theme;
+  const next = THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
+  setTheme(next); toast({ day:'Day theme', night:'Night theme', studio:'Studio theme' }[next]);
+};
+$('#themePick').onclick = e => { const b = e.target.closest('[data-th]'); if (b) setTheme(b.dataset.th); };
+applyTheme();
+
 /* ---------------- views ---------------- */
+const VIEWS = ['vHome','vLib','vAsk','vDetail','vRecord','vUpload','vAdmin','vMe'];
 function show(id){
-  ['vAuth','vList','vShared','vAdmin','vDetail','vRecord','vUpload'].forEach(v => $('#'+v).classList.toggle('hidden', v !== id));
-  if (['vList','vShared','vAdmin'].includes(id)) lastList = id;
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === id || (id==='vDetail' && b.dataset.v===lastList)));
+  if (id === 'vLib' && isDesk()) id = 'vHome';
+  if (id === 'vHome' && !isDesk()) id = 'vLib';
+  curView = id;
+  VIEWS.forEach(v => $('#'+v).classList.toggle('hidden', v !== id));
+  if (['vLib','vHome','vAsk','vAdmin'].includes(id)) lastList = id;
+  const tabFor = id === 'vDetail' ? (lastList === 'vHome' ? 'vLib' : lastList) : id;
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === tabFor));
+  $$('#sTabs button').forEach(b => b.classList.toggle('on', id === 'vAsk' ? b.dataset.l === 'ask' : b.dataset.l === libTab));
+  $('#btnBack').classList.toggle('hidden', !(id === 'vDetail' && !document.body.classList.contains('public')));
   clearTimeout(pollTimer);
-  if (id === 'vList') loadJobs();
-  if (id === 'vShared') loadShared();
+  if (id !== 'vDetail' && typeof aud !== 'undefined') aud.pause();
+  if (id === 'vLib') loadJobs();
   if (id === 'vAdmin') loadAdmin();
+  if (id === 'vMe') renderMe();
+  if (id === 'vHome') renderHome();
+  if (id !== 'vDetail') { markSelected(null); flushPad(); }
   window.scrollTo(0,0);
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  if (busy && b.dataset.v !== $('#tabs .on')?.dataset.v && rec) { toast('Stop the recording first.'); return; }
+$('#tabs').onclick = e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  if (rec && b.dataset.v !== 'vRecord') { toast('Stop the recording first.'); return; }
   show(b.dataset.v);
+};
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (!g) return;
+  if (rec && g.dataset.go !== 'vRecord') { toast('Stop the recording first.'); return; }
+  show(g.dataset.go);
+  if (g.dataset.new === 'tts') $('#segTts').click(); else if (g.dataset.new === 'aud') $('#segAud').click();
 });
+desk.addEventListener('change', () => { if (curView === 'vLib' || curView === 'vHome') show('vLib'); renderLib(); });
+$('#btnBack').onclick = () => show(lastList);
 
-function setAdmin(v){ isAdmin = !!v; store.set('ghs_admin', isAdmin ? '1' : '0'); $('#navAdmin').classList.toggle('hidden', !isAdmin); }
+function setRole(r){
+  myRole = ROLE_LABEL[r] ? r : 'member'; store.set('ghs_role', myRole);
+  const editor = myRole === 'admin' || myRole === 'editor';
+  $('#admBtn').classList.toggle('hidden', !editor);
+  $('#admBtn span').textContent = myRole === 'admin' ? 'Admin' : 'Manage';
+  $('#admTitle').textContent = myRole === 'admin' ? 'Admin' : 'Manage';
+  $$('#tabs [data-v=vRecord], #tabs [data-v=vUpload], #quick').forEach(b => b.classList.toggle('hidden', myRole === 'viewer'));
+  $$('.tiles').forEach(b => b.classList.toggle('hidden', myRole === 'viewer'));
+  $('#admU').classList.toggle('hidden', myRole !== 'admin');
+  if (myRole !== 'admin') admTab = 't'; else if (!admChosen) admTab = 'u';
+  $('#acctRole').textContent = ROLE_LABEL[myRole] + ' · Settings';
+}
+function fillAccount(){
+  const name = store.get('ghs_name') || '';
+  $('#acctName').textContent = name; $('#avatar').textContent = $('#meAvatar').textContent = (name.trim()[0] || '?').toUpperCase();
+}
 function signedIn(name){
-  $('#who').textContent = name || '';
-  setAdmin(isAdmin);
-  $('#btnLogout').classList.remove('hidden');
-  $('#tabs').classList.remove('hidden');
-  show('vList');
+  if (name) store.set('ghs_name', name);
+  document.body.classList.remove('public');
+  $('#vAuth').classList.add('hidden'); $('#shell').classList.remove('hidden'); $('#tabs').classList.remove('hidden');
+  setRole(myRole); fillAccount();
+  show(isDesk() ? 'vHome' : 'vLib');
+  loadJobs(true);
+  clearInterval(statusTimer);
+  statusTimer = setInterval(() => { if (token && !document.hidden) api('status').then(r => updateLaptop(r.laptop)).catch(() => {}); }, 45000);
 }
 function signedOut(){
-  token = null; store.del('ghs_token'); store.del('ghs_name'); setAdmin(false);
-  $('#who').textContent = ''; $('#btnLogout').classList.add('hidden'); $('#tabs').classList.add('hidden');
-  show('vAuth');
+  token = null; ['ghs_token','ghs_c_mine','ghs_c_shared','ghs_name','ghs_role','ghs_email'].forEach(k => store.del(k));
+  jobsCache = []; sharedCache = []; detailCache.clear(); clearInterval(statusTimer);
+  noted.clear(); pad.id = null; pad.saved = ''; padBox.value = '';
+  try { Object.keys(localStorage).filter(k => k.startsWith('ghs_pad_') && k !== 'ghs_pad_auto').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  $('#shell').classList.add('hidden'); $('#tabs').classList.add('hidden'); $('#vAuth').classList.remove('hidden');
 }
-$('#btnLogout').onclick = async () => { if (busy) return toast('Please wait until the upload finishes.'); try { await api('logout'); } catch(e){} signedOut(); };
+$('#btnLogout').onclick = async () => { if (busy) return toast('Please wait until the upload finishes.'); try { await flushPad(); await api('logout'); } catch(e){} signedOut(); };
+$('#acctBtn').onclick = () => show('vMe');
+$('#admBtn').onclick = () => show('vAdmin');
 
-/* ---------------- auth ---------------- */
+/* ---------------- sign in ---------------- */
 let mode = 'in';
 function setMode(m){ mode = m; $('#tabIn').classList.toggle('on', m==='in'); $('#tabUp').classList.toggle('on', m==='up');
   $('#nameWrap').classList.toggle('hidden', m==='in'); $('#aNote').classList.toggle('hidden', m==='in'); $('#aGo').textContent = m==='in' ? 'Sign in' : 'Create account'; $('#aErr').textContent=''; }
@@ -335,71 +803,146 @@ $('#aGo').onclick = async () => {
     const data = { email: $('#aEmail').value, password: $('#aPass').value };
     if (mode === 'up') data.name = $('#aName').value;
     const r = await api(mode === 'in' ? 'login' : 'signup', data);
-    token = r.token; store.set('ghs_token', token); store.set('ghs_name', r.name); setAdmin(r.isAdmin);
+    token = r.token; store.set('ghs_token', token); store.set('ghs_email', r.email || data.email); setRole(r.role);
     $('#aPass').value = '';
     signedIn(r.name);
+    refreshMe();
   } catch (e) { $('#aErr').textContent = e.message; }
   btn.disabled = false;
 };
 
-/* ---------------- list ---------------- */
-async function loadJobs(){
+/* ---------------- laptop status ---------------- */
+function updateLaptop(l){
+  if (!l) return;
+  [$('#lapChip'), $('#lapChipM')].forEach(c => {
+    c.classList.toggle('off', !l.online);
+    c.querySelector('span').textContent = l.online ? 'LAPTOP ONLINE' : 'LAPTOP OFFLINE';
+    c.title = l.online ? 'The transcribing laptop is on' : 'The transcribing laptop is off. New recordings wait in line until it is back.';
+  });
+  let h = '';
+  if (l.working) h = `<div class="row" style="flex-wrap:nowrap"><span class="spacer" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Transcribing: ${esc(l.working.title)}</span><span class="mono" style="color:var(--ok)">${l.working.progress}%</span></div><div class="bar"><i style="width:${l.working.progress}%"></i></div>`;
+  if (l.waiting) h += `<div class="tiny muted" style="margin-top:${h ? 6 : 0}px">${l.waiting} recording${l.waiting === 1 ? '' : 's'} in line${l.online ? '' : ' — will start when the laptop is on'}</div>`;
+  [$('#workCard'), $('#workCardM')].forEach(c => { c.innerHTML = h; c.classList.toggle('hidden', !h); });
+}
+
+/* ---------------- library ---------------- */
+function cacheGet(k){ try { return JSON.parse(store.get('ghs_c_' + k) || 'null'); } catch (e) { return null; } }
+function cacheSet(k, v){ try { store.set('ghs_c_' + k, JSON.stringify(v)); } catch (e) {} }
+async function loadJobs(both){
+  const tab = libTab;
+  if (tab === 'mine' && !jobsCache.length) { const c = cacheGet('mine'); if (c) { jobsCache = c; renderLib(); } }
+  if (tab === 'shared' && !sharedCache.length) { const c = cacheGet('shared'); if (c) { sharedCache = c; renderLib(); } }
   try {
-    const r = await api('listJobs');
-    jobsCache = r.jobs; renderJobs();
-    if (jobsCache.some(j => ['uploading','waiting','transcribing'].includes(j.status))) {
-      clearTimeout(pollTimer); pollTimer = setTimeout(() => { if (!$('#vList').classList.contains('hidden')) loadJobs(); }, 15000);
+    if (tab === 'mine' || both) {
+      const r = await api('listJobs'); jobsCache = r.jobs; cacheSet('mine', r.jobs); updateLaptop(r.laptop);
+      (r.noted || []).forEach(id => noted.add(id));
     }
-  } catch (e) { $('#jobs').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+    if (tab === 'shared') { const r = await api('listShared'); sharedCache = r.jobs; cacheSet('shared', sharedCache); (r.noted || []).forEach(id => noted.add(id)); }
+    renderLib();
+    clearTimeout(libTimer);
+    if (jobsCache.some(j => PENDING.includes(j.status) || j.task)) libTimer = setTimeout(() => { if (token) loadJobs(); }, 15000);
+  } catch (e) { $('#libJobs').innerHTML = $('#sideJobs').innerHTML = `<div class="err" style="padding:12px">${esc(e.message)}</div>`; }
 }
 function chip(j){
+  if (j.status === 'done' && j.task === 'summary') return `<span class="chip transcribing">Writing notes</span>`;
   let label = STATUS[j.status] || j.status;
-  if (j.status === 'transcribing' && j.progress) label += ' ' + j.progress + '%';
+  if ((j.status === 'transcribing' || j.status === 'generating') && j.progress) label += ' ' + j.progress + '%';
   return `<span class="chip ${esc(j.status)}">${esc(label)}</span>`;
 }
 function jobCards(list, opts = {}){
   return list.map(j => {
     const stuck = j.canEdit && j.status === 'uploading' && j.source === 'live' && Date.now() - j.created > 3 * 60000;
-    const by = opts.showOwner && j.owner ? ' · ' + esc(j.owner) : '';
-    return `<div class="card job" data-id="${esc(j.id)}">
-      <div class="row" style="justify-content:space-between"><div class="t">${esc(j.title)}</div>${j.status === 'done' ? (j.canEdit ? `<span class="share-badge">${SHARE_LABEL[j.share] || ''}</span>` : '') : chip(j)}</div>
-      <div class="muted small">${fmtDate(j.created)}${j.duration ? ' · ' + fmtTime(j.duration) : ''} · ${j.source === 'live' ? '🎙 Live' : '⬆ Upload'}${by}</div>
-      ${j.preview ? `<div class="p">${esc(j.preview)}</div>` : ''}
-      ${j.status === 'waiting' ? `<div class="muted small">Will be transcribed as soon as the transcriber computer is online.</div>` : ''}
-      ${stuck ? `<button class="small" data-finish="${esc(j.id)}" style="margin-top:8px">Recording was interrupted — transcribe what was saved</button>` : ''}
-    </div>`;
+    const meta = [KIND_LABEL[j.kind] || SRC_LABEL[j.source] || '', shortDate(j.created), j.duration ? fmtTime(j.duration) : ''].filter(Boolean).join(' · ');
+    const extra = j.status !== 'done' || j.task ? chip(j) : (opts.showOwner && j.owner ? `<span>· ${esc(j.owner)}</span>` : (j.canEdit && !opts.compact ? `<span>· ${SHARE_LABEL[j.share] || ''}</span>` : ''));
+    return `<div><button class="job${current && current.job && current.job.id === j.id && curView === 'vDetail' ? ' sel' : ''}" data-id="${esc(j.id)}">
+      <div class="jmeta">${esc(meta)} ${extra}${noted.has(j.id) ? '<span class="noted" title="You have notes on this"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></span>' : ''}</div>
+      <div class="jtitle">${esc(j.title)}</div>
+      ${!opts.compact && j.preview ? `<div class="jprev">${esc(j.preview)}</div>` : ''}
+      ${j.status === 'waiting' && !opts.compact ? `<div class="tiny muted" style="margin-top:4px">Will be transcribed as soon as the laptop is online.</div>` : ''}
+    </button>${stuck ? `<button class="btn sm" data-finish="${esc(j.id)}" style="margin:0 12px 10px">Recording was interrupted — transcribe what was saved</button>` : ''}</div>`;
   }).join('');
 }
 function matches(j, q){ return !q || (j.title + ' ' + j.preview + ' ' + (j.owner || '') + ' ' + (j.ownerEmail || '')).toLowerCase().includes(q); }
-function renderJobs(){
-  const q = $('#q').value.trim().toLowerCase();
-  if (!jobsCache.length) { $('#jobs').innerHTML = `<div class="card muted">No transcripts yet. Tap <b>Record</b> or <b>Upload</b> to start.</div>`; return; }
-  $('#jobs').innerHTML = jobCards(jobsCache.filter(j => matches(j, q))) || `<div class="card muted">No matches.</div>`;
+function renderLib(){
+  const list = (libTab === 'mine' ? jobsCache : sharedCache).filter(j => matches(j, libQuery));
+  const empty = libTab === 'mine'
+    ? (jobsCache.length ? 'No matches.' : (myRole === 'viewer' ? 'Nothing here yet. Look in Shared.' : 'No recordings yet. Tap Record or Upload to start.'))
+    : (sharedCache.length ? 'No matches.' : 'Nothing has been shared yet.');
+  const opts = { showOwner: libTab === 'shared' };
+  $('#libJobs').innerHTML = jobCards(list, opts) || `<div class="muted" style="padding:14px 4px">${empty}</div>`;
+  $('#sideJobs').innerHTML = jobCards(list, Object.assign({ compact: true }, opts)) || `<div class="muted small" style="padding:10px 4px">${empty}</div>`;
+  $$('#libTabs button').forEach(b => b.classList.toggle('on', b.dataset.l === libTab));
 }
-async function loadShared(){
-  try { sharedCache = (await api('listShared')).jobs; renderShared(); }
-  catch (e) { $('#sharedJobs').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+function markSelected(id){ $$('.job').forEach(b => b.classList.toggle('sel', b.dataset.id === id)); }
+function setLibTab(t){ libTab = t; renderLib(); loadJobs(); }
+$('#libTabs').onclick = e => { const b = e.target.closest('[data-l]'); if (b) setLibTab(b.dataset.l); };
+$('#sTabs').onclick = e => {
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  if (b.dataset.l === 'ask') { show('vAsk'); setTimeout(() => $('#askQ').focus(), 50); return; }
+  setLibTab(b.dataset.l);
+  if (curView === 'vAsk') show('vHome');
+  $$('#sTabs button').forEach(x => x.classList.toggle('on', x === b));
+};
+$('#q').oninput = () => { libQuery = $('#q').value.trim().toLowerCase(); $('#sq').value = $('#q').value; renderLib(); };
+$('#sq').oninput = () => { libQuery = $('#sq').value.trim().toLowerCase(); $('#q').value = $('#sq').value; renderLib(); };
+$('#btnRefresh').onclick = () => loadJobs();
+async function onListClick(e){
+  const fin = e.target.closest('[data-finish]');
+  if (fin) {
+    fin.disabled = true;
+    try { await api('finishJob', { jobId: fin.dataset.finish }); toast('Sent for transcription.'); loadJobs(); }
+    catch (err) { toast(err.message); fin.disabled = false; }
+    return;
+  }
+  const card = e.target.closest('.job'); if (card) openJob(card.dataset.id);
 }
-function renderShared(){
-  const q = $('#qs').value.trim().toLowerCase();
-  if (!sharedCache.length) { $('#sharedJobs').innerHTML = `<div class="card muted">Nothing has been shared yet.</div>`; return; }
-  $('#sharedJobs').innerHTML = jobCards(sharedCache.filter(j => matches(j, q)), { showOwner:true }) || `<div class="card muted">No matches.</div>`;
+$('#libJobs').onclick = onListClick; $('#sideJobs').onclick = onListClick;
+
+/* ---------------- home (laptop) ---------------- */
+function renderHome(){
+  const h = new Date().getHours();
+  const hi = h < 12 ? 'Magandang umaga' : h < 18 ? 'Magandang hapon' : 'Magandang gabi';
+  const first = (store.get('ghs_name') || '').split(' ')[0];
+  $('#homeHello').textContent = hi + (first ? ', ' + first : '');
+  $('#homeDate').textContent = new Date().toLocaleDateString([], { weekday:'long', month:'long', day:'numeric' });
 }
-$('#qs').oninput = renderShared;
-$('#btnRefreshS').onclick = loadShared;
-$('#sharedJobs').onclick = e => { const c = e.target.closest('.job'); if (c) openJob(c.dataset.id); };
+function homeAsk(){ const q = $('#homeAsk').value.trim(); if (!q) return; $('#askQ').value = q; $('#homeAsk').value = ''; show('vAsk'); askLibrary(); }
+$('#homeAskGo').onclick = homeAsk;
+$('#homeAsk').addEventListener('keydown', e => { if (e.key === 'Enter') homeAsk(); });
 
 /* ---------------- admin ---------------- */
-let admTab = 'u';
-$('#admU').onclick = () => { admTab = 'u'; loadAdmin(); };
-$('#admT').onclick = () => { admTab = 't'; loadAdmin(); };
+var admTab = 'u', admChosen = false, ttsUsage = null, usage = null;
+$('#admU').onclick = () => { admTab = 'u'; admChosen = true; loadAdmin(); };
+$('#admT').onclick = () => { admTab = 't'; admChosen = true; loadAdmin(); };
 async function loadAdmin(){
   $('#admU').classList.toggle('on', admTab === 'u'); $('#admT').classList.toggle('on', admTab === 't');
   $('#admUsers').classList.toggle('hidden', admTab !== 'u'); $('#admJobs').classList.toggle('hidden', admTab !== 't');
   try {
-    if (admTab === 'u') { usersCache = (await api('adminUsers')).users; renderUsers(); }
+    if (admTab === 'u') { const r = await api('adminUsers'); usersCache = r.users; ttsUsage = r.tts; usage = r.usage; renderUsers(); }
     else { adminJobsCache = (await api('adminJobs')).jobs; renderAllJobs(); }
   } catch (e) { toast(e.message); }
+}
+function meter(label, used, limit, fmt, note){
+  const pct = limit ? Math.min(100, used / limit * 100) : 0;
+  const color = pct >= 90 ? 'var(--danger)' : pct >= 70 ? 'var(--amber)' : 'var(--ok-dot)';
+  return `<div class="small" style="margin-top:12px">${label}: <b>${fmt(used)}</b>${limit ? ` of ${fmt(limit)}` : ''}${note ? ` <span class="muted">· ${note}</span>` : ''}
+    ${limit ? `<div class="bar"><i style="width:${pct}%;background:${color}"></i></div>` : ''}</div>`;
+}
+function gb(b){ return b >= 1e12 ? (b / 1e12).toFixed(1) + ' TB' : (b / 1e9).toFixed(1) + ' GB'; }
+function usageHtml(){
+  if (!usage) return '';
+  const u = usage, num = n => Number(n).toLocaleString();
+  const monthName = new Date().toLocaleString([], { month: 'long' });
+  let h = `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b>Usage in ${monthName}</b>`;
+  h += `<div class="small" style="margin-top:10px">Transcribed: <b>${u.recordings}</b> recording${u.recordings === 1 ? '' : 's'} · <b>${(u.seconds / 3600).toFixed(1)}</b> hours
+    <span class="muted">· no limit, it runs on your laptop${u.waiting ? ` · ${u.waiting} in line now` : ''}</span></div>`;
+  if (ttsUsage && ttsUsage.on) h += meter('Text to Audio', ttsUsage.used, ttsUsage.limit, n => num(n) + (n === ttsUsage.limit ? ' characters' : ''), `${u.ttsItems} made`);
+  if (u.ai && u.ai.on) h += meter('AI (notes, Ask, Translate)', u.ai.tokens, u.ai.limit, n => num(n) + (n === u.ai.limit ? ' tokens' : ''), `${num(u.ai.calls)} requests · ${u.translations} translations`);
+  if (u.drive && u.drive.limit) h += meter('Google Drive', u.drive.used, u.drive.limit, gb, 'the whole account');
+  else if (u.drive) h += meter('Google Drive used', u.drive.used, 0, gb, 'no fixed limit shown');
+  if (u.emailsLeft !== null && u.emailsLeft !== undefined) h += `<div class="small" style="margin-top:12px">Emails left today: <b>${num(u.emailsLeft)}</b></div>`;
+  h += `<div class="muted small" style="margin-top:10px">Text to Audio and AI stop by themselves at their limit and start again on the 1st. You can change the limits in Code.gs.</div></div>`;
+  return h;
 }
 function renderUsers(){
   const q = $('#qu').value.trim().toLowerCase();
@@ -408,102 +951,590 @@ function renderUsers(){
   $('#admStats').innerHTML = `<span class="stat"><b>${usersCache.length}</b><span class="muted small">Users</span></span>
     <span class="stat"><b>${active}</b><span class="muted small">Active (30 days)</span></span>
     <span class="stat"><b>${total}</b><span class="muted small">Transcripts</span></span>
-    <span class="stat"><b>${Math.round(secs / 360) / 10}</b><span class="muted small">Hours of audio</span></span>`;
+    <span class="stat"><b>${Math.round(secs / 360) / 10}</b><span class="muted small">Hours of audio</span></span>
+    ${usageHtml()}
+    <div class="muted small" style="margin-top:8px">${['admin','editor','member','viewer'].map(r => `${ROLE_LABEL[r]}s: <b>${usersCache.filter(u => u.role === r).length}</b>`).join(' · ')}</div>`;
   $('#userRows').innerHTML = usersCache.filter(u => !q || (u.name + ' ' + u.email).toLowerCase().includes(q)).map(u => `
     <tr style="${u.disabled ? 'opacity:.5' : ''}">
-      <td><b>${esc(u.name)}</b>${u.isAdmin ? '<span class="tag">Admin</span>' : ''}${u.disabled ? '<span class="tag">Off</span>' : ''}<br><span class="muted small">${esc(u.email)}<br>Joined ${new Date(u.created).toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})}</span></td>
+      <td><b>${esc(u.name)}</b>${u.disabled ? '<span class="tag">Off</span>' : ''}<br><span class="muted small">${esc(u.email)}<br>Joined ${new Date(u.created).toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'})}</span></td>
       <td class="small">${u.transcripts}${u.seconds ? ' · ' + fmtTime(u.seconds) : ''}${u.transcripts ? `<br><a href="#" data-see="${esc(u.email)}">View</a>` : ''}</td>
-      <td>${u.isAdmin ? '' : `<button class="small ${u.disabled ? '' : 'danger'}" data-toggle="${esc(u.email)}" data-off="${u.disabled ? '0' : '1'}">${u.disabled ? 'Turn on' : 'Turn off'}</button>`}</td>
+      <td style="min-width:112px">${u.fixed ? '<span class="tag">Admin (owner)</span>' : `
+        <select data-role="${esc(u.email)}" style="padding:6px 8px;font-size:13px;width:auto" title="${esc(ROLE_HELP[u.role] || '')}">
+          ${['admin','editor','member','viewer'].map(r => `<option value="${r}"${u.role === r ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
+        </select>
+        <button class="btn sm ${u.disabled ? '' : 'danger'}" style="margin-top:4px" data-toggle="${esc(u.email)}" data-off="${u.disabled ? '0' : '1'}">${u.disabled ? 'Turn on' : 'Turn off'}</button>`}</td>
     </tr>`).join('') || `<tr><td colspan="3" class="muted">No users.</td></tr>`;
 }
 $('#qu').oninput = renderUsers;
+$('#userRows').onchange = async e => {
+  const sel = e.target.closest('[data-role]'); if (!sel) return;
+  const u = usersCache.find(x => x.email === sel.dataset.role), prev = u.role;
+  if (sel.value === 'admin' && !confirm(`Make ${u.name} an Admin? Admins can manage all users and transcripts.`)) { sel.value = prev; return; }
+  sel.disabled = true;
+  try { await api('adminSetRole', { email: u.email, role: sel.value }); u.role = sel.value; toast(`${u.name} is now ${ROLE_LABEL[sel.value]}`); renderUsers(); }
+  catch (err) { sel.value = prev; toast(err.message); }
+  sel.disabled = false;
+};
 $('#userRows').onclick = async e => {
   const see = e.target.closest('[data-see]');
-  if (see) { e.preventDefault(); admTab = 't'; $('#qa').value = see.dataset.see; loadAdmin(); return; }
+  if (see) { e.preventDefault(); admTab = 't'; admChosen = true; $('#qa').value = see.dataset.see; loadAdmin(); return; }
   const t = e.target.closest('[data-toggle]'); if (!t) return;
   const off = t.dataset.off === '1';
   if (off && !confirm('Turn off this account? They will be signed out and cannot sign in until you turn it back on.')) return;
   t.disabled = true;
   try { await api('adminSetUser', { email: t.dataset.toggle, disabled: off }); loadAdmin(); } catch (err) { toast(err.message); t.disabled = false; }
 };
+
 function renderAllJobs(){
   const q = $('#qa').value.trim().toLowerCase();
-  $('#allJobs').innerHTML = jobCards(adminJobsCache.filter(j => matches(j, q)), { showOwner:true }) || `<div class="card muted">No transcripts.</div>`;
+  $('#allJobs').innerHTML = jobCards(adminJobsCache.filter(j => matches(j, q)), { showOwner:true }) || `<div class="muted">No transcripts.</div>`;
 }
 $('#qa').oninput = renderAllJobs;
-$('#allJobs').onclick = e => { const c = e.target.closest('.job'); if (c) openJob(c.dataset.id); };
-$('#q').oninput = renderJobs;
-$('#btnRefresh').onclick = loadJobs;
-$('#jobs').onclick = async e => {
-  const fin = e.target.closest('[data-finish]');
-  if (fin) {
-    e.stopPropagation(); fin.disabled = true;
-    try { await api('finishJob', { jobId: fin.dataset.finish }); toast('Sent for transcription.'); loadJobs(); }
-    catch (err) { toast(err.message); fin.disabled = false; }
-    return;
-  }
-  const card = e.target.closest('.job'); if (card) openJob(card.dataset.id);
+$('#allJobs').onclick = onListClick;
+
+/* ---------------- me ---------------- */
+function renderMe(){
+  const name = store.get('ghs_name') || '';
+  $('#meName').textContent = name; $('#meEmail').textContent = store.get('ghs_email') || '';
+  $('#meRole').textContent = ROLE_LABEL[myRole];
+  $('#meAvatar').textContent = (name.trim()[0] || '?').toUpperCase();
+  $('#meAdmin').classList.toggle('hidden', !(myRole === 'admin' || myRole === 'editor'));
+  $('#meUsers').classList.toggle('hidden', myRole !== 'admin');
+  $('#nOn').checked = myNotify;
+  applyTheme();
+}
+$('#meAdmin').onclick = e => { const b = e.target.closest('[data-adm]'); if (!b) return; admTab = b.dataset.adm; admChosen = true; show('vAdmin'); };
+$('#nOn').onchange = async e => {
+  const on = e.target.checked;
+  try { await api('setNotify', { on }); myNotify = on; store.set('ghs_notify', on ? '1' : '0'); toast(on ? 'Emails on' : 'Emails off'); }
+  catch (err) { e.target.checked = !on; toast(err.message); }
 };
+async function refreshMe(){
+  try {
+    const me = await api('me'); store.set('ghs_name', me.name); if (me.email) store.set('ghs_email', me.email); setRole(me.role); fillAccount();
+    myAi = !!me.ai; myNotify = !!me.notify; store.set('ghs_ai', myAi ? '1' : '0'); store.set('ghs_notify', myNotify ? '1' : '0');
+    if (curView === 'vMe') renderMe();
+    if (curView === 'vHome') renderHome();
+    if (current && curView === 'vDetail' && current.result) renderDetail();
+  } catch (e) {}
+}
 
 /* ---------------- detail ---------------- */
+const detailCache = new Map();   // transcripts opened this visit open instantly next time
+function setDTab(t){ $('#vDetail').classList.remove('t-trans','t-notes','t-mine','t-ask','t-more'); $('#vDetail').classList.add('t-' + t); $$('#dTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+$('#dTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) setDTab(b.dataset.t); };
 async function openJob(id, publicToken){
-  show('vDetail');
-  $('#pubBar').classList.toggle('hidden', !publicToken); $('#btnBack').classList.toggle('hidden', !!publicToken);
-  $('#shareBox').classList.add('hidden');
-  $('#dSummaryCard').classList.add('hidden'); $('#dTransCard').classList.add('hidden');
-  $('#dTitle').value = 'Loading…'; $('#dMeta').textContent = ''; $('#dStatus').innerHTML = '';
+  await flushPad();
+  show('vDetail'); setDTab('trans');
+  resetPlayer(); markSelected(id);
+  const cached = !publicToken && detailCache.get(id);
+  if (cached) {
+    $('#pubBar').classList.add('hidden');
+    current = cached; renderDetail();
+    try {
+      const r = await api('getJob', { jobId: id });
+      if (current !== cached) return;  // user moved on
+      cached.note = r.note; padFromServer(id, r.note);
+      if (r.job.updated !== cached.job.updated || r.job.status !== cached.job.status || r.job.share !== cached.job.share || r.job.title !== cached.job.title) {
+        current = r; current.publicMode = false;
+        if (r.job.status === 'done') detailCache.set(id, r); else detailCache.delete(id);
+        renderDetail();
+      }
+    } catch (e) { /* keep showing what we have */ }
+    return;
+  }
+  $('#pubBar').classList.toggle('hidden', !publicToken);
+  $('#shareBox').classList.add('hidden'); $('#dSummaryCard').classList.add('hidden'); $('#dTransCard').classList.add('hidden');
+  $('#dTitle').value = 'Loading…'; $('#dKicker').textContent = ''; $('#dMeta').textContent = ''; $('#dStatus').innerHTML = '';
   try {
     const r = publicToken ? await api('getPublic', { s: publicToken }) : await api('getJob', { jobId: id });
-    current = r; current.publicMode = !!publicToken; renderDetail();
-    if (!publicToken && ['uploading','waiting','transcribing'].includes(r.job.status)) {
-      pollTimer = setTimeout(() => { if (!$('#vDetail').classList.contains('hidden') && current?.job.id === id) openJob(id); }, 15000);
+    current = r; current.publicMode = !!publicToken; current.publicToken = publicToken; renderDetail();
+    if (!publicToken && r.job.status === 'done' && !r.job.task) {
+      detailCache.set(id, r);
+      if (detailCache.size > 15) detailCache.delete(detailCache.keys().next().value);
+    }
+    if (!publicToken && (PENDING.includes(r.job.status) || r.job.task)) {
+      pollTimer = setTimeout(() => { if (curView === 'vDetail' && current?.job.id === id) openJob(id); }, 15000);
     }
   } catch (e) { $('#dTitle').value = ''; $('#dStatus').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
+// The notes, in display order, for any kind (sermon, meeting or general)
+function summarySections(s){
+  if (!s) return [];
+  const out = [];
+  if (s.summary) out.push({ title: s.kind === 'sermon' ? 'Overview' : 'Summary', text: s.summary });
+  const L = (k, title, mark) => { if (Array.isArray(s[k]) && s[k].length) out.push({ title, mark, items: s[k] }); };
+  L('main_points', 'Main points', '•'); L('key_points', 'Key points', '•');
+  if (Array.isArray(s.scriptures) && s.scriptures.length) out.push({ title: 'Bible verses', mark: '•',
+    items: s.scriptures.map(x => typeof x === 'string' ? x : (x.ref + (x.note ? ' — ' + x.note : ''))), scrip: s.scriptures });
+  L('decisions', 'Decisions', '✓'); L('discussion_questions', 'For small groups', '?'); L('action_items', 'Action items', '☐');
+  return out;
+}
+function fitTitle(){ const t = $('#dTitle'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 function renderDetail(){
   const { job, result } = current;
-  $('#dTitle').value = job.title;
-  $('#dTitle').readOnly = !job.canEdit;
+  setupPad();
+  $('#dTitle').value = job.title; $('#dTitle').readOnly = !job.canEdit; fitTitle();
+  $('#dKicker').textContent = [KIND_LABEL[job.kind] || SRC_LABEL[job.source] || '', new Date(job.created).toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' })].filter(Boolean).join(' · ');
+  $('#dMeta').textContent = [job.duration ? fmtTime(job.duration) : '', LANG[job.language] || job.language, job.owner && !job.isMine ? 'by ' + job.owner : ''].filter(Boolean).join(' · ');
   $('#btnDel').classList.toggle('hidden', !job.canEdit);
-  $('#dMeta').textContent = `${fmtDate(job.created)}${job.duration ? ' · ' + fmtTime(job.duration) : ''} · ${LANG[job.language] || job.language}${job.owner && !job.isMine ? ' · by ' + job.owner : ''}`;
   renderShare();
-  let st = `<div style="margin-top:10px">${chip(job)}</div>`;
-  if (job.status === 'transcribing') st += `<div class="bar"><i style="width:${job.progress}%"></i></div>`;
-  if (job.status === 'waiting') st += `<div class="muted small" style="margin-top:6px">In line. It will start automatically when the transcriber computer is online.</div>`;
+  let st = '';
+  if (job.status !== 'done' || job.task) st += `<div style="margin-top:8px">${chip(job)}</div>`;
+  if (job.status === 'transcribing' || job.status === 'generating') st += `<div class="bar" style="max-width:420px"><i style="width:${job.progress}%"></i></div>`;
+  if (job.status === 'generating') st += `<div class="tiny" style="margin-top:6px;color:var(--studio-muted)">Long documents keep going in the background. You can close this page.</div>`;
+  if (job.status === 'waiting') st += `<div class="tiny" style="margin-top:6px;color:var(--studio-muted)">In line. It will start automatically when the laptop is online.</div>`;
   if (job.status === 'error') st += `<div class="err">${esc(job.error)}</div>`;
+  if (job.parentId) st += `<div class="note">Translated from <a href="#" id="toParent">${esc(job.parentTitle || 'the original')}</a>. The audio is the original recording.</div>`;
   $('#dStatus').innerHTML = st;
-  const done = job.status === 'done' && result;
-  $('#btnCopy').disabled = $('#btnTxt').disabled = !done;
-  if (!done) return;
+  if (job.parentId) $('#toParent').onclick = e => { e.preventDefault(); openJob(job.parentId); };
+  const done = !!(result && result.segments);  // also true while a re-transcription is in line
+  ['#btnCopy','#btnTxt','#btnWord','#btnPdf','#btnSrt'].forEach(s => $(s).disabled = !done);
+  $('#btnRedo').classList.toggle('hidden', !job.canRedo || current.publicMode);
+  $('#btnAudio').classList.toggle('hidden', !job.audioParts);
+  $('#btnAudio').textContent = String(job.audioExt || 'audio').toUpperCase();
+  const canMake = !current.publicMode && myRole !== 'viewer';
+  $('#btnTranslate').classList.toggle('hidden', !(done && myAi && canMake));
+  $('#btnMakeAudio').classList.toggle('hidden', !(done && canMake));
+  $('#btnEdit').classList.toggle('hidden', !(done && job.canEdit && !current.publicMode));
+  if (!done) { $('#dTransCard').classList.add('hidden'); $('#dSummaryCard').classList.add('hidden'); sideTabs(); return; }
 
-  const s = result.summary;
-  if (s && (s.summary || (s.key_points||[]).length || (s.action_items||[]).length)) {
-    let h = s.summary ? `<p style="margin-top:0">${esc(s.summary)}</p>` : '';
-    if ((s.key_points||[]).length) h += `<h3>Key points</h3><ul class="clean">${s.key_points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-    if ((s.action_items||[]).length) h += `<h3>Action items</h3><ul class="clean">${s.action_items.map(x => `<li>☐ ${esc(x)}</li>`).join('')}</ul>`;
-    $('#dSummary').innerHTML = h; $('#dSummaryCard').classList.remove('hidden');
-  }
+  const s = result.summary, secs = summarySections(s);
+  const canAi = myAi && job.canEdit && !current.publicMode && job.source !== 'tts';
+  $('#redoRow').classList.toggle('hidden', !canAi);
+  $('#redoKind').value = (s && s.kind) || job.kind || 'sermon';
+  $('#dSumH').textContent = s && s.kind === 'sermon' ? 'Sermon notes' : s && s.kind === 'meeting' ? 'Meeting notes' : 'Notes';
+  const card = $('#dSummaryCard');
+  if (job.task === 'summary') { $('#dSummary').innerHTML = '<p class="muted">Writing the notes… this takes about a minute.</p>'; card.classList.remove('hidden'); }
+  else if (secs.length) {
+    $('#dSummary').innerHTML = secs.map((x, i) => (i ? `<h4>${esc(x.title)}</h4>` : '') +
+      (x.text ? `<p>${esc(x.text)}</p>` :
+       x.scrip ? x.scrip.map(v => typeof v === 'string' ? `<div class="scrip"><span>${esc(v)}</span></div>` : `<div class="scrip"><b>${esc(v.ref)}</b><span>${esc(v.note || '')}</span></div>`).join('') :
+       x.mark === '?' ? x.items.map(it => `<p class="q">${esc(it)}</p>`).join('') :
+       x.title === 'Main points' ? `<ol>${x.items.map(it => `<li>${esc(it)}</li>`).join('')}</ol>` :
+       `<ul>${x.items.map(it => `<li>${x.mark === '☐' ? '☐ ' : ''}${esc(it)}</li>`).join('')}</ul>`)).join('');
+    card.classList.remove('hidden');
+  } else if (canAi) { $('#dSummary').innerHTML = '<p class="muted small">No notes yet. Pick a style and tap ↻ Redo to write them.</p>'; card.classList.remove('hidden'); }
+  else card.classList.add('hidden');
   $('#dTransCard').classList.remove('hidden');
-  renderTranscript();
+  $('#dTransH').textContent = job.source === 'tts' ? 'Text' : job.source === 'translate' ? 'Translation' : 'Transcript';
+  renderVerses(); renderAsk();
+  if (editing && editing.id !== job.id) stopEditing();
+  renderTranscript(); sideTabs();
+  if (audioJob !== job.id) setupPlayer(job);
 }
 function renderTranscript(){
   const segs = (current?.result?.segments) || [];
   const q = $('#dFind').value.trim();
   const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
-  const rows = segs.filter(s => !re || s.text.match(re)).map(s => {
-    let t = esc(s.text);
-    if (re) t = t.replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`);
-    return `<div class="seg-line"><div class="ts">${fmtTime(s.start)}</div><div>${t}</div></div>`;
+  const rows = segs.map((s, i) => [s, i]).filter(([s]) => !re || s.text.match(re)).map(([s, i]) => {
+    let t;
+    if (re) t = esc(s.text).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`);
+    else if (s.words && s.words.length) t = s.words.map(w => `<span class="w">${esc(w[2])}</span>`).join(' ');
+    else t = esc(s.text);
+    if (editing) return `<div class="seg-line" data-i="${i}"><div class="ts">${fmtTime(s.start)}</div><div class="txt" contenteditable="true" spellcheck="true">${esc(editing.texts[i])}</div></div>`;
+    return `<div class="seg-line${i === activeSeg ? ' active' : ''}" data-i="${i}" title="Play from here"><div class="ts">${fmtTime(s.start)}${s.edited ? '<span class="edited-dot" title="Edited">●</span>' : ''}</div><div><span class="tx">${t}</span></div></div>`;
   });
   $('#dTrans').innerHTML = rows.join('') || `<div class="muted">${segs.length ? 'No matches.' : 'No speech was found in this audio.'}</div>`;
 }
 $('#dFind').oninput = renderTranscript;
-$('#btnBack').onclick = () => show(lastList);
+$('#dTitle').addEventListener('input', fitTitle);
+$('#dTitle').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#dTitle').blur(); } });
+$('#dTitle').onchange = async () => {
+  if (!current || !current.job.canEdit) return;
+  const title = $('#dTitle').value.replace(/\s+/g, ' ').trim(); if (!title) return;
+  try { await api('renameJob', { jobId: current.job.id, title }); current.job.title = title; detailCache.delete(current.job.id); toast('Renamed'); loadJobs(); }
+  catch (e) { toast(e.message); }
+};
+
+/* ---------------- side tabs: Notes · My notes · Ask · Verses · Share ---------------- */
+let sideTab = 'notes', sideFor = null;
+function sideAvail(){
+  const c = current, done = !!(c && c.result && c.result.segments);
+  return {
+    notes: !$('#dSummaryCard').classList.contains('hidden'),
+    mine: !$('#padCard').classList.contains('hidden'),
+    ask: done && myAi && !c.publicMode && !!token,
+    verses: done && scriptures().length > 0,
+    more: true,
+  };
+}
+function sideTabs(){
+  const av = sideAvail();
+  $$('#sideTabs button').forEach(b => b.classList.toggle('hidden', !av[b.dataset.s]));
+  $$('#dTabs [data-t=ask]').forEach(b => b.classList.toggle('hidden', !av.ask));
+  const id = current && current.job && current.job.id;
+  if (sideFor !== id) { sideFor = id; sideTab = av.notes ? 'notes' : av.mine ? 'mine' : 'more'; }
+  if (!av[sideTab]) sideTab = ['notes', 'mine', 'ask', 'more'].find(k => av[k]);
+  setSide(sideTab);
+  if (!av.ask && $('#vDetail').classList.contains('t-ask')) setDTab('trans');
+}
+function setSide(t){
+  sideTab = t;
+  const d = $('#dSide'); ['notes','mine','ask','verses','more'].forEach(k => d.classList.toggle('s-' + k, k === t));
+  $$('#sideTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === t));
+}
+$('#sideTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { setSide(b.dataset.s); if (b.dataset.s === 'ask') setTimeout(() => $('#askOne').focus(), 50); } };
+
+// keep the right side just below the player while the page scrolls (laptop)
+new ResizeObserver(() => document.documentElement.style.setProperty('--stH', $('#player').offsetHeight + 'px')).observe($('#player'));
+
+/* jump to a moment: play it if there is audio, otherwise show the line */
+function jumpTo(sec){
+  const segs = current?.result?.segments || [];
+  let i = segs.findIndex(sg => sg.end > sec + 0.01); if (i < 0) i = segs.length - 1;
+  if (current.job.audioParts) { playFrom(sec); return; }
+  if (!isDesk()) setDTab('trans');
+  const el = i >= 0 && document.querySelector(`#dTrans .seg-line[data-i="${i}"]`);
+  if (el) { $$('#dTrans .seg-line.active').forEach(x => x.classList.remove('active')); el.classList.add('active'); activeSeg = i; el.scrollIntoView({ behavior:'smooth', block:'center' }); }
+}
+function toSec(t){ const p = t.split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; }
+document.addEventListener('click', e => { const t = e.target.closest('.tlink[data-sec]'); if (t) { e.preventDefault(); jumpTo(Number(t.dataset.sec)); } });
+
+/* ---------------- verses ---------------- */
+function scriptures(){ const s = current?.result?.summary; return (s && Array.isArray(s.scriptures)) ? s.scriptures.map(v => typeof v === 'string' ? { ref: v, note: '' } : v).filter(v => v && v.ref) : []; }
+const BOOK_TL = { genesis:'genesis', exodus:'exodo', psalms:'awit', psalm:'awit', proverbs:'kawikaan', isaiah:'isaias', jeremiah:'jeremias', matthew:'mateo', mark:'marcos', luke:'lucas', john:'juan', acts:'gawa', romans:'roma', corinthians:'corinto', galatians:'galacia', ephesians:'efeso', philippians:'filipos', colossians:'colosas', hebrews:'hebreo', james:'santiago', peter:'pedro', revelation:'pahayag', daniel:'daniel', joshua:'josue', ruth:'ruth', esther:'ester', job:'job', ecclesiastes:'mangangaral', thessalonians:'tesalonica', timothy:'timoteo' };
+function verseTimes(ref){
+  const m = String(ref).match(/^\s*((?:[1-3]\s*)?[A-Za-zÀ-ÿ]+(?:\s+of\s+[A-Za-z]+)?)\s*(\d+)?/);
+  if (!m) return [];
+  const book = m[1].replace(/^[1-3]\s*/, '').toLowerCase(), ch = m[2];
+  const names = [book, BOOK_TL[book]].filter(Boolean);
+  const segs = current?.result?.segments || [], out = [];
+  segs.forEach((sg, i) => {
+    const low = sg.text.toLowerCase();
+    if (!names.some(n => low.includes(n.slice(0, Math.max(4, n.length - 1))))) return;
+    const near = (low + ' ' + (segs[i + 1]?.text || '').toLowerCase());
+    const score = ch && new RegExp('\\b' + ch + '\\b').test(near) ? 2 : 1;
+    if (!out.length || sg.start - out[out.length - 1].t > 45) out.push({ t: sg.start, score });
+  });
+  const best = out.filter(o => o.score === 2);
+  return (best.length ? best : out).slice(0, 4).map(o => o.t);
+}
+function renderVerses(){
+  const vs = scriptures();
+  $('#versesList').innerHTML = vs.map(v => {
+    const ts = verseTimes(v.ref);
+    return `<div class="verse"><div class="ref">${esc(v.ref)}</div>${v.note ? `<div class="vn">${esc(v.note)}</div>` : ''}
+      <div class="at">${ts.length ? ts.map(t => `<a href="#" class="tlink" data-sec="${t}">${fmtTime(t)}</a>`).join('') : '<span class="tiny muted">Not found in the words — it may have been read on screen.</span>'}</div></div>`;
+  }).join('');
+}
+
+/* ---------------- ask about this recording ---------------- */
+const askLog = new Map();   // jobId -> [{q, a, err}]  (for this visit)
+function linkTimes(html){ return html.replace(/\[((?:\d+:)?\d{1,2}:\d{2})\]/g, (m, t) => `<a href="#" class="tlink" data-sec="${toSec(t)}">${t}</a>`); }
+function renderAsk(){
+  if (!current || !current.job) return;
+  const id = current.job.id, log = askLog.get(id) || [];
+  const kind = current.job.kind;
+  $('#askWhat').textContent = kind === 'sermon' ? 'sermon' : kind === 'meeting' ? 'meeting' : 'recording';
+  $('#askOne').placeholder = kind === 'sermon' ? 'Ask about this sermon…' : kind === 'meeting' ? 'Ask about this meeting…' : 'Ask about this recording…';
+  $('#chat').innerHTML = log.map(x => `<div class="q">${esc(x.q)}</div>` + (x.pending ? '<div class="a"><span class="typingdots"><i></i><i></i><i></i></span></div>'
+    : `<div class="a${x.err ? ' err' : ''}">${x.err ? esc(x.err) : linkTimes(esc(x.a)).replace(/\n/g, '<br>')}</div>`)).join('');
+  const sug = kind === 'meeting'
+    ? ['What was decided?', 'Who will do what, and by when?', 'Ibuod mo ang meeting sa Tagalog']
+    : kind === 'sermon'
+      ? ['What is the main message?', 'What should I do this week?', 'Ano ang sinabi tungkol sa panalangin?']
+      : ['Summarize this in 3 sentences', 'What are the key points?', 'Ibuod mo ito sa Tagalog'];
+  $('#sugg').innerHTML = log.length ? '' : sug.map(q => `<button type="button">${esc(q)}</button>`).join('');
+}
+$('#sugg').onclick = e => { const b = e.target.closest('button'); if (b) { $('#askOne').value = b.textContent; askOne(); } };
+$('#askForm').onsubmit = e => { e.preventDefault(); askOne(); };
+async function askOne(){
+  const q = $('#askOne').value.trim(); if (!q || !current) return;
+  const id = current.job.id, log = askLog.get(id) || []; askLog.set(id, log);
+  if (log.some(x => x.pending)) return;
+  const item = { q, pending: true }; log.push(item);
+  $('#askOne').value = ''; renderAsk(); scrollAsk();
+  try { item.a = (await api('askRecording', { jobId: id, question: q })).answer || 'No answer came back. Please try again.'; }
+  catch (e) { item.err = e.message; }
+  item.pending = false;
+  if (current && current.job.id === id) { renderAsk(); scrollAsk(); }
+}
+function scrollAsk(){
+  if (isDesk()) { const d = $('#dSide'); d.scrollTop = d.scrollHeight; }
+  else { const c = $('#chat').lastElementChild; if (c) c.scrollIntoView({ behavior:'smooth', block:'end' }); }
+}
+
+/* ---------------- my notepad (private, saved per recording) ---------------- */
+const padBox = $('#pad');
+const pad = { id: null, saved: '', timer: null, retry: null, busy: null };
+const padDraftKey = id => 'ghs_pad_' + id;
+function padState(text, err){ const e = $('#padState'); e.textContent = text; e.classList.toggle('err', !!err); }
+function savedAt(t){ return t ? 'Saved ' + new Date(t).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : ''; }
+function setupPad(){
+  const show = !!current && !current.publicMode && !!current.job;
+  $('#padCard').classList.toggle('hidden', !show);
+  $$('#dTabs [data-t=mine]').forEach(b => b.classList.toggle('hidden', !show));
+  if (!show || pad.id === current.job.id) return;
+  pad.id = current.job.id;
+  const note = current.note || { text:'', updated:0 };
+  let text = note.text || '', state = savedAt(note.updated);
+  try {  // a draft that never reached the server (closed tab, no signal) wins if it is newer
+    const d = JSON.parse(store.get(padDraftKey(pad.id)) || 'null');
+    if (d && d.text !== text && d.t > (note.updated || 0)) { text = d.text; state = 'Not saved yet'; setTimeout(savePad, 300); }
+    else if (d) store.del(padDraftKey(pad.id));
+  } catch (e) {}
+  pad.saved = note.text || '';
+  padBox.value = text; padState(state); renderJumps();
+}
+function padFromServer(id, note){
+  if (!note || pad.id !== id || padBox.value !== pad.saved || note.text === pad.saved) return;
+  pad.saved = padBox.value = note.text; padState(savedAt(note.updated)); renderJumps();  // changed on another device
+}
+function padChanged(){
+  if (!pad.id) return;
+  store.set(padDraftKey(pad.id), JSON.stringify({ text: padBox.value, t: Date.now() }));
+  padState(padBox.value === pad.saved ? savedAt(current?.note?.updated) : 'Typing…');
+  clearTimeout(pad.timer); pad.timer = setTimeout(savePad, 1500);
+  renderJumps();
+}
+async function savePad(){
+  clearTimeout(pad.timer); clearTimeout(pad.retry);
+  const id = pad.id, text = padBox.value;
+  if (!id || !token) return;
+  if (text === pad.saved) { store.del(padDraftKey(id)); return; }
+  if (pad.busy) { await pad.busy; if (pad.id === id && padBox.value !== pad.saved) return savePad(); return; }
+  padState('Saving…');
+  pad.busy = (async () => {
+    try {
+      const r = await api('saveNote', { jobId: id, text });
+      if (pad.id === id) pad.saved = text;
+      const note = { text, updated: r.updated };
+      if (current && current.job && current.job.id === id) current.note = note;
+      const c = detailCache.get(id); if (c) c.note = note;
+      if (text.trim()) noted.add(id); else noted.delete(id);
+      try { const d = JSON.parse(store.get(padDraftKey(id)) || 'null'); if (d && d.text === text) store.del(padDraftKey(id)); } catch (e) {}
+      if (pad.id === id && padBox.value === text) padState(savedAt(r.updated));
+      renderLib();
+    } catch (e) {
+      if (pad.id === id) { padState('Not saved — trying again', true); pad.retry = setTimeout(savePad, 10000); }
+      if (/too long/i.test(e.message)) toast(e.message);
+    } finally { pad.busy = null; }
+  })();
+  return pad.busy;
+}
+async function flushPad(){ if (pad.id && padBox.value !== pad.saved) await savePad(); }
+function nowSec(){
+  if (audioUrl && aud.currentTime) return aud.currentTime;
+  const segs = current?.result?.segments || [];
+  return activeSeg >= 0 && segs[activeSeg] ? segs[activeSeg].start : 0;
+}
+function insertPad(str){
+  padBox.focus();
+  const a = padBox.selectionStart, b = padBox.selectionEnd, v = padBox.value;
+  padBox.value = v.slice(0, a) + str + v.slice(b);
+  padBox.selectionStart = padBox.selectionEnd = a + str.length;
+  padChanged();
+}
+function stamp(){ return '[' + fmtTime(nowSec()) + '] '; }
+function addTime(){
+  const a = padBox.selectionStart, v = padBox.value;
+  insertPad((a > 0 && v[a - 1] !== '\n' ? '\n' : '') + stamp());
+}
+const TS_RE = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]/;
+function renderJumps(){
+  const lines = padBox.value.split('\n').map(l => [l, l.match(TS_RE)]).filter(x => x[1]);
+  const can = !!(current && (current.job.audioParts || current.result?.segments));
+  $('#padJumps').innerHTML = can && lines.length ? '<div class="tiny muted" style="padding:0 8px 2px">Tap a time to hear it again</div>' + lines.slice(0, 60).map(([l, m]) => {
+    const sec = (Number(m[1] || 0) * 3600) + Number(m[2]) * 60 + Number(m[3]);
+    return `<button data-sec="${sec}"><b>${esc(m[0].slice(1, -1))}</b><span>${esc(l.replace(m[0], '').trim() || '—')}</span></button>`;
+  }).join('') : '';
+}
+$('#padJumps').onclick = e => {
+  const b = e.target.closest('[data-sec]'); if (!b) return;
+  const sec = Number(b.dataset.sec), segs = current?.result?.segments || [];
+  let i = segs.findIndex(sg => sg.end > sec); if (i < 0) i = segs.length - 1;
+  if (current.job.audioParts) playFrom(sec);
+  else if (i >= 0) {
+    if (!isDesk()) setDTab('trans');
+    const el = document.querySelector(`#dTrans .seg-line[data-i="${i}"]`);
+    if (el) { $$('#dTrans .seg-line.active').forEach(x => x.classList.remove('active')); el.classList.add('active'); activeSeg = i; el.scrollIntoView({ behavior:'smooth', block:'center' }); }
+  }
+};
+padBox.addEventListener('input', padChanged);
+padBox.addEventListener('blur', () => {  // wait a moment, so a tap that caused the blur still lands where it was aimed
+  setTimeout(() => { if (document.activeElement !== padBox) $('#vDetail').classList.remove('typing'); }, 400);
+  savePad();
+});
+padBox.addEventListener('focus', () => { if (!isDesk()) $('#vDetail').classList.add('typing'); });
+padBox.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); savePad(); return; }
+  if (e.altKey && e.code === 'KeyT') { e.preventDefault(); addTime(); return; }
+  if (e.key === 'Enter' && !e.shiftKey && $('#padAuto').checked && !e.isComposing) { e.preventDefault(); insertPad('\n' + stamp()); }
+});
+$('#padTime').onclick = addTime;
+$('#padAuto').checked = store.get('ghs_pad_auto') === '1';
+$('#padAuto').onchange = () => store.set('ghs_pad_auto', $('#padAuto').checked ? '1' : '0');
+$('#padCopy').onclick = async () => { try { await navigator.clipboard.writeText(padBox.value); toast('Notes copied'); } catch (e) { toast('Could not copy'); } };
+$('#padDl').onclick = () => {
+  const head = current.job.title + '\n' + new Date(current.job.created).toLocaleDateString([], { month:'long', day:'numeric', year:'numeric' }) + '\n\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([head + padBox.value], { type:'text/plain' }));
+  a.download = fileBase() + ' - my notes.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushPad(); });
+
+/* ---------------- audio player (synced with the transcript) ---------------- */
+const aud = $('#aud');
+let audioUrl = null, audioJob = null, activeSeg = -1, audioLoading = false, waveN = 0, waveLit = -1, waveDur = 0;
+const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+function setPlayIcon(playing){ $('#pIcon').innerHTML = playing ? ICON_PAUSE : ICON_PLAY; $('#pPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+function resetPlayer(){
+  aud.pause(); aud.removeAttribute('src'); aud.load();
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = null; audioJob = null; activeSeg = -1; audioLoading = false; activeWord = null; cancelAnimationFrame(rafId); waveLit = -1;
+  $('#pArea').classList.add('hidden'); $('#pLoading').classList.add('hidden'); $('#pDl').classList.add('hidden');
+  setPlayIcon(false);
+}
+// The waveform shows where people are speaking: taller bars where more words are said
+function buildWave(job){
+  const segs = (current?.result?.segments) || [];
+  waveDur = job.duration || (segs.length ? segs[segs.length - 1].end : 0) || 1;
+  waveN = isDesk() ? 96 : 48;
+  const bins = new Array(waveN).fill(0);
+  segs.forEach(s => {
+    const words = s.words ? s.words.length : s.text.split(' ').length;
+    const a = Math.min(waveN - 1, Math.floor(s.start / waveDur * waveN)), b = Math.min(waveN - 1, Math.floor(s.end / waveDur * waveN));
+    for (let k = a; k <= b; k++) bins[k] += words / (b - a + 1);
+  });
+  const max = Math.max(1, ...bins);
+  const wave = $('#wave'), seek = $('#pSeek');
+  $$('#wave i').forEach(x => x.remove());
+  bins.forEach((v, k) => { const i = document.createElement('i'); i.style.height = Math.round(12 + 88 * Math.sqrt(v / max) * (0.75 + 0.25 * Math.abs(Math.sin(k * 1.7)))) + '%'; wave.insertBefore(i, seek); });
+  seek.max = waveDur; seek.value = 0; waveLit = -1; paintWave(0);
+}
+function paintWave(t){
+  const k = Math.round(t / waveDur * waveN);
+  if (k === waveLit) return; waveLit = k;
+  $$('#wave i').forEach((x, i) => x.classList.toggle('on', i < k));
+}
+function setupPlayer(job){
+  if (!job.audioParts) { $('#pArea').classList.add('hidden'); return; }
+  $('#pArea').classList.remove('hidden');
+  buildWave(job);
+  $('#pTime').innerHTML = `0:00<small>/ ${fmtTime(waveDur)}</small>`;
+  $('#pPlay').title = job.audioSize ? `Play (${(job.audioSize / 1048576).toFixed(1)} MB)` : 'Play';
+}
+function guessMime(job){
+  if (job.audioMime) return job.audioMime.split(';')[0];
+  return ({ mp3:'audio/mpeg', m4a:'audio/mp4', mp4:'video/mp4', wav:'audio/wav', ogg:'audio/ogg', webm:'audio/webm', aac:'audio/aac', flac:'audio/flac' })[job.audioExt] || '';
+}
+async function loadAudio(){
+  const job = current && current.job;
+  if (!job || audioLoading) return false;
+  if (audioJob === job.id && audioUrl) return true;
+  audioLoading = true;
+  $('#pLoading').classList.remove('hidden'); $('#pPct').textContent = '0%'; $('#pBar').style.width = '0%';
+  try {
+    // Fetch several pieces at the same time; small pieces are grouped into one request
+    const n = job.audioParts, avg = job.audioSize ? job.audioSize / n : 4 * 1048576;
+    const per = Math.max(1, Math.min(40, Math.floor(3 * 1048576 / Math.max(avg, 1))));
+    const groups = []; for (let i = 0; i < n; i += per) groups.push([i, Math.min(per, n - i)]);
+    const chunks = new Array(n); let doneParts = 0, nextGroup = 0, stale = false;
+    const toBytes = b64 => { const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k); return bytes; };
+    const worker = async () => {
+      while (nextGroup < groups.length && !stale) {
+        const [start, count] = groups[nextGroup++];
+        const base = current.publicMode ? { s: current.publicToken } : { jobId: job.id };
+        const r = await retry(() => api('getAudio', Object.assign({ index: start, count }, base)));
+        if (current.job.id !== job.id) { stale = true; return; }  // user opened another transcript
+        (r.parts || [r.data]).forEach((p, k) => { chunks[start + k] = toBytes(p); });
+        doneParts += (r.parts || [r.data]).length;
+        const pct = Math.round(doneParts / n * 100);
+        $('#pPct').textContent = pct + '%'; $('#pBar').style.width = pct + '%';
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    if (stale || current.job.id !== job.id) return false;
+    if (chunks.some(c => !c)) throw new Error('Some audio is missing. Please try again.');
+    audioUrl = URL.createObjectURL(new Blob(chunks, { type: guessMime(job) }));
+    audioJob = job.id;
+    aud.src = audioUrl;
+    $('#pDl').classList.remove('hidden');
+    return true;
+  } catch (e) { toast(e.message); return false; }
+  finally { audioLoading = false; $('#pLoading').classList.add('hidden'); }
+}
+async function playFrom(sec){
+  if (!(await loadAudio())) return;
+  if (sec != null) {
+    if (aud.readyState < 1) await new Promise(ok => aud.addEventListener('loadedmetadata', ok, { once:true }));
+    aud.currentTime = sec;
+  }
+  try { await aud.play(); } catch (e) { toast('This audio could not play in this browser.'); }
+}
+function saveAudio(){ const a = document.createElement('a'); a.href = audioUrl; a.download = fileBase() + '.' + (current.job.audioExt || 'mp3'); a.click(); }
+$('#pDl').onclick = () => { if (audioUrl) saveAudio(); };
+$('#btnAudio').onclick = () => busyBtn($('#btnAudio'), async () => {
+  if (!(await loadAudio())) throw new Error('Could not load the audio.');
+  saveAudio();
+});
+$('#pPlay').onclick = () => aud.paused ? playFrom(null) : aud.pause();
+$('#pBack').onclick = () => { if (audioUrl) aud.currentTime = Math.max(0, aud.currentTime - 10); };
+$('#pFwd').onclick = () => { if (audioUrl) aud.currentTime = Math.min(aud.duration || 0, aud.currentTime + 10); };
+function nextSpeed(){
+  const next = SPEEDS[(SPEEDS.indexOf(aud.playbackRate) + 1) % SPEEDS.length] || 1;
+  aud.playbackRate = next; $('#pSpeed').textContent = $('#pSpeed2').textContent = next + '×';
+}
+$('#pSpeed').onclick = nextSpeed; $('#pSpeed2').onclick = nextSpeed;
+let seeking = false;
+$('#pSeek').oninput = () => { seeking = true; paintWave(Number($('#pSeek').value)); $('#pTime').innerHTML = `${fmtTime($('#pSeek').value)}<small>/ ${fmtTime(waveDur)}</small>`; };
+$('#pSeek').onchange = () => { const v = Number($('#pSeek').value); seeking = false; if (audioUrl) aud.currentTime = v; else playFrom(v); };
+aud.onplay = () => setPlayIcon(true);
+aud.onpause = () => setPlayIcon(false);
+aud.onloadedmetadata = () => { if (isFinite(aud.duration) && aud.duration > 0) { waveDur = aud.duration; $('#pSeek').max = aud.duration; } };
+aud.onerror = () => { if (aud.getAttribute('src')) toast('This audio format cannot play in this browser. Try Chrome.'); };
+let activeWord = null, rafId = 0;
+function updateSync(){
+  const t = aud.currentTime;
+  if (!seeking) { $('#pSeek').value = t; paintWave(t); $('#pTime').innerHTML = `${fmtTime(t)}<small>/ ${fmtTime(waveDur)}</small>`; }
+  const segs = current?.result?.segments || [];
+  // which line is being spoken
+  let lo = 0, hi = segs.length - 1, idx = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (segs[m].start <= t + 0.1) { idx = m; lo = m + 1; } else hi = m - 1; }
+  const el = idx >= 0 ? document.querySelector(`#dTrans .seg-line[data-i="${idx}"]`) : null;
+  if (idx !== activeSeg) {
+    $$('#dTrans .seg-line.active').forEach(x => x.classList.remove('active'));
+    activeSeg = idx;
+    if (el) {
+      el.classList.add('active');
+      if ($('#pFollow').checked && !aud.paused) {
+        const r = el.getBoundingClientRect(), top = Math.max(0, $('#player').getBoundingClientRect().bottom) + 10;
+        if (r.top < top || r.bottom > window.innerHeight - 90) window.scrollTo({ top: window.scrollY + r.top - top - 60, behavior:'smooth' });
+      }
+    }
+  }
+  // which word is being spoken
+  let wEl = null;
+  const words = idx >= 0 && segs[idx].words;
+  if (el && words) {
+    let k = -1; lo = 0; hi = words.length - 1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (words[m][0] <= t + 0.05) { k = m; lo = m + 1; } else hi = m - 1; }
+    if (k >= 0 && t <= words[k][1] + 0.6) wEl = el.querySelectorAll('.w')[k] || null;
+  }
+  if (wEl !== activeWord) {
+    if (activeWord) activeWord.classList.remove('on');
+    if (wEl) wEl.classList.add('on');
+    activeWord = wEl;
+  }
+}
+function syncLoop(){ updateSync(); if (!aud.paused) rafId = requestAnimationFrame(syncLoop); }
+aud.ontimeupdate = () => { if (aud.paused) updateSync(); };
+aud.addEventListener('play', () => { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(syncLoop); });
+aud.addEventListener('seeked', updateSync);
+$('#dTrans').onclick = e => {
+  if (editing) return;
+  const line = e.target.closest('.seg-line'); if (!line || !current?.job.audioParts) return;
+  const seg = current.result.segments[Number(line.dataset.i)];
+  if (seg) playFrom(seg.start);
+};
+
+/* ---------------- sharing ---------------- */
 function renderShare(){
   const job = current.job;
   if (!job.canEdit || current.publicMode) { $('#shareBox').classList.add('hidden'); return; }
   $('#shareBox').classList.remove('hidden');
-  document.querySelectorAll('#shareSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === job.share));
+  $$('#shareSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === job.share));
   $('#shareHint').textContent = {
     private: 'Only you' + (job.isMine ? '' : ' (the owner)') + ' and the admins can see it.',
     members: 'Everyone with a GH Scribe account can find it in the Shared tab.',
@@ -516,7 +1547,7 @@ function renderShare(){
 $('#shareSeg').onclick = async e => {
   const b = e.target.closest('button[data-s]'); if (!b || !current) return;
   const prev = current.job.share; current.job.share = b.dataset.s; renderShare();
-  try { const r = await api('setShare', { jobId: current.job.id, share: b.dataset.s }); current.job.shareToken = r.shareToken; renderShare(); toast('Sharing updated'); }
+  try { const r = await api('setShare', { jobId: current.job.id, share: b.dataset.s }); current.job.shareToken = r.shareToken; detailCache.delete(current.job.id); renderShare(); toast('Sharing updated'); }
   catch (err) { current.job.share = prev; renderShare(); toast(err.message); }
 };
 $('#btnCopyLink').onclick = async () => {
@@ -524,18 +1555,15 @@ $('#btnCopyLink').onclick = async () => {
   if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({ title: current.job.title, url: link }); return; } catch(e){} }
   try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch(e) { $('#shareLink').select(); toast('Press Ctrl+C to copy'); }
 };
-$('#btnJoin').onclick = () => { history.replaceState(null, '', SITE); token ? signedIn(store.get('ghs_name') || '') : show('vAuth'); $('#tabs').classList.toggle('hidden', !token); };
-$('#dTitle').onchange = async () => {
-  if (!current || !current.job.canEdit) return;
-  try { await api('renameJob', { jobId: current.job.id, title: $('#dTitle').value }); current.job.title = $('#dTitle').value; toast('Renamed'); }
-  catch (e) { toast(e.message); }
-};
+$('#btnJoin').onclick = () => { history.replaceState(null, '', SITE); document.body.classList.remove('public'); if (token) signedIn(store.get('ghs_name') || ''); else { $('#shell').classList.add('hidden'); $('#vAuth').classList.remove('hidden'); } };
+
+/* ---------------- exports ---------------- */
 function asText(){
   const { job, result } = current; const s = result.summary || {};
   let out = job.title + '\n' + fmtDate(job.created) + (job.duration ? '  (' + fmtTime(job.duration) + ')' : '') + '\n\n';
-  if (s.summary) out += 'SUMMARY\n' + s.summary + '\n\n';
-  if ((s.key_points||[]).length) out += 'KEY POINTS\n' + s.key_points.map(x => '- ' + x).join('\n') + '\n\n';
-  if ((s.action_items||[]).length) out += 'ACTION ITEMS\n' + s.action_items.map(x => '[ ] ' + x).join('\n') + '\n\n';
+  summarySections(result.summary).forEach(x => {
+    out += x.title.toUpperCase() + '\n' + (x.text || x.items.map(it => (x.mark === '☐' ? '[ ] ' : '- ') + it).join('\n')) + '\n\n';
+  });
   out += 'TRANSCRIPT\n' + (result.segments||[]).map(x => '[' + fmtTime(x.start) + '] ' + x.text).join('\n');
   return out;
 }
@@ -546,10 +1574,330 @@ $('#btnTxt').onclick = () => {
   a.download = (current.job.title || 'transcript').replace(/[^\w\- ]+/g, '').trim() + '.txt';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
-$('#btnDel').onclick = async () => {
-  if (!current || !confirm('Delete this transcript and its audio?')) return;
-  try { await api('deleteJob', { jobId: current.job.id }); toast('Deleted'); show(lastList); } catch (e) { toast(e.message); }
+/* ---------------- export to Word / PDF ---------------- */
+const libs = {};
+function loadLib(src){
+  return libs[src] || (libs[src] = new Promise((ok, bad) => {
+    const sc = document.createElement('script'); sc.src = src; sc.onload = ok;
+    sc.onerror = () => { delete libs[src]; bad(new Error('Could not load the export tool. Check your internet.')); };
+    document.head.appendChild(sc);
+  }));
+}
+function fileBase(){ return (current.job.title || 'transcript').replace(/[^\w\- ]+/g, ' ').replace(/\s+/g, ' ').trim() || 'transcript'; }
+function saveBlob(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// Join transcript lines into readable paragraphs (new paragraph at pauses or every ~90 seconds)
+function paragraphs(){
+  const out = []; let cur = null;
+  for (const s of (current.result.segments || [])) {
+    if (!cur || s.start - cur.end > 2.5 || s.start - cur.start > 90 || cur.text.length > 700) { cur = { start:s.start, end:s.end, text:s.text }; out.push(cur); }
+    else { cur.text += ' ' + s.text; cur.end = s.end; }
+  }
+  return out;
+}
+function metaLine(){
+  const j = current.job;
+  return [fmtDate(j.created), j.duration ? 'Length ' + fmtTime(j.duration) : '', j.owner ? 'By ' + j.owner : ''].filter(Boolean).join('  ·  ');
+}
+async function busyBtn(btn, fn){
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try { await fn(); } catch (e) { toast(e.message || 'Export failed'); }
+  btn.disabled = false; btn.textContent = label;
+}
+$('#btnWord').onclick = () => busyBtn($('#btnWord'), async () => {
+  await loadLib('lib/docx.min.js');
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
+  const s = current.result.summary || {};
+  const kids = [
+    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun(current.job.title)] }),
+    new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: metaLine(), color: '6B7280', size: 20 })] }),
+  ];
+  summarySections(s).forEach((x, i) => {
+    kids.push(new Paragraph({ heading: i ? HeadingLevel.HEADING_2 : HeadingLevel.HEADING_1, text: x.title }));
+    if (x.text) kids.push(new Paragraph({ spacing: { after: 160 }, text: x.text }));
+    else x.items.forEach(it => kids.push(new Paragraph({ text: (x.mark === '☐' ? '☐ ' : '') + it, bullet: { level: 0 } })));
+  });
+  kids.push(new Paragraph({ heading: HeadingLevel.HEADING_1, text: $('#dTransH').textContent }));
+  paragraphs().forEach(p => kids.push(new Paragraph({ spacing: { after: 160 }, children: [
+    new TextRun({ text: '[' + fmtTime(p.start) + ']  ', color: '4F46E5', bold: true, size: 20 }),
+    new TextRun(p.text),
+  ] })));
+  const doc = new Document({
+    creator: 'GH Scribe', title: current.job.title,
+    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    sections: [{ properties: { page: { margin: { top: 1080, bottom: 1080, left: 1080, right: 1080 } } }, children: kids }],
+  });
+  saveBlob(await Packer.toBlob(doc), fileBase() + '.docx');
+});
+$('#btnPdf').onclick = () => busyBtn($('#btnPdf'), async () => {
+  await loadLib('lib/jspdf.umd.min.js');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit:'pt', format:'a4' });
+  const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), M = 54, maxW = W - 2 * M;
+  const clean = t => String(t || '').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF\u2018\u2019\u201C\u201D\u2013\u2014\u2026\u2022]/g, '');
+  let y = M;
+  const need = h => { if (y + h > H - M) { pdf.addPage(); y = M; } };
+  const text = (t, { size = 11, bold = false, color = [27, 31, 42], x = M, width = maxW, gap = 4, line = 1.4 } = {}) => {
+    pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(size); pdf.setTextColor(...color);
+    for (const ln of pdf.splitTextToSize(clean(t), width)) { need(size * line); pdf.text(ln, x, y + size); y += size * line; }
+    y += gap;
+  };
+  const s = current.result.summary || {};
+  text(current.job.title, { size: 20, bold: true, gap: 2 });
+  text(metaLine(), { size: 9, color: [107, 114, 128], gap: 14 });
+  const secs = summarySections(s);
+  const list = (title, items, mark) => {
+    if (!items || !items.length) return;
+    text(title, { size: 12, bold: true });
+    items.forEach(it => {
+      const lines = pdf.splitTextToSize(clean(it), maxW - 16); need(15);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(11); pdf.setTextColor(27, 31, 42); pdf.text(mark, M, y + 11);
+      text(it, { x: M + 16, width: maxW - 16, gap: 2 });
+    });
+    y += 8;
+  };
+  secs.forEach((x, i) => {
+    if (x.text) { text(x.title, { size: 14, bold: true, color: [79, 70, 229] }); text(x.text, { gap: 10 }); }
+    else list(x.title, x.items, x.mark === '☐' ? '[ ]' : x.mark === '?' ? '?' : x.mark === '✓' ? '>' : '•');
+  });
+  need(40); text($('#dTransH').textContent, { size: 14, bold: true, color: [79, 70, 229], gap: 6 });
+  paragraphs().forEach(p => {
+    need(30);
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(79, 70, 229); pdf.text(fmtTime(p.start), M, y + 10);
+    text(p.text, { x: M + 48, width: maxW - 48, size: 10.5, gap: 8 });
+  });
+  const n = pdf.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    pdf.setPage(i); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(150, 150, 160);
+    pdf.text(clean('GH Scribe  ·  ' + current.job.title).slice(0, 90), M, H - 28);
+    pdf.text(i + ' / ' + n, W - M, H - 28, { align: 'right' });
+  }
+  pdf.save(fileBase() + '.pdf');
+});
+
+$('#btnRedo').onclick = async () => {
+  if (!current || !confirm('Transcribe this recording again? The current transcript stays until the new one is ready.\n\nUse this to add word highlighting to older transcripts.')) return;
+  try { await api('retranscribe', { jobId: current.job.id }); detailCache.delete(current.job.id); toast('Put back in line'); openJob(current.job.id); } catch (e) { toast(e.message); }
 };
+/* ---------------- subtitles (.srt) ---------------- */
+function srtTime(t){ t = Math.max(0, t); const ms = Math.round(t * 1000); const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), sec = Math.floor(ms % 60000 / 1000);
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') + ',' + String(ms % 1000).padStart(3, '0'); }
+function wrap2(t){ if (t.length <= 42) return t; let cut = t.lastIndexOf(' ', Math.ceil(t.length / 2) + 6); if (cut < 10) cut = t.indexOf(' ', Math.floor(t.length / 2)); return cut > 0 ? t.slice(0, cut) + '\n' + t.slice(cut + 1) : t; }
+function buildSrt(){
+  const cues = [];
+  for (const sg of current.result.segments || []) {
+    const words = sg.words && sg.words.length ? sg.words : null;
+    if (words) {  // use word timing: short, well-timed captions
+      let cur = null;
+      words.forEach((w, k) => {
+        const txt = w[2];
+        if (!cur || (cur.text + ' ' + txt).length > 80 || w[1] - cur.start > 6 || /[.!?]$/.test(cur.text)) { cur = { start: w[0], end: w[1], text: txt }; cues.push(cur); }
+        else { cur.text += ' ' + txt; cur.end = w[1]; }
+      });
+    } else {  // no word timing: split the line evenly
+      const ws = sg.text.split(' '), n = Math.max(1, Math.ceil(sg.text.length / 80)), per = Math.ceil(ws.length / n), dur = (sg.end - sg.start) / n;
+      for (let k = 0; k < n; k++) { const t = ws.slice(k * per, (k + 1) * per).join(' '); if (t) cues.push({ start: sg.start + k * dur, end: sg.start + (k + 1) * dur, text: t }); }
+    }
+  }
+  return cues.map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(Math.max(c.end, c.start + 0.8))}\n${wrap2(c.text)}\n`).join('\n');
+}
+$('#btnSrt').onclick = () => { saveBlob(new Blob([buildSrt()], { type: 'application/x-subrip' }), fileBase() + '.srt'); toast('Subtitles saved. Upload this .srt file with your YouTube or Facebook video.'); };
+
+/* ---------------- edit the transcript ---------------- */
+let editing = null;
+function startEditing(){
+  editing = { id: current.job.id, texts: current.result.segments.map(s => s.text) };
+  aud.pause(); $('#dFind').value = ''; $('#dFind').classList.add('hidden');
+  $('#editBar').classList.remove('hidden'); $('#btnEdit').classList.add('hidden');
+  renderTranscript();
+}
+function collectEdits(){
+  document.querySelectorAll('#dTrans .seg-line .txt').forEach(el => { editing.texts[Number(el.parentElement.dataset.i)] = el.innerText.replace(/\s+/g, ' ').trim(); });
+}
+function stopEditing(){
+  editing = null; $('#editBar').classList.add('hidden'); $('#dFind').classList.remove('hidden');
+  if (current && current.job.canEdit) $('#btnEdit').classList.remove('hidden');
+  renderTranscript();
+}
+$('#btnEdit').onclick = startEditing;
+$('#eCancel').onclick = () => { if (confirm('Discard your changes?')) stopEditing(); };
+$('#fAll').onclick = () => {
+  const f = $('#fFind').value; if (!f) return;
+  collectEdits();
+  const re = new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); let n = 0;
+  editing.texts = editing.texts.map(t => t.replace(re, () => { n++; return $('#fRep').value; }));
+  renderTranscript(); toast(n ? `Replaced ${n} time${n === 1 ? '' : 's'}. Tap Save to keep it.` : 'Not found');
+};
+$('#eSave').onclick = () => busyBtn($('#eSave'), async () => {
+  collectEdits();
+  const edits = editing.texts.map((t, i) => ({ i, text: t })).filter(e => e.text !== current.result.segments[e.i].text);
+  if (!edits.length) { stopEditing(); return; }
+  const r = await api('saveEdits', { jobId: current.job.id, edits });
+  current.result = r.result; detailCache.delete(current.job.id);
+  stopEditing(); toast(`Saved ${edits.length} change${edits.length === 1 ? '' : 's'}`);
+});
+
+
+
+/* ---------------- AI: redo notes, translate, make audio ---------------- */
+$('#btnRedoSum').onclick = () => busyBtn($('#btnRedoSum'), async () => {
+  $('#dSummary').innerHTML = '<p class="muted">Writing the notes… this takes about a minute.</p>';
+  const r = await api('redoSummary', { jobId: current.job.id, kind: $('#redoKind').value });
+  current.result.summary = r.summary; detailCache.delete(current.job.id); renderDetail(); toast('Notes updated');
+});
+$('#btnTranslate').onclick = async () => {
+  const to = current.job.language === 'en' ? 'tl' : current.job.language === 'tl' ? 'en' : null;
+  let target = to;
+  if (!target) { const a = prompt('Translate into which language? Type E for English or F for Filipino', 'F'); if (!a) return; target = /^e/i.test(a) ? 'en' : 'tl'; }
+  else if (!confirm(`Translate “${current.job.title}” into ${target === 'en' ? 'English' : 'Filipino'}?`)) return;
+  busyBtn($('#btnTranslate'), async () => {
+    const r = await api('translate', { jobId: current.job.id, target });
+    toast(r.status === 'done' ? 'Translation ready' : 'Translating in the background…'); loadJobs(); openJob(r.jobId);
+  });
+};
+$('#btnMakeAudio').onclick = () => {
+  const text = paragraphs().map(p => p.text).join('\n\n');
+  const title = current.job.title, lang = current.job.language;
+  show('vUpload'); $('#segTts').click();
+  $('#tTitle').value = title; $('#tText').value = text;
+  $('#tLang').value = lang === 'tl' ? 'fil' : 'en'; loadVoices(); updateCount();
+  toast('Choose a voice, then tap Make audio');
+};
+
+/* ---------------- Ask the library ---------------- */
+async function askLibrary(){
+  const q = $('#askQ').value.trim(); if (!q) return;
+  $('#askOut').innerHTML = '<div class="muted" style="margin-top:14px">Looking through the recordings…</div>';
+  $('#askGo').disabled = true;
+  try {
+    const r = await api('ask', { question: q, scope: $('#askMine').checked ? 'mine' : 'all' });
+    if (!r.sources.length) { $('#askOut').innerHTML = '<div class="muted" style="margin-top:14px">Nothing found about that yet. Try other words.</div>'; return; }
+    const ans = r.answer ? `<div class="answer">${esc(r.answer).replace(/\[(\d+)\]/g, (m, n) => `<a href="#" class="cite" data-n="${n}">${n}</a>`)}</div>` : '';
+    $('#askOut').innerHTML = ans + `<h4 class="kicker" style="margin:18px 0 4px">${r.answer ? 'Sources' : 'Best matches'}</h4>` + r.sources.map(x =>
+      `<button class="src" data-n="${x.n}"><span class="n">${x.n}</span><span><b class="serif">${esc(x.title)}</b> <span class="muted small">· ${shortDate(x.created)} · at ${fmtTime(x.start)}</span>
+       <span class="muted small" style="display:block;margin-top:4px">${esc(x.snippet)}…</span></span></button>`).join('');
+    askSources = r.sources;
+  } catch (e) { $('#askOut').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  finally { $('#askGo').disabled = false; }
+}
+let askSources = [];
+$('#askGo').onclick = askLibrary;
+$('#askQ').addEventListener('keydown', e => { if (e.key === 'Enter') askLibrary(); });
+$('#askOut').onclick = e => {
+  const el = e.target.closest('[data-n]'); if (!el) return; e.preventDefault();
+  const src = askSources.find(x => String(x.n) === el.dataset.n); if (src) openJobAt(src.jobId, src.start);
+};
+async function openJobAt(id, start){
+  await openJob(id);
+  const segs = current?.result?.segments || [];
+  let i = segs.findIndex(sg => sg.start >= start - 0.5); if (i < 0) i = segs.length - 1;
+  const el = document.querySelector(`#dTrans .seg-line[data-i="${i}"]`);
+  if (el) { el.classList.add('active'); activeSeg = i; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  toast('Tap the line to play from there');
+}
+
+$('#btnDel').onclick = async () => {
+  if (!current || !confirm('Delete this recording, its transcript and its audio?')) return;
+  try { await api('deleteJob', { jobId: current.job.id }); detailCache.delete(current.job.id); jobsCache = jobsCache.filter(j => j.id !== current.job.id); toast('Deleted'); show(lastList); loadJobs(); } catch (e) { toast(e.message); }
+};
+
+/* ---------------- text to audio ---------------- */
+$('#segAud').onclick = () => { $('#segAud').classList.add('on'); $('#segTts').classList.remove('on'); $('#audCard').classList.remove('hidden'); $('#ttsCard').classList.add('hidden'); };
+$('#segTts').onclick = () => { $('#segTts').classList.add('on'); $('#segAud').classList.remove('on'); $('#ttsCard').classList.remove('hidden'); $('#audCard').classList.add('hidden'); loadVoices(); };
+const voiceCache = {}; let ttsLimitInfo = null;
+const TYPE_LABEL = { Neural2:'Most natural', Wavenet:'Natural', Standard:'Basic' };
+async function loadVoices(){
+  const lang = $('#tLang').value, sel = $('#tVoice');
+  if (!voiceCache[lang]) {
+    sel.innerHTML = '<option>Loading voices…</option>';
+    try {
+      const r = await api('ttsVoices', { lang });
+      if (r.off) { $('#ttsOff').style.display = 'block'; $('#tGo').disabled = true; sel.innerHTML = '<option>Not set up</option>'; return; }
+      voiceCache[lang] = r.voices; ttsLimitInfo = { used: r.used, limit: r.limit };
+    } catch (e) { sel.innerHTML = '<option>Could not load voices</option>'; toast(e.message); return; }
+  }
+  const saved = store.get('ghs_voice_' + lang);
+  const count = {};
+  sel.innerHTML = voiceCache[lang].map(v => {
+    const g = v.gender === 'FEMALE' ? 'Female' : v.gender === 'MALE' ? 'Male' : 'Voice';
+    const n = (count[g + v.type] = (count[g + v.type] || 0) + 1);
+    return `<option value="${esc(v.name)}"${v.name === saved ? ' selected' : ''}>${g} ${n} · ${TYPE_LABEL[v.type] || v.type}</option>`;
+  }).join('') || '<option value="">No voices found</option>';
+  updateCount();
+}
+$('#tLang').onchange = loadVoices;
+$('#tVoice').onchange = () => store.set('ghs_voice_' + $('#tLang').value, $('#tVoice').value);
+let previewAudio = null;
+$('#tPreview').onclick = async () => {
+  const btn = $('#tPreview'); if (!$('#tVoice').value) return;
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const r = await api('ttsPreview', { lang: $('#tLang').value, voice: $('#tVoice').value, rate: Number($('#tRate').value) });
+    if (previewAudio) previewAudio.pause();
+    previewAudio = new Audio('data:audio/mpeg;base64,' + r.data); await previewAudio.play();
+  } catch (e) { toast(e.message); }
+  btn.disabled = false; btn.textContent = '▶ Hear';
+};
+function updateCount(){
+  const n = $('#tText').value.trim().length;
+  const words = $('#tText').value.trim().split(/\s+/).filter(Boolean).length;
+  const mins = Math.max(1, Math.round(words / 150 / Number($('#tRate').value || 1)));
+  let t = n ? `${n.toLocaleString()} characters · about ${mins} minute${mins === 1 ? '' : 's'} of audio` : '';
+  if (ttsLimitInfo && n) t += ` · ${Math.max(0, ttsLimitInfo.limit - ttsLimitInfo.used).toLocaleString()} characters left this month`;
+  $('#tCount').textContent = t;
+}
+$('#tText').oninput = updateCount; $('#tRate').onchange = updateCount;
+$('#tPick').onclick = () => $('#tFile').click();
+$('#tFile').onchange = async () => {
+  const f = $('#tFile').files[0]; $('#tFile').value = ''; if (!f) return;
+  const btn = $('#tPick'); btn.disabled = true; btn.textContent = 'Reading…';
+  try {
+    const ext = f.name.split('.').pop().toLowerCase();
+    let text = '';
+    if (ext === 'docx') {
+      await loadLib('lib/mammoth.browser.min.js');
+      text = (await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+    } else if (ext === 'pdf') {
+      const pdfjs = await import(new URL('lib/pdf.min.mjs', location.href).href);
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', location.href).href;
+      const pdf = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const c = await (await pdf.getPage(i)).getTextContent();
+        let line = '', out = '';
+        c.items.forEach(it => { line += it.str; if (it.hasEOL) { out += line + '\n'; line = ''; } else if (it.str && !/\s$/.test(it.str)) line += ''; });
+        pages.push((out + line).replace(/-\n(?=[a-z])/g, '').replace(/([^.!?:;\n])\n(?=[a-z])/g, '$1 '));
+      }
+      text = pages.join('\n\n');
+      if (!text.trim()) throw new Error('No text found. This PDF may be a scanned image.');
+    } else {
+      text = await f.text();
+    }
+    $('#tText').value = text.replace(/\n{3,}/g, '\n\n').trim();
+    if (!$('#tTitle').value.trim()) $('#tTitle').value = f.name.replace(/\.[^.]+$/, '');
+    $('#tFileName').textContent = f.name;
+    updateCount();
+  } catch (e) { toast(e.message || 'Could not read that file.'); }
+  btn.disabled = false; btn.textContent = 'Open Word, PDF or text file';
+};
+$('#tGo').onclick = async () => {
+  const btn = $('#tGo'); $('#tErr').textContent = '';
+  if (!$('#tText').value.trim()) { $('#tErr').textContent = 'Please add some text.'; return; }
+  btn.disabled = true; btn.textContent = 'Making audio…';
+  try {
+    const r = await api('createTts', { title: $('#tTitle').value, text: $('#tText').value, lang: $('#tLang').value,
+      voice: $('#tVoice').value, rate: Number($('#tRate').value), share: $('#tShare').value });
+    $('#tText').value = ''; $('#tTitle').value = ''; $('#tFileName').textContent = ''; updateCount();
+    delete voiceCache[$('#tLang').value];  // refresh the monthly count next time
+    toast(r.status === 'done' ? 'Audio ready!' : 'Making audio in the background…');
+    loadJobs(); openJob(r.jobId);
+  } catch (e) { $('#tErr').textContent = e.message; }
+  btn.disabled = false; btn.textContent = 'Make audio';
+};
+
+
 
 /* ---------------- upload ---------------- */
 $('#uDrop').onclick = () => { if (!busy) $('#uFile').click(); };
@@ -569,7 +1917,7 @@ async function uploadFile(file){
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase().slice(0,5);
     const title = $('#uTitle').value.trim() || file.name.replace(/\.[^.]+$/, '');
     prog('Starting…', 0);
-    const { jobId } = await retry(() => api('createJob', { title, source:'upload', mime:file.type, ext, language:$('#uLang').value, share:$('#uShare').value }));
+    const { jobId } = await retry(() => api('createJob', { title, source:'upload', mime:file.type, ext, language:$('#uLang').value, share:$('#uShare').value, kind:$('#uKind').value }));
     for (let i = 0; i < parts; i++) {
       const data = await blobToBase64(file.slice(i * PART_SIZE, (i + 1) * PART_SIZE));
       await retry(() => api('uploadPart', { jobId, index:i, data }));
@@ -579,10 +1927,12 @@ async function uploadFile(file){
     prog('Uploaded! It is now in line for transcription.', 100);
     $('#uTitle').value = '';
     toast('Uploaded');
-    setTimeout(() => { $('#uProg').classList.add('hidden'); if (!$('#vUpload').classList.contains('hidden')) show('vList'); }, 1500);
+    setTimeout(() => { $('#uProg').classList.add('hidden'); if (!$('#vUpload').classList.contains('hidden')) { loadJobs(); show('vLib'); }; }, 1500);
   } catch (e) { prog('Upload failed: ' + e.message, 0); }
   busy = false;
 }
+
+
 
 /* ---------------- live recording ---------------- */
 let rec = null;
@@ -617,7 +1967,7 @@ async function startRec(){
   const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
   const title = $('#rTitle').value.trim() || 'Recording ' + new Date().toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
   let jobId;
-  try { ({ jobId } = await retry(() => api('createJob', { title, source:'live', mime:type, ext, language:$('#rLang').value, share:$('#rShare').value }))); }
+  try { ({ jobId } = await retry(() => api('createJob', { title, source:'live', mime:type, ext, language:$('#rLang').value, share:$('#rShare').value, kind:$('#rKind').value }))); }
   catch (e) { stream.getTracks().forEach(t => t.stop()); return toast(e.message); }
 
   busy = true;
@@ -668,12 +2018,12 @@ async function stopRec(){
     if (r.failed) throw r.failed;
     await retry(() => api('finishJob', { jobId:r.jobId, parts:r.part, duration }), 5);
     toast('Saved! It is now in line for transcription.');
-    resetRecUI(); show('vList');
+    resetRecUI(); loadJobs(); show('vLib');
   } catch (e) {
     $('#rInfo').textContent = 'Could not finish saving: ' + e.message + '. Check your internet, then tap "Stop & save" again.';
     r.stopping = false; $('#rStop').disabled = false;
     $('#rStop').onclick = async () => { $('#rStop').disabled = true;
-      try { await flush(); await retry(() => api('finishJob', { jobId:r.jobId, duration })); toast('Saved!'); resetRecUI(); show('vList'); }
+      try { await flush(); await retry(() => api('finishJob', { jobId:r.jobId, duration })); toast('Saved!'); resetRecUI(); loadJobs(); show('vLib'); }
       catch (err) { $('#rInfo').textContent = 'Still failing: ' + err.message; $('#rStop').disabled = false; } };
     return;
   }
@@ -708,15 +2058,18 @@ function startCaptions(){
   r.sr = sr;
   try { sr.start(); } catch(e){}
 }
+
 window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------------- start ---------------- */
 (async () => {
   const pub = new URLSearchParams(location.search).get('s');
-  if (pub) { $('#tabs').classList.add('hidden'); return openJob(null, pub); }
-  if (!token) return show('vAuth');
+  if (pub) { document.body.classList.add('public'); $('#shell').classList.remove('hidden'); return openJob(null, pub); }
+  if (!token) { $('#vAuth').classList.remove('hidden'); return; }
   signedIn(store.get('ghs_name') || '');
-  try { const me = await api('me'); $('#who').textContent = me.name; store.set('ghs_name', me.name); setAdmin(me.isAdmin); } catch (e) {}
+  const deep = new URLSearchParams(location.search).get('j');
+  if (deep) { history.replaceState(null, '', SITE); openJob(deep); }
+  refreshMe();
 })();
 </script>
 </body>

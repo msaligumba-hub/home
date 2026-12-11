@@ -66,22 +66,24 @@ const I = {
   atom:'<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
   car:'<path d="M5 17h14M3 17v-4l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/><path d="M3 13h18"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/>',
   play:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M10 8.5v7l6-3.5z"/>'
 };
 const D = [
   ['GH Song Book','songbook','music',['#f472b6','#db2777','rgba(236,72,153,.55)'],'Lyrics and chords for a worship team, with set lists and follow mode.','Name <code>Demo Leader</code> · PIN <code>1234</code>'],
   ['GH 201 Files','files201','folder',['#fbbf24','#d97706','rgba(245,158,11,.5)'],'Member records, membership form, birthday and anniversary greetings.','User <code>admin</code> · password <code>demo1234</code>'],
   ['GH Scribe','ghscribe','mic',['#38bdf8','#0284c7','rgba(14,165,233,.55)'],'Transcripts with summaries and action items, plus sharing.','Email <code>demo@ghscribe.app</code> · password <code>demo1234</code>'],
+  ['GH Meet','../meet/','video',['#2dd4bf','#0d9488','rgba(20,184,166,.5)'],'Video calls by link, with chat, recording, live transcript and breakout rooms.','No login needed · start a call and share the link'],
   ['Project Cyrus','cyrus','building',['#34d399','#059669','rgba(16,185,129,.5)'],'Building fund collections and pledge summary.','Access code <code>ADMIN1</code>'],
   ['GHDTC Enrollment','enroll','cap',['#fb923c','#ea580c','rgba(249,115,22,.5)'],'Student records, IDs and tuition payments.','Admin code <code>111111</code>'],
   ['The Laundry Clinic','laundry','basket',['#22d3ee','#0891b2','rgba(6,182,212,.5)'],'Laundry shop orders, payments and daily cash report.','Admin code <code>111111</code>'],
-  ['Karman Detailing','karman','car',['#f43f5e','#be123c','rgba(244,63,94,.55)'],'Car detailing slot booking with a staff bookings board.','Studio PIN <code>1234</code>'],
+  ['Karman Detailing','karman','car',['#f43f5e','#be123c','rgba(244,63,94,.55)'],'Car detailing slot booking with a staff bookings board.','Studio code <code>123456</code> (studio page)'],
   ['Study Desk','https://studydesk.marksph.art','book',['#818cf8','#4f46e5','rgba(99,102,241,.55)'],'AI study helper: turns notes into flashcards and quizzes.','No login needed · your own private space'],
   ['Study Space','https://studyspace.marksph.art','atom',['#a3e635','#65a30d','rgba(132,204,22,.5)'],'Study space with lessons, quizzes and a 3D human body.','No login needed · your own private space'],
   ['GHFlix','ghflix','play',['#f87171','#dc2626','rgba(239,68,68,.55)'],'A Netflix-style family video library.','Code <code>12345678</code>']
 ];
 document.getElementById('grid').innerHTML = D.map(([n,p,ic,c,d,l]) => `
-  <a class="tile" href="${/^https?:/.test(p) ? p : p + '/'}">
+  <a class="tile" href="${/^https?:|\/$/.test(p) ? p : p + '/'}">
     <div class="ico" style="--c1:${c[0]};--c2:${c[1]};--glow:${c[2]}"><svg viewBox="0 0 24 24">${I[ic]}</svg></div>
     <div><h3>${n}</h3><p>${d}</p><div class="login">${l}</div></div>
   </a>`).join('');
