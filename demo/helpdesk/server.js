@@ -616,12 +616,20 @@ function checkInbox() {
         if (seen.indexOf(mid) >= 0 || done >= INBOX_MAX_PER_RUN) return;
         if (Math.floor(m.getDate().getTime() / 1000) < since) return;
         seen.push(mid);
+        // One email sent to both help addresses can arrive twice (for example once by an alias, once by a group).
+        // Both copies carry the same Message-ID, so the second copy is skipped.
+        const rfc = String(m.getHeader('Message-ID') || '').trim();
+        if (rfc) {
+          const key = 'r:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, rfc.toLowerCase())).slice(0, 12);
+          if (seen.indexOf(key) >= 0) { out.skipped++; return; }
+          seen.push(key);
+        }
         done++;
         try { out[inboxMessage_(th, m, help, me)]++; }
         catch (e) { out.skipped++; console.error('Email ticket failed: ' + e); }
       });
     });
-    p.setProperty('INBOX_SEEN', JSON.stringify(seen.slice(-300)));
+    p.setProperty('INBOX_SEEN', JSON.stringify(seen.slice(-400)));
     if (done < INBOX_MAX_PER_RUN) p.setProperty('INBOX_LAST', String(startedAt));   // else pick up the rest next run
   } finally { cache.remove('inbox_running'); }
   return out;
