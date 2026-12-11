@@ -11,7 +11,8 @@ window.__server = (function () {
  * 1. Create a new Google Sheet (for example "GH Helpdesk"), then open Extensions > Apps Script.
  * 2. Paste this file into Code.gs and save.
  * 3. Choose "setup" in the function menu and click Run (approve the permissions).
- * 4. Back in the Google Sheet, reload it, then use Helpdesk > Set login codes.
+ * 4. Back in the Google Sheet, reload it, then use Helpdesk > Set Google sign-in key
+ *    (see the README for making the key), and add your team on the Team tab.
  * 5. In Apps Script: Deploy > New deployment > Web app.
  *      Execute as: Me    Who has access: Anyone
  *    Copy the Web app URL (it ends in /exec) into config.js of the app.
@@ -25,7 +26,9 @@ const APP_URL = 'https://help.marksph.art';   // where the app lives; emails lin
 const PHOTO_MAX_BYTES = 4 * 1024 * 1024;     // largest photo a person can attach
 
 /* ---------- Sheets and lists ---------- */
-const SH = { TICKETS: 'Tickets', UPDATES: 'Updates', LOG: 'Log' };
+const SH = { TICKETS: 'Tickets', UPDATES: 'Updates', LOG: 'Log', TEAM: 'Team' };
+const TEAM_HEADERS = ['Email', 'Name', 'Role (admin or team)'];
+const SESSION_DAYS = 14;   // how long a sign-in lasts on a device
 const STATUSES = ['New', 'Open', 'In progress', 'Waiting', 'Resolved', 'Closed'];
 const OPEN_STATUSES = ['New', 'Open', 'In progress', 'Waiting'];
 const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'];
@@ -58,6 +61,7 @@ function setup() {
   u.getRange(1, 1, u.getMaxRows(), U_HEADERS.length).setNumberFormat('@');
   u.setColumnWidth(U_COLS.indexOf('text') + 1, 380);
   sheet_(SH.LOG, ['Date', 'Who', 'Action', 'Ticket', 'Details']);
+  teamSheet_();
   photoFolder_();                 // asks for Google Drive permission now
   MailApp.getRemainingDailyQuota(); // asks for email permission now
   if (!ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === 'dailyTidy')) {
@@ -84,7 +88,8 @@ function sheet_(name, headers) {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Helpdesk')
-    .addItem('Set login codes', 'setCodes')
+    .addItem('Open the team list', 'openTeam')
+    .addItem('Set Google sign-in key', 'setSignInKey')
     .addItem('Sign out every device', 'signOutAll')
     .addSeparator()
     .addItem('Turn on AI summaries', 'setAiKey')
@@ -92,20 +97,62 @@ function onOpen() {
     .addToUi();
 }
 
-function setCodes() {
+/* ---------- Who can sign in: the Team tab ----------
+   Each row is one person: their Google email, the name the team sees, and admin or team.
+   Delete a row to take someone's access away; they are signed out at once. */
+
+function teamSheet_() {
+  const sh = sheet_(SH.TEAM, TEAM_HEADERS);
+  if (sh.getLastRow() < 2) {
+    const me = Session.getEffectiveUser().getEmail();
+    if (me) sh.appendRow([me, '', 'admin']);
+  }
+  sh.setColumnWidth(1, 260);
+  return sh;
+}
+
+function team_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('team');
+  if (hit) return JSON.parse(hit);
+  const sh = SpreadsheetApp.getActive().getSheetByName(SH.TEAM);
+  const out = {};
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(r => {
+      const email = String(r[0] || '').trim().toLowerCase();
+      if (!isEmail_(email)) return;
+      out[email] = { name: text_(r[1], 40), role: /admin/i.test(String(r[2])) ? 'admin' : 'team' };
+    });
+  }
+  cache.put('team', JSON.stringify(out), 60);
+  return out;
+}
+
+function onEdit(e) {
+  // Changes on the Team tab count right away
+  if (e && e.range && e.range.getSheet().getName() === SH.TEAM) CacheService.getScriptCache().remove('team');
+}
+
+function openTeam() {
+  const sh = teamSheet_();
+  SpreadsheetApp.getActive().setActiveSheet(sh);
+  CacheService.getScriptCache().remove('team');
+}
+
+function setSignInKey() {
   const ui = SpreadsheetApp.getUi();
-  const a = ui.prompt('Set login codes', 'New ADMIN code (6 digits). The admin can also change Settings:', ui.ButtonSet.OK_CANCEL);
-  if (a.getSelectedButton() !== ui.Button.OK) return;
-  const s = ui.prompt('Set login codes', 'New TEAM code (6 digits), for everyone who handles tickets:', ui.ButtonSet.OK_CANCEL);
-  if (s.getSelectedButton() !== ui.Button.OK) return;
-  const admin = a.getResponseText().trim(), team = s.getResponseText().trim();
-  if (!/^[0-9]{6}$/.test(admin) || !/^[0-9]{6}$/.test(team)) return ui.alert('Each code must be exactly 6 digits. Nothing was changed.');
-  if (admin === team) return ui.alert('The admin and team codes must be different. Nothing was changed.');
+  const r = ui.prompt('Set Google sign-in key', 'Paste the Client ID from Google Cloud (it ends in .apps.googleusercontent.com):', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const id = r.getResponseText().trim();
+  if (!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id)) return ui.alert('That doesn\'t look like a Google Client ID. Nothing was changed.');
   const p = PropertiesService.getScriptProperties();
-  p.setProperties({ ADMIN_CODE: admin, TEAM_CODE: team });
+  p.setProperty('GOOGLE_CLIENT_ID', id);
+  ['ADMIN_CODE', 'TEAM_CODE'].forEach(k => p.deleteProperty(k));   // the old shared codes no longer work
   p.setProperty('SESSIONS', '{}');
-  log_(null, 'Login codes changed', '', '');
-  ui.alert('Login codes saved. Everyone needs to log in again with the new code.');
+  teamSheet_();
+  CacheService.getScriptCache().remove('team');
+  log_(null, 'Google sign-in key set', '', '');
+  ui.alert('Google sign-in is on. Everyone on the Team tab can now sign in with their Google account. Add your team there: their email, a name, and admin or team.');
 }
 
 function signOutAll() {
@@ -164,42 +211,54 @@ function saveSettings(token, s) {
   return clean;
 }
 
-/* ---------- Team login ----------
-   Each device logs in with the admin or team code and a name. It gets a pass (token)
-   that lasts 60 days, or until the codes change. */
+/* ---------- Team sign-in ----------
+   People sign in with Google on the app's page. The page sends Google's signed note (an ID token);
+   the server asks Google to check it, then looks the email up on the Team tab. The device gets a
+   pass (token) that lasts SESSION_DAYS, and stops working as soon as the person leaves the Team tab. */
 
 function sessions_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('SESSIONS') || '{}'); } catch (e) { return {}; }
 }
 
-function login(code, name) {
-  code = String(code || '').trim();
-  name = text_(name, 40);
+function googleUser_(credential, clientId) {
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(credential || '')), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  const j = JSON.parse(res.getContentText());
+  const okIssuer = j.iss === 'accounts.google.com' || j.iss === 'https://accounts.google.com';
+  const verified = j.email_verified === true || j.email_verified === 'true';
+  if (j.aud !== clientId || !okIssuer || !verified || Number(j.exp) * 1000 < Date.now()) return null;
+  return { email: String(j.email || '').toLowerCase(), name: text_(j.name, 40) };
+}
+
+function loginGoogle(credential) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('loginFails') || 0);
-  if (fails >= 8) throw new Error('Too many wrong codes. Please wait 10 minutes and try again.');
+  if (fails >= 12) throw new Error('Too many sign-in tries. Please wait 10 minutes and try again.');
   const p = PropertiesService.getScriptProperties();
-  const admin = p.getProperty('ADMIN_CODE') || '', team = p.getProperty('TEAM_CODE') || '';
-  if (!admin) throw new Error('Login codes are not set yet. In the Google Sheet, use Helpdesk > Set login codes.');
-  const role = code === admin ? 'admin' : (team && code === team ? 'team' : '');
-  if (!role) {
+  const clientId = p.getProperty('GOOGLE_CLIENT_ID') || '';
+  if (!clientId) throw new Error('Google sign-in isn’t set up yet. In the Google Sheet, use Helpdesk > Set Google sign-in key.');
+  const g = googleUser_(credential, clientId);
+  if (!g) { cache.put('loginFails', String(fails + 1), 600); throw new Error('Google couldn’t confirm that sign-in. Please try again.'); }
+  const member = team_()[g.email];
+  if (!member) {
     cache.put('loginFails', String(fails + 1), 600);
-    throw new Error('Wrong code');
+    log_({ who: g.email }, 'Sign-in refused (not on the Team tab)', '', '');
+    throw new Error(g.email + ' isn’t on the helpdesk team. Ask your helpdesk admin to add it to the Team tab.');
   }
-  if (!name) throw new Error('Please type your name.');
+  const name = member.name || g.name || g.email.split('@')[0];
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
     const all = sessions_(), now = Date.now();
-    Object.keys(all).forEach(k => { if (now - all[k].at > 60 * 864e5) delete all[k]; });
+    Object.keys(all).forEach(k => { if (now - all[k].at > SESSION_DAYS * 864e5 || !all[k].email) delete all[k]; });
     const token = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-    all[token] = { role: role, who: name, at: now };
+    all[token] = { role: member.role, who: name, email: g.email, at: now };
     p.setProperty('SESSIONS', JSON.stringify(all));
     // Add the person to the team list so tickets can be assigned to them
     const s = settings_();
     if (s.team.indexOf(name) < 0) { s.team.push(name); p.setProperty('SETTINGS', JSON.stringify(s)); }
-    log_({ who: name }, 'Logged in', '', role);
-    return { token: token, role: role, who: name };
+    log_({ who: name }, 'Signed in', '', g.email);
+    return { token: token, role: member.role, who: name, email: g.email };
   } finally {
     lock.releaseLock();
   }
@@ -218,7 +277,10 @@ function logout(token) {
 
 function session_(token, adminOnly) {
   const s = sessions_()[String(token || '')];
-  if (!s || Date.now() - s.at > 60 * 864e5) throw new Error('LOGIN_REQUIRED');
+  if (!s || !s.email || Date.now() - s.at > SESSION_DAYS * 864e5) throw new Error('LOGIN_REQUIRED');
+  const member = team_()[s.email];
+  if (!member) throw new Error('LOGIN_REQUIRED');   // taken off the Team tab
+  s.role = member.role;
   if (adminOnly && s.role !== 'admin') throw new Error('Only the admin can do this.');
   return s;
 }
@@ -227,7 +289,8 @@ function session_(token, adminOnly) {
 
 function getPublicInfo() {
   const s = settings_();
-  return { orgName: s.orgName, intro: s.intro, categories: s.categories };
+  return { orgName: s.orgName, intro: s.intro, categories: s.categories,
+    googleClientId: PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID') || '' };
 }
 
 function submitTicket(f) {
@@ -578,7 +641,7 @@ function doGet() {
 
 const API_ = () => ({
   getPublicInfo: getPublicInfo, submitTicket: submitTicket, trackTicket: trackTicket, requesterReply: requesterReply,
-  getPublicPhoto: getPublicPhoto, login: login, logout: logout, getBoard: getBoard, getTicket: getTicket, getPhoto: getPhoto,
+  getPublicPhoto: getPublicPhoto, loginGoogle: loginGoogle, logout: logout, getBoard: getBoard, getTicket: getTicket, getPhoto: getPhoto,
   updateTicket: updateTicket, addUpdate: addUpdate, createTicket: createTicket, saveSettings: saveSettings,
   summarizeTicket: summarizeTicket, ping: () => true
 });
@@ -704,5 +767,5 @@ function firstName_(n) {
 }
 function iso_(d) { return d.toISOString(); }
 
-;return { addUpdate: typeof addUpdate !== "undefined" ? addUpdate : undefined, addUpdateRow_: typeof addUpdateRow_ !== "undefined" ? addUpdateRow_ : undefined, aiKey_: typeof aiKey_ !== "undefined" ? aiKey_ : undefined, allTickets_: typeof allTickets_ !== "undefined" ? allTickets_ : undefined, checkCode_: typeof checkCode_ !== "undefined" ? checkCode_ : undefined, checkPublic_: typeof checkPublic_ !== "undefined" ? checkPublic_ : undefined, clearAiKey: typeof clearAiKey !== "undefined" ? clearAiKey : undefined, createTicket: typeof createTicket !== "undefined" ? createTicket : undefined, create_: typeof create_ !== "undefined" ? create_ : undefined, dailyTidy: typeof dailyTidy !== "undefined" ? dailyTidy : undefined, doGet: typeof doGet !== "undefined" ? doGet : undefined, doPost: typeof doPost !== "undefined" ? doPost : undefined, find_: typeof find_ !== "undefined" ? find_ : undefined, firstName_: typeof firstName_ !== "undefined" ? firstName_ : undefined, getBoard: typeof getBoard !== "undefined" ? getBoard : undefined, getPhoto: typeof getPhoto !== "undefined" ? getPhoto : undefined, getPublicInfo: typeof getPublicInfo !== "undefined" ? getPublicInfo : undefined, getPublicPhoto: typeof getPublicPhoto !== "undefined" ? getPublicPhoto : undefined, getTicket: typeof getTicket !== "undefined" ? getTicket : undefined, isEmail_: typeof isEmail_ !== "undefined" ? isEmail_ : undefined, iso_: typeof iso_ !== "undefined" ? iso_ : undefined, log_: typeof log_ !== "undefined" ? log_ : undefined, login: typeof login !== "undefined" ? login : undefined, logout: typeof logout !== "undefined" ? logout : undefined, mail_: typeof mail_ !== "undefined" ? mail_ : undefined, notifyTeam_: typeof notifyTeam_ !== "undefined" ? notifyTeam_ : undefined, onOpen: typeof onOpen !== "undefined" ? onOpen : undefined, parseSummary_: typeof parseSummary_ !== "undefined" ? parseSummary_ : undefined, photoFolder_: typeof photoFolder_ !== "undefined" ? photoFolder_ : undefined, photo_: typeof photo_ !== "undefined" ? photo_ : undefined, requesterReply: typeof requesterReply !== "undefined" ? requesterReply : undefined, rows_: typeof rows_ !== "undefined" ? rows_ : undefined, savePhoto_: typeof savePhoto_ !== "undefined" ? savePhoto_ : undefined, saveSettings: typeof saveSettings !== "undefined" ? saveSettings : undefined, session_: typeof session_ !== "undefined" ? session_ : undefined, sessions_: typeof sessions_ !== "undefined" ? sessions_ : undefined, setAiKey: typeof setAiKey !== "undefined" ? setAiKey : undefined, setCodes: typeof setCodes !== "undefined" ? setCodes : undefined, setRow_: typeof setRow_ !== "undefined" ? setRow_ : undefined, settings_: typeof settings_ !== "undefined" ? settings_ : undefined, setup: typeof setup !== "undefined" ? setup : undefined, sheet_: typeof sheet_ !== "undefined" ? sheet_ : undefined, signOutAll: typeof signOutAll !== "undefined" ? signOutAll : undefined, submitTicket: typeof submitTicket !== "undefined" ? submitTicket : undefined, summarizeTicket: typeof summarizeTicket !== "undefined" ? summarizeTicket : undefined, teamTo_: typeof teamTo_ !== "undefined" ? teamTo_ : undefined, text_: typeof text_ !== "undefined" ? text_ : undefined, trackLink_: typeof trackLink_ !== "undefined" ? trackLink_ : undefined, trackTicket: typeof trackTicket !== "undefined" ? trackTicket : undefined, uniq_: typeof uniq_ !== "undefined" ? uniq_ : undefined, updateTicket: typeof updateTicket !== "undefined" ? updateTicket : undefined, updates_: typeof updates_ !== "undefined" ? updates_ : undefined, AI_MODEL: typeof AI_MODEL !== "undefined" ? AI_MODEL : undefined, AI_SCHEMA: typeof AI_SCHEMA !== "undefined" ? AI_SCHEMA : undefined, API_: typeof API_ !== "undefined" ? API_ : undefined, APP_URL: typeof APP_URL !== "undefined" ? APP_URL : undefined, DEFAULT_SETTINGS: typeof DEFAULT_SETTINGS !== "undefined" ? DEFAULT_SETTINGS : undefined, OPEN_STATUSES: typeof OPEN_STATUSES !== "undefined" ? OPEN_STATUSES : undefined, PHOTO_MAX_BYTES: typeof PHOTO_MAX_BYTES !== "undefined" ? PHOTO_MAX_BYTES : undefined, PRIORITIES: typeof PRIORITIES !== "undefined" ? PRIORITIES : undefined, SH: typeof SH !== "undefined" ? SH : undefined, STATUSES: typeof STATUSES !== "undefined" ? STATUSES : undefined, T_COLS: typeof T_COLS !== "undefined" ? T_COLS : undefined, T_HEADERS: typeof T_HEADERS !== "undefined" ? T_HEADERS : undefined, U_COLS: typeof U_COLS !== "undefined" ? U_COLS : undefined, U_HEADERS: typeof U_HEADERS !== "undefined" ? U_HEADERS : undefined };
+;return { addUpdate: typeof addUpdate !== "undefined" ? addUpdate : undefined, addUpdateRow_: typeof addUpdateRow_ !== "undefined" ? addUpdateRow_ : undefined, aiKey_: typeof aiKey_ !== "undefined" ? aiKey_ : undefined, allTickets_: typeof allTickets_ !== "undefined" ? allTickets_ : undefined, checkCode_: typeof checkCode_ !== "undefined" ? checkCode_ : undefined, checkPublic_: typeof checkPublic_ !== "undefined" ? checkPublic_ : undefined, clearAiKey: typeof clearAiKey !== "undefined" ? clearAiKey : undefined, createTicket: typeof createTicket !== "undefined" ? createTicket : undefined, create_: typeof create_ !== "undefined" ? create_ : undefined, dailyTidy: typeof dailyTidy !== "undefined" ? dailyTidy : undefined, doGet: typeof doGet !== "undefined" ? doGet : undefined, doPost: typeof doPost !== "undefined" ? doPost : undefined, find_: typeof find_ !== "undefined" ? find_ : undefined, firstName_: typeof firstName_ !== "undefined" ? firstName_ : undefined, getBoard: typeof getBoard !== "undefined" ? getBoard : undefined, getPhoto: typeof getPhoto !== "undefined" ? getPhoto : undefined, getPublicInfo: typeof getPublicInfo !== "undefined" ? getPublicInfo : undefined, getPublicPhoto: typeof getPublicPhoto !== "undefined" ? getPublicPhoto : undefined, getTicket: typeof getTicket !== "undefined" ? getTicket : undefined, googleUser_: typeof googleUser_ !== "undefined" ? googleUser_ : undefined, isEmail_: typeof isEmail_ !== "undefined" ? isEmail_ : undefined, iso_: typeof iso_ !== "undefined" ? iso_ : undefined, log_: typeof log_ !== "undefined" ? log_ : undefined, loginGoogle: typeof loginGoogle !== "undefined" ? loginGoogle : undefined, logout: typeof logout !== "undefined" ? logout : undefined, mail_: typeof mail_ !== "undefined" ? mail_ : undefined, notifyTeam_: typeof notifyTeam_ !== "undefined" ? notifyTeam_ : undefined, onEdit: typeof onEdit !== "undefined" ? onEdit : undefined, onOpen: typeof onOpen !== "undefined" ? onOpen : undefined, openTeam: typeof openTeam !== "undefined" ? openTeam : undefined, parseSummary_: typeof parseSummary_ !== "undefined" ? parseSummary_ : undefined, photoFolder_: typeof photoFolder_ !== "undefined" ? photoFolder_ : undefined, photo_: typeof photo_ !== "undefined" ? photo_ : undefined, requesterReply: typeof requesterReply !== "undefined" ? requesterReply : undefined, rows_: typeof rows_ !== "undefined" ? rows_ : undefined, savePhoto_: typeof savePhoto_ !== "undefined" ? savePhoto_ : undefined, saveSettings: typeof saveSettings !== "undefined" ? saveSettings : undefined, session_: typeof session_ !== "undefined" ? session_ : undefined, sessions_: typeof sessions_ !== "undefined" ? sessions_ : undefined, setAiKey: typeof setAiKey !== "undefined" ? setAiKey : undefined, setRow_: typeof setRow_ !== "undefined" ? setRow_ : undefined, setSignInKey: typeof setSignInKey !== "undefined" ? setSignInKey : undefined, settings_: typeof settings_ !== "undefined" ? settings_ : undefined, setup: typeof setup !== "undefined" ? setup : undefined, sheet_: typeof sheet_ !== "undefined" ? sheet_ : undefined, signOutAll: typeof signOutAll !== "undefined" ? signOutAll : undefined, submitTicket: typeof submitTicket !== "undefined" ? submitTicket : undefined, summarizeTicket: typeof summarizeTicket !== "undefined" ? summarizeTicket : undefined, teamSheet_: typeof teamSheet_ !== "undefined" ? teamSheet_ : undefined, teamTo_: typeof teamTo_ !== "undefined" ? teamTo_ : undefined, team_: typeof team_ !== "undefined" ? team_ : undefined, text_: typeof text_ !== "undefined" ? text_ : undefined, trackLink_: typeof trackLink_ !== "undefined" ? trackLink_ : undefined, trackTicket: typeof trackTicket !== "undefined" ? trackTicket : undefined, uniq_: typeof uniq_ !== "undefined" ? uniq_ : undefined, updateTicket: typeof updateTicket !== "undefined" ? updateTicket : undefined, updates_: typeof updates_ !== "undefined" ? updates_ : undefined, AI_MODEL: typeof AI_MODEL !== "undefined" ? AI_MODEL : undefined, AI_SCHEMA: typeof AI_SCHEMA !== "undefined" ? AI_SCHEMA : undefined, API_: typeof API_ !== "undefined" ? API_ : undefined, APP_URL: typeof APP_URL !== "undefined" ? APP_URL : undefined, DEFAULT_SETTINGS: typeof DEFAULT_SETTINGS !== "undefined" ? DEFAULT_SETTINGS : undefined, OPEN_STATUSES: typeof OPEN_STATUSES !== "undefined" ? OPEN_STATUSES : undefined, PHOTO_MAX_BYTES: typeof PHOTO_MAX_BYTES !== "undefined" ? PHOTO_MAX_BYTES : undefined, PRIORITIES: typeof PRIORITIES !== "undefined" ? PRIORITIES : undefined, SESSION_DAYS: typeof SESSION_DAYS !== "undefined" ? SESSION_DAYS : undefined, SH: typeof SH !== "undefined" ? SH : undefined, STATUSES: typeof STATUSES !== "undefined" ? STATUSES : undefined, TEAM_HEADERS: typeof TEAM_HEADERS !== "undefined" ? TEAM_HEADERS : undefined, T_COLS: typeof T_COLS !== "undefined" ? T_COLS : undefined, T_HEADERS: typeof T_HEADERS !== "undefined" ? T_HEADERS : undefined, U_COLS: typeof U_COLS !== "undefined" ? U_COLS : undefined, U_HEADERS: typeof U_HEADERS !== "undefined" ? U_HEADERS : undefined };
 })();

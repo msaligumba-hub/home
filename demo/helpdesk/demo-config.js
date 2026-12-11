@@ -1,19 +1,32 @@
+// Made-up people for the demo's pretend Google sign-in. The last one isn't on the Team tab.
+const DEMO_CLIENT = '123456789012-demo.apps.googleusercontent.com';
+const DEMO_PEOPLE = [
+  { email: 'mark@example.com', name: 'Mark', role: 'admin' },
+  { email: 'joy@example.com', name: 'Joy', role: 'team' },
+  { email: 'paolo@example.com', name: 'Paolo', role: 'team' },
+  { email: 'liza@example.com', name: 'Ate Liza', role: 'team' },
+  { email: 'visitor@example.com', name: 'Visitor', role: '' }
+];
 window.DEMO = {
   key: 'demo_helpdesk',
   api: 'https://script.google.com/macros/s/DEMO_HELPDESK/exec',
   storageKeys: ['hd_'],
   openFirst: true,
-  hint: 'Send a request on the first page, then open <b>Team login</b> and use admin code <code>111111</code> or team code <code>222222</code> with any name. Open a ticket and press <b>Summarize with AI</b>: in this demo a simple stand-in writes the summary, while the real app asks Claude. Names and emails are made up; no emails are sent.',
+  hint: 'Send a request on the first page, then open <b>Team login</b> and press <b>Sign in with Google</b>. In this demo you pick a made-up account: Mark is the admin, the others are team members, and the last one shows what happens to someone who isn\u2019t on the team list. Open a ticket and press <b>Summarize with AI</b>: in this demo a simple stand-in writes the summary, while the real app asks Claude. Names and emails are made up; no emails are sent.',
   seed() {
     const S = window.__server;
-    PropertiesService.getScriptProperties().setProperties({ ADMIN_CODE: '111111', TEAM_CODE: '222222', AI_KEY: 'sk-ant-demo-not-a-real-key-0000000000' });
+    PropertiesService.getScriptProperties().setProperties({ GOOGLE_CLIENT_ID: DEMO_CLIENT, AI_KEY: 'sk-ant-demo-not-a-real-key-0000000000' });
     S.setup();
     const P = PropertiesService.getScriptProperties();
+    const teamTab = SpreadsheetApp.getActive().getSheetByName('Team');
+    teamTab.deleteRows(2, Math.max(1, teamTab.getLastRow() - 1));
+    DEMO_PEOPLE.filter(x => x.role).forEach(x => teamTab.appendRow([x.email, x.name, x.role]));
+    CacheService.getScriptCache().remove('team');
     const st = JSON.parse(P.getProperty('SETTINGS'));
     st.team = ['Mark', 'Joy', 'Paolo', 'Ate Liza'];
     st.notifyEmails = 'helpdesk@example.com';
     P.setProperty('SETTINGS', JSON.stringify(st));
-    const tok = who => { const t = 'demo-' + who; const all = JSON.parse(P.getProperty('SESSIONS') || '{}'); all[t] = { role: 'team', who, at: Date.now() }; P.setProperty('SESSIONS', JSON.stringify(all)); return t; };
+    const tok = who => { const t = 'demo-' + who; const all = JSON.parse(P.getProperty('SESSIONS') || '{}'); all[t] = { role: 'team', who, email: DEMO_PEOPLE.find(x => x.name === who).email, at: Date.now() }; P.setProperty('SESSIONS', JSON.stringify(all)); return t; };
     const H = 3600e3, now = Date.now();
     const at = h => new Date(now - h * H).toISOString();
     // [hoursAgo, name, email, phone, category, priority, subject, details, source]
@@ -85,7 +98,7 @@ window.DEMO = {
       }
     } finally { window.Date = RealDate; }
     P.setProperty('SESSIONS', '{}');
-    CacheService.getScriptCache().removeAll(['submits', 'loginFails', 'trackFails']);
+    CacheService.getScriptCache().removeAll(['submits', 'loginFails', 'trackFails', 'team']);
   }
 };
 
@@ -120,6 +133,13 @@ window.DEMO = {
   }
   const fake = {
     fetch(url, opt) {
+      const ti = String(url).match(/^https:\/\/oauth2\.googleapis\.com\/tokeninfo\?id_token=(.*)$/);
+      if (ti) {   // stands in for Google checking a sign-in
+        const m = decodeURIComponent(ti[1]).match(/^demo-signin\.(.+)$/);
+        const p = m && DEMO_PEOPLE.find(x => x.email === m[1]);
+        const body = p ? JSON.stringify({ iss: 'https://accounts.google.com', aud: DEMO_CLIENT, email: p.email, email_verified: 'true', name: p.name, exp: String(Math.floor(Date.now() / 1000) + 3600) }) : '{"error":"invalid_token"}';
+        return { getResponseCode: () => (p ? 200 : 400), getContentText: () => body };
+      }
       if (!/^https:\/\/api\.anthropic\.com\//.test(url)) throw new Error('The demo does not connect to other websites.');
       const out = standIn(JSON.parse(opt.payload));
       const res = JSON.stringify({ type: 'message', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }] });
@@ -129,4 +149,35 @@ window.DEMO = {
   };
   // The pretend Google services load after this file and would replace UrlFetchApp, so keep this one in place.
   Object.defineProperty(window, 'UrlFetchApp', { configurable: true, get: () => fake, set: () => {} });
+})();
+
+
+// The demo can't use real Google sign-in, so this stand-in draws a button that lets the visitor pick
+// one of the made-up accounts above. The helpdesk's own code then checks it the same way as a real one.
+(function () {
+  let cb = null;
+  function choose() {
+    const back = document.createElement('div');
+    back.style.cssText = 'position:fixed;inset:0;background:rgba(10,17,32,.55);display:grid;place-items:center;z-index:9999;padding:16px';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:var(--card,#fff);color:var(--ink,#0f1b33);border-radius:14px;padding:20px;width:min(360px,100%);box-shadow:0 20px 50px rgba(0,0,0,.35);font:14px/1.4 Inter,system-ui,sans-serif';
+    box.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:4px">Choose an account</div><div style="color:var(--mute,#5b6782);margin-bottom:12px">Demo only: these are made-up Google accounts.</div>' +
+      DEMO_PEOPLE.map(p => `<button type="button" data-e="${p.email}" style="display:flex;width:100%;text-align:left;gap:10px;align-items:center;padding:10px;border:1px solid var(--line,#e2e7ef);border-radius:10px;background:transparent;color:inherit;margin-bottom:8px;cursor:pointer;font:inherit"><span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#1a3a6e;color:#fff;font-weight:700">${p.name[0]}</span><span><b>${p.name}</b><br><span style="color:var(--mute,#5b6782)">${p.email}${p.role ? (p.role === 'admin' ? ' · admin' : '') : ' · not on the team'}</span></span></button>`).join('') +
+      '<button type="button" data-x style="width:100%;padding:8px;border:0;background:transparent;color:var(--mute,#5b6782);cursor:pointer;font:inherit">Cancel</button>';
+    back.appendChild(box); document.body.appendChild(back);
+    back.onclick = e => {
+      const b = e.target.closest('button');
+      if (e.target === back || (b && b.hasAttribute('data-x'))) return back.remove();
+      if (b && b.dataset.e) { back.remove(); cb && cb({ credential: 'demo-signin.' + b.dataset.e }); }
+    };
+  }
+  window.google = { accounts: { id: {
+    initialize(o) { cb = o.callback; },
+    renderButton(el, o) {
+      const dark = o && o.theme === 'filled_black';
+      el.innerHTML = `<button type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;height:42px;padding:0 22px;border-radius:999px;border:1px solid ${dark ? '#5f6368' : '#dadce0'};background:${dark ? '#131314' : '#fff'};color:${dark ? '#e3e3e3' : '#1f1f1f'};font:500 14px Inter,system-ui,sans-serif;cursor:pointer;width:${(o && o.width) || 300}px"><span style="font-weight:800;color:#4285f4">G</span>Sign in with Google</button>`;
+      el.firstChild.onclick = choose;
+    },
+    disableAutoSelect() {}, prompt() {}, cancel() {}
+  } } };
 })();

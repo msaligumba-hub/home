@@ -189,11 +189,9 @@ textarea.in{min-height:120px;resize:vertical;line-height:1.45}
   <form id="loginForm" class="card" style="width:min(420px,100%);padding:30px;position:relative" novalidate>
     <button type="button" class="btn sm ghost thm lgThm" aria-label="Switch light or dark mode"></button>
     <div class="lgHead"><img class="logo" src="logo.png" alt="Greater Heights IT Helpdesk logo"><h2>Team sign in</h2><p>Greater Heights IT Helpdesk</p></div>
-    <div class="fld"><label class="f" for="lName">Your name</label><input class="in" id="lName" autocomplete="name" maxlength="40"></div>
-    <div class="fld"><label class="f" for="lCode">Team code</label><input class="in mono" id="lCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="letter-spacing:.3em;font-size:20px"></div>
-    <div class="fld" id="lApiBox" hidden><label class="f" for="lApi">Server link</label><input class="in" id="lApi" placeholder="https://script.google.com/macros/s/…/exec"><p class="hint">Paste the Web app URL from Apps Script once. It's saved on this device.</p></div>
+    <p class="lgSub">Sign in with your Google account. Only people on the helpdesk team list can get in.</p>
+    <div id="gWrap" aria-live="polite"><div id="gBtn"></div><p class="hint" id="gWait" hidden>Signing you in…</p></div>
     <p class="err" id="lErr" role="alert"></p>
-    <button class="btn pri" style="width:100%" id="lBtn">Log in</button>
     <p class="foot" style="margin-top:18px"><a href="#/">Back to the request page</a></p>
   </form>
 </section>
@@ -369,7 +367,7 @@ label.f{font-size:13.5px;font-weight:600;color:light-dark(#2a3650,#c9d2e6)}
 .lgHead{text-align:center;margin-bottom:24px}
 .lgHead .logo{width:88px;height:88px;object-fit:contain;display:block;margin:0 auto 14px}
 .lgHead h2{font-size:22px}.lgHead p{margin:4px 0 0;color:var(--mute);font-size:14px}
-#lBtn{min-height:44px}
+.lgSub{text-align:center;color:var(--mute);font-size:14px;margin:4px 0 18px}#gWrap{display:grid;justify-items:center;min-height:48px;gap:8px}#gWrap.busy #gBtn{opacity:.5;pointer-events:none}#lErr{text-align:center}
 
 /* the desk: sidebar layout */
 .app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100dvh}
@@ -502,7 +500,7 @@ function ago(iso){if(!iso)return'';const s=(Date.now()-new Date(iso))/1000;if(s<
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 
 /* ---------- the server ---------- */
-let API=String(window.HELPDESK_API||'').trim()||localStorage.getItem('hd_api')||'';
+const API=String(window.HELPDESK_API||'').trim();
 async function api(fn,...args){
   if(!API)throw{code:'noapi',message:'The helpdesk isn’t connected to its server yet.'};
   let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})})}catch{throw{code:'net',message:'Can’t reach the helpdesk. Check your internet and try again.'}}
@@ -534,7 +532,7 @@ async function route(){
   window.scrollTo(0,0);
 }
 function show(v){$('#pubView').hidden=v!=='pub';$('#loginView').hidden=v!=='login';$('#deskView').hidden=v!=='desk';if(v!=='desk')$('#drawer').hidden=true;
-  if(v==='login'){$('#lApiBox').hidden=!!API;$('#lName').value=localStorage.getItem('hd_name')||'';setTimeout(()=>($('#lName').value?$('#lCode'):$('#lName')).focus(),50)}}
+  if(v==='login')showLogin()}
 function applyInfo(){$('#orgName').textContent=info.orgName;$('#intro').textContent=info.intro;document.title=info.orgName+' Helpdesk';
   $('#rCat').innerHTML=info.categories.map(c=>`<option>${esc(c)}</option>`).join('')}
 window.addEventListener('hashchange',route);
@@ -577,14 +575,23 @@ function renderTrack(){$('#tNum').textContent=tr.id;const s=$('#tStatus');s.clas
 $('#tReplyForm').onsubmit=async e=>{e.preventDefault();const t=$('#tReply').value;if(!t.trim())return;const b=e.target.querySelector('button');b.disabled=true;$('#tErr').textContent='';
   try{const code=tr.code;tr=await api('requesterReply',tr.id,code,t);tr.code=code;$('#tReply').value='';renderTrack();toast('Message sent')}catch(x){$('#tErr').textContent=msgOf(x)}finally{b.disabled=false}};
 
-/* ---------- team login ---------- */
-$('#loginForm').onsubmit=async e=>{e.preventDefault();const err=$('#lErr');err.textContent='';
-  if(!API){const u=$('#lApi').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){err.textContent='Paste the Web app URL from Apps Script. It ends in /exec.';return}API=u;localStorage.setItem('hd_api',u)}
-  const name=$('#lName').value.trim(),code=$('#lCode').value.trim();if(!name){err.textContent='Please type your name.';return}if(!/^\d{6}$/.test(code)){err.textContent='The code has 6 digits.';return}
-  const b=$('#lBtn');b.disabled=true;
-  try{auth=await api('login',code,name);localStorage.setItem('hd_auth',JSON.stringify(auth));localStorage.setItem('hd_name',name);$('#lCode').value='';route()}
-  catch(x){err.textContent=x.message==='Wrong code'?'That code isn’t right. Try again.':msgOf(x)}finally{b.disabled=false}};
-$('#outBtn').onclick=async()=>{const t=auth&&auth.token;auth=null;localStorage.removeItem('hd_auth');board=null;try{await api('logout',t)}catch{}location.hash='#/desk';route()};
+/* ---------- team login: Google sign-in ---------- */
+let gisLoad=null,gisFor='';
+function loadGis(){if(window.google&&google.accounts&&google.accounts.id)return Promise.resolve();
+  if(!gisLoad)gisLoad=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{gisLoad=null;no()};document.head.appendChild(s)});return gisLoad}
+async function showLogin(){const err=$('#lErr');err.textContent='';
+  if(!API){err.textContent='The helpdesk isn’t connected to its server yet.';return}
+  if(!info){try{info=await api('getPublicInfo');applyInfo()}catch(e){err.textContent=msgOf(e);return}}
+  if(!info.googleClientId){err.textContent='Google sign-in isn’t set up yet. In the Google Sheet, use Helpdesk > Set Google sign-in key.';return}
+  try{await loadGis()}catch{err.textContent='Couldn’t load Google sign-in. Check your internet and try again.';return}
+  if(gisFor!==info.googleClientId){google.accounts.id.initialize({client_id:info.googleClientId,callback:onGoogle,auto_select:false,cancel_on_tap_outside:true,itp_support:true});gisFor=info.googleClientId}
+  drawGoogle()}
+function drawGoogle(){if($('#loginView').hidden||!gisFor||!window.google)return;const el=$('#gBtn');el.innerHTML='';
+  google.accounts.id.renderButton(el,{type:'standard',theme:isDark()?'filled_black':'outline',size:'large',text:'signin_with',shape:'pill',logo_alignment:'center',width:Math.min(340,$('#loginForm').clientWidth-64)})}
+async function onGoogle(r){const err=$('#lErr');err.textContent='';$('#gWrap').classList.add('busy');$('#gWait').hidden=false;
+  try{auth=await api('loginGoogle',r&&r.credential);localStorage.setItem('hd_auth',JSON.stringify(auth));route()}
+  catch(x){err.textContent=msgOf(x)}finally{$('#gWrap').classList.remove('busy');$('#gWait').hidden=true}}
+$('#outBtn').onclick=async()=>{const t=auth&&auth.token;auth=null;localStorage.removeItem('hd_auth');board=null;try{google.accounts.id.disableAutoSelect()}catch{}try{await api('logout',t)}catch{}location.hash='#/desk';route()};
 function relogin(){auth=null;localStorage.removeItem('hd_auth');board=null;toast('Please log in again.');show('login')}
 
 /* ---------- team: the board ---------- */
@@ -593,7 +600,7 @@ const SUN='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
   MOON='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 function paintTheme(){const d=isDark();document.querySelectorAll('.thm').forEach(b=>{b.innerHTML=(d?SUN:MOON)+'<span>'+(d?'Light':'Dark')+'</span>';b.title=d?'Switch to light mode':'Switch to dark mode'});
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0a1120':'#0f2549'}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d?'#0a1120':'#0f2549';if(typeof drawGoogle==='function')drawGoogle()}
 document.querySelectorAll('.thm').forEach(b=>b.onclick=()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('hd_theme',t)}catch(e){}paintTheme()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',paintTheme);paintTheme();
 async function loadBoard(quiet){

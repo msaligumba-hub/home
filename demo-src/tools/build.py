@@ -124,5 +124,5 @@ if 'karman' in APPS: build_karman()
 if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])
 if 'helpdesk' in APPS:
     # GH Helpdesk (repo helpdesk): its config.js holds the server link, which the demo points at the pretend one
-    build('helpdesk', 'helpdesk', 'apps-script/Code.gs', ['index.html'])
+    build('helpdesk', 'helpdesk', 'apps-script/Code.gs', ['index.html', 'config.js'])
     (OUT / 'helpdesk' / 'config.js').write_text("window.HELPDESK_API = 'https://script.google.com/macros/s/DEMO_HELPDESK/exec';\n")
