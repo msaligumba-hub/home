@@ -297,6 +297,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
 .upnext button.ic{width:34px;padding:0;display:grid;place-items:center;background:var(--bg2);color:var(--mute)}
 .upnext button svg{width:15px;height:15px}
 
+textarea.field,textarea{font:inherit;font-size:15px;line-height:1.45}
 .meets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .meet{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:16px;background:linear-gradient(140deg,rgba(139,92,246,.22),rgba(139,92,246,.08));border:1px solid rgba(139,92,246,.4)}
 .meet:hover{border-color:var(--vi);background:linear-gradient(140deg,rgba(139,92,246,.32),rgba(139,92,246,.12))}
@@ -747,7 +748,8 @@ function joinError(e){
   const t=(typ+' '+raw).toLowerCase();
   try{window.__ghmeetLastError={type:typ,msg:raw}}catch(x){}
   let m;
-  if(/meeting-full|full|max.*participants/.test(t))m='This meeting is full right now.';
+  if(/payment-method|payment method/.test(t))m='Calls can’t start yet because the church’s Daily account needs a payment method added in Daily’s billing settings.';
+  else if(/meeting-full|full|max.*participants/.test(t))m='This meeting is full right now.';
   else if(/no-room|not.*(exist|found)|no such room/.test(t))m='That meeting room couldn’t be found. It may have been removed in Daily.';
   else if(/ejected|eject/.test(t))m='You were removed from the meeting.';
   else if(/not-allowed|not allowed|private|token/.test(t))m='This meeting room is set to private in Daily, so it needs to be switched to public.';
