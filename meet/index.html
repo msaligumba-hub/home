@@ -742,11 +742,19 @@ async function connectMain(gen){
   catch(e){if(c===call)failJoin(joinError(e))}
 }
 function joinError(e){
-  const t=String((e&&(e.errorMsg||e.message||(e.error&&e.error.type)))||'').toLowerCase();
-  if(/full|max.*participants/.test(t))return'This meeting is full right now.';
-  if(/not.*(exist|found)|no such room/.test(t))return'That meeting room couldn’t be found. It may have been removed in Daily.';
-  if(/eject/.test(t))return'You were removed from the meeting.';
-  return'Couldn’t connect to the meeting. Check your internet, then try again.';
+  const typ=String((e&&e.error&&e.error.type)||(e&&e.type)||'').toLowerCase();
+  const raw=String((e&&(e.errorMsg||e.message||(e.error&&e.error.msg)))||'');
+  const t=(typ+' '+raw).toLowerCase();
+  try{window.__ghmeetLastError={type:typ,msg:raw}}catch(x){}
+  let m;
+  if(/meeting-full|full|max.*participants/.test(t))m='This meeting is full right now.';
+  else if(/no-room|not.*(exist|found)|no such room/.test(t))m='That meeting room couldn’t be found. It may have been removed in Daily.';
+  else if(/ejected|eject/.test(t))m='You were removed from the meeting.';
+  else if(/not-allowed|not allowed|private|token/.test(t))m='This meeting room is set to private in Daily, so it needs to be switched to public.';
+  else if(/exp-room|nbf-room/.test(t))m='This meeting room isn’t open at this time. Check its settings in Daily.';
+  else m='Couldn’t connect to the meeting. Check your internet, then try again.';
+  const code=(typ||raw).replace(/[^\w .:'-]/g,'').slice(0,80).trim();
+  return code?m+' (Daily said: '+code+')':m;
 }
 function failJoin(msg,ended){
   if(leaving)return;
