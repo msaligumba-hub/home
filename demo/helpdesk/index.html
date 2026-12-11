@@ -600,7 +600,7 @@ function renderBoard(){
   L.sort((a,b)=>(rank[a.priority]-rank[b.priority])||(new Date(a.created)-new Date(b.created)));
   if(view==='board'){
     const cols=filter==='done'?['Resolved','Closed']:COLS;
-    $('#boardBox').innerHTML=`<div class="board" style="grid-template-columns:repeat(${cols.length},minmax(230px,1fr))">`+cols.map(c=>{const items=L.filter(t=>t.status===c);if(c==='Resolved'&&filter==='open')items.splice(0,items.length,...items.filter(t=>t.resolvedAt&&new Date(t.resolvedAt)>week));
+    $('#boardBox').innerHTML=`<div class="board" style="grid-template-columns:repeat(${cols.length},minmax(196px,1fr))">`+cols.map(c=>{const items=L.filter(t=>t.status===c);if(c==='Resolved'&&filter==='open')items.splice(0,items.length,...items.filter(t=>t.resolvedAt&&new Date(t.resolvedAt)>week));
       return `<div class="col" data-s="${c}"><h3><span>${c==='Waiting'?'Waiting on requester':c}</span><span class="pill ${stCls(c)}">${items.length}</span></h3>${items.map(card).join('')||'<p class="empty">Nothing here</p>'}</div>`}).join('')+'</div>';
   }else{
     const rows=filter==='open'?L.filter(t=>t.status!=='Closed'):L;
