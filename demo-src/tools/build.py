@@ -122,3 +122,7 @@ if 'laundry' in APPS: build('laundry', 'LaundyClinic', None, ['index.html'])
 if 'ghflix' in APPS: build_ghflix()
 if 'karman' in APPS: build_karman()
 if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])
+if 'helpdesk' in APPS:
+    # GH Helpdesk (repo helpdesk): its config.js holds the server link, which the demo points at the pretend one
+    build('helpdesk', 'helpdesk', 'apps-script/Code.gs', ['index.html'])
+    (OUT / 'helpdesk' / 'config.js').write_text("window.HELPDESK_API = 'https://script.google.com/macros/s/DEMO_HELPDESK/exec';\n")
