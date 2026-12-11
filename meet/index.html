@@ -234,6 +234,16 @@ label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:
 .asg .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
 .asg .pn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .asg select{height:36px;border-radius:10px;padding:0 8px;font-size:14px;width:auto}
+.rnames{display:grid;gap:8px}
+.rname{display:flex;gap:8px;align-items:center}
+.rname .num{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:rgba(139,92,246,.2);color:var(--vi2);font-weight:700;font-size:13px;flex:none}
+.rname .field{height:42px;font-size:15px}
+.rname .del{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--mute);flex:none}
+.rname .del svg{width:16px;height:16px}
+.addroom{margin-top:8px;height:40px;padding:0 14px;border-radius:12px;background:rgba(139,92,246,.14);color:var(--vi2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.addroom svg{width:16px;height:16px}
+.rm .ri input{width:100%;background:transparent;border:1px solid transparent;border-radius:8px;padding:1px 6px;margin-left:-7px;font-weight:700;font-size:15px}
+.rm .ri input:hover,.rm .ri input:focus{border-color:var(--line);background:var(--bg2)}
 .mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 .mfoot .btn{height:46px}
 .mnote{font-size:13px;color:var(--dim);margin:10px 0 0}
@@ -1111,11 +1121,13 @@ $('txSave').onclick=()=>{
 
 
 // ---------- breakout rooms ----------
-function roomName(k){return k?'Room '+k:'Main room'}
+function cleanRoom(v,k){return String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,30)||'Room '+k}
+function roomName(k){return k?(bo&&bo.names&&bo.names[k-1])||'Room '+k:'Main room'}
+function namesFrom(arr,n){const a=Array.isArray(arr)?arr:[];return Array.from({length:n},(_,i)=>cleanRoom(a[i],i+1))}
 function roomCode(k){return k?mainRoom+'-r'+k:mainRoom}
 function fmtLeft(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function boLeft(){return bo&&bo.ends?bo.ends-Date.now():0}
-function boPublic(){return{n:bo.n,left:bo.ends?Math.max(0,bo.ends-Date.now()):0,open:!!bo.open}}
+function boPublic(){return{n:bo.n,names:bo.names,left:bo.ends?Math.max(0,bo.ends-Date.now()):0,open:!!bo.open}}
 function refreshHost(){const b=$('bRooms');if(!b)return;const h=amHost();b.classList.toggle('hidden',!h);b.classList.toggle('on',h&&!!bo&&!!bo.open)}
 function setRoomLabel(){$('roomLabel').textContent=DEMO?(curRoomNo?roomName(curRoomNo)+' · Sunday planning':'Sunday planning'):(curRoomNo?roomName(curRoomNo)+' · '+mainRoom:mainRoom||room)}
 function addMark(text){transcript.push({mark:true,name:'',text,ts:Date.now()});$('txEmpty')&&$('txEmpty').remove();const d=document.createElement('div');d.className='sys';d.textContent=text;$('txLines').appendChild(d)}
@@ -1171,14 +1183,14 @@ function mainPeople(){
   if(DEMO)return demoAll.filter(p=>(p.boRoom|0)===0).map(p=>({id:p.id,name:p.name}));
   return [...peers.values()].filter(p=>p.tile).map(p=>({id:p.id,name:p.name}));
 }
-function openRooms(n,assign,minutes){
-  bo={n,open:true,ends:minutes?Date.now()+minutes*60000:0,assign:{},closing:0,iHost:true};
+function openRooms(n,assign,minutes,names){
+  bo={n,names:namesFrom(names,n),open:true,ends:minutes?Date.now()+minutes*60000:0,assign:{},closing:0,iHost:true};
   for(const [id,a] of assign)bo.assign[id]=a;
   const plain={};for(const [id,a] of assign)plain[id]=a.room;
   if(DEMO){for(const p of demoAll)p.boRoom=(bo.assign[p.id]||{}).room|0;demoMove(curRoomNo,true)}
-  else broadcast({t:'bo-start',n,left:minutes?minutes*60000:0,assign:plain});
-  addSys('You opened '+n+' breakout rooms'+(minutes?' for '+minutes+' minutes':'')+'.');
-  toast(n+' breakout rooms are open');
+  else broadcast({t:'bo-start',n,names:bo.names,left:minutes?minutes*60000:0,assign:plain});
+  addSys('You opened '+n+' breakout room'+(n===1?'':'s')+(minutes?' for '+minutes+' minutes':'')+': '+bo.names.join(', ')+'.');
+  toast(n===1?'1 breakout room is open':n+' breakout rooms are open');
   startBoTick();refreshBo();refreshHost();renderBo();
 }
 function closeRooms(auto){
@@ -1189,6 +1201,9 @@ function closeRooms(auto){
   addSys(auto?'The breakout time is up.':'You closed the breakout rooms.');
   startClosing(secs);renderBo();refreshHost();
 }
+function pushRooms(){if(!DEMO)ctlSend({t:'bo-state',...boPublic()});setRoomLabel();refreshBo()}
+function renameRoom(k,v){if(!bo||!bo.open||k<1||k>bo.n)return;const nv=cleanRoom(v,k);if(nv===bo.names[k-1])return;bo.names[k-1]=nv;pushRooms();toast('Room renamed to '+nv)}
+function addRoom(){if(!bo||!bo.open)return;if(bo.n>=10)return toast('You can have up to 10 rooms.');bo.n++;bo.names.push('Room '+bo.n);pushRooms();renderBo();toast(bo.names[bo.n-1]+' added')}
 function sendAll(text){
   text=String(text||'').trim().slice(0,300);if(!text)return false;
   if(!DEMO)ctlSend({t:'bo-msg',text});
@@ -1206,9 +1221,9 @@ function moveOne(id,k){
 function boFromHost(hostId,d){
   const n=Math.max(1,Math.min(20,Number(d.n)|0)),left=Math.max(0,Math.min(6*3600000,Number(d.left)||0));
   const isNew=!bo||bo.hostId!==hostId||!bo.open;
-  bo={n,open:d.open!==false,ends:left?Date.now()+left:0,hostId,closing:0};
+  bo={n,names:namesFrom(d.names,n),open:d.open!==false,ends:left?Date.now()+left:0,hostId,closing:0};
   if(!ctlHost||!ctlHost.open||ctlHost.peer!==hostId)openCtl(hostId);
-  startBoTick();refreshBo();
+  startBoTick();setRoomLabel();refreshBo();
   if(d.t==='bo-start'){
     const mine=d.assign&&typeof d.assign==='object'?Number(d.assign[peer.id])|0:0;
     bo.mine=mine>0&&mine<=n?mine:0;
@@ -1225,7 +1240,7 @@ function openCtl(hostId){
     if(d.t==='bo-msg'){const t=String(d.text||'').slice(0,300).trim();if(t){hostToast(t);addSys('Message from the host: '+t)}}
     else if(d.t==='bo-end'){if(bo&&bo.open){toast('The host is bringing everyone back to the main room.');startClosing(Math.max(3,Math.min(60,Number(d.in)|0||15)))}}
     else if(d.t==='bo-move'){const k=Number(d.to)|0;if(bo&&bo.open&&k>=0&&k<=bo.n&&k!==curRoomNo){toast('The host moved you to '+roomName(k));moveTo(k)}}
-    else if(d.t==='bo-state'){const left=Math.max(0,Number(d.left)||0);if(bo){bo.ends=left?Date.now()+left:0;refreshBo()}}
+    else if(d.t==='bo-state'){const left=Math.max(0,Number(d.left)||0);if(bo){bo.ends=left?Date.now()+left:0;const n=Math.max(1,Math.min(20,Number(d.n)|0||bo.n));bo.n=n;bo.names=namesFrom(d.names||bo.names,n);setRoomLabel();refreshBo()}}
   });
   c.on('close',()=>{if(c!==ctlHost)return;ctlHost=null;if(bo&&bo.open){toast('The host left. You can stay or go back to the main room.');bo.hostGone=true;refreshBo()}});
   c.on('error',()=>{});
@@ -1266,7 +1281,7 @@ function refreshBo(){
     sub.textContent=amHost()?'You’re visiting':'';
     btn(amHost()?'Back to main room':'Main room',()=>moveTo(0));
   } else if(amHost()){
-    sub.textContent=bo.n+' rooms';btn('Manage',()=>openBoModal());
+    sub.textContent=bo.n===1?'1 room':bo.n+' rooms';btn('Manage',()=>openBoModal());
   } else {
     const sel=document.createElement('select');sel.className='field';sel.setAttribute('aria-label','Pick a room');
     for(let k=1;k<=bo.n;k++){const o=document.createElement('option');o.value=k;o.textContent=roomName(k);sel.appendChild(o)}
@@ -1300,12 +1315,15 @@ function renderBo(open){
       const inK=ppl.filter(p=>p.room===k).map(p=>p.name);
       if(curRoomNo===k)inK.unshift('You');
       const r=el('div','rm'+(curRoomNo===k?' here':''));const ri=el('div','ri');
-      ri.append(el('b',null,roomName(k)),el('small',null,inK.length?inK.join(', '):'No one yet'));
+      if(k){const ni=el('input');ni.value=roomName(k);ni.maxLength=30;ni.setAttribute('aria-label','Name of room '+k);ni.onchange=()=>{renameRoom(k,ni.value);ni.value=roomName(k)};ni.onkeydown=e=>{if(e.key==='Enter')ni.blur()};ri.append(ni)}else ri.append(el('b',null,roomName(k)));
+      ri.append(el('small',null,inK.length?inK.join(', '):'No one yet'));
       r.appendChild(ri);
       if(curRoomNo!==k){const j=el('button',null,k?'Join':'Go back');j.type='button';j.onclick=()=>{moveTo(k);renderBo()};r.appendChild(j)}
       list.appendChild(r);
     }
     card.appendChild(list);
+    if(bo.n<10){const ar=el('button','addroom');ar.type='button';ar.innerHTML='<svg><use href="#i-plus"/></svg>';ar.append('Add a room');ar.onclick=addRoom;card.appendChild(ar)}
+    card.appendChild(el('p','mnote','Tap a room’s name to rename it. Everyone sees the new name.'));
     const mv=ppl.filter(p=>!p.pending);
     if(mv.length){
       card.appendChild(el('label','mlbl','Move someone'));
@@ -1325,14 +1343,24 @@ function renderBo(open){
     return;
   }
   if(bo&&bo.closing){sub.textContent='Everyone is coming back to the main room.';return}
-  const ppl=mainPeople();const d=boDraft||(boDraft={n:0,mode:'random',minutes:10,assign:{}});
-  if(!d.n)d.n=Math.max(2,Math.min(10,Math.ceil(ppl.length/3)||2));
+  const ppl=mainPeople();const d=boDraft||(boDraft={names:null,mode:'random',minutes:10,assign:{}});
+  if(!d.names){const n0=Math.max(2,Math.min(10,Math.ceil(ppl.length/3)||2));d.names=Array.from({length:n0},(_,i)=>'Room '+(i+1))}
+  d.n=d.names.length;
+  const dn=k=>cleanRoom(d.names[k-1],k);
   sub.textContent='Split people into smaller groups. You stay in the main room and can visit any room.';
-  card.appendChild(el('label','mlbl','How many rooms'));
-  const nsel=el('select','field');nsel.setAttribute('aria-label','How many rooms');
-  for(let k=2;k<=10;k++){const o=el('option',null,k+' rooms');o.value=k;nsel.appendChild(o)}
-  nsel.value=d.n;nsel.onchange=()=>{d.n=Number(nsel.value);for(const id in d.assign)if(d.assign[id]>d.n)d.assign[id]=0;renderBo(true)};
-  card.appendChild(nsel);
+  card.appendChild(el('label','mlbl','Rooms ('+d.n+')'));
+  const rn=el('div','rnames');
+  d.names.forEach((nm,i)=>{
+    const row=el('div','rname');row.append(el('span','num',String(i+1)));
+    const inp=el('input','field');inp.value=nm;inp.maxLength=30;inp.placeholder='Room '+(i+1);inp.setAttribute('aria-label','Name of room '+(i+1));
+    inp.oninput=()=>{d.names[i]=inp.value};inp.onchange=()=>{d.names[i]=inp.value;if(d.mode==='hand')renderBo(true)};
+    row.appendChild(inp);
+    if(d.names.length>1){const del=el('button','del');del.type='button';del.setAttribute('aria-label','Remove '+dn(i+1));del.innerHTML='<svg><use href="#i-x"/></svg>';
+      del.onclick=()=>{d.names.splice(i,1);for(const id in d.assign){const a=d.assign[id];if(a===i+1)d.assign[id]=0;else if(a>i+1)d.assign[id]=a-1}renderBo(true)};row.appendChild(del)}
+    rn.appendChild(row);
+  });
+  card.appendChild(rn);
+  if(d.names.length<10){const ar=el('button','addroom');ar.type='button';ar.innerHTML='<svg><use href="#i-plus"/></svg>';ar.append('Add a room');ar.onclick=()=>{d.names.push('Room '+(d.names.length+1));renderBo(true);const ins=$('boCard').querySelectorAll('.rname .field');const last=ins[ins.length-1];if(last){last.focus();last.select()}};card.appendChild(ar)}
   card.appendChild(el('label','mlbl','How to split people'));
   const seg=el('div','seg');
   [['random','At random'],['hand','By hand']].forEach(([v,l])=>{const b=el('button',d.mode===v?'act':'',l);b.type='button';b.onclick=()=>{d.mode=v;renderBo(true)};seg.appendChild(b)});
@@ -1343,12 +1371,12 @@ function renderBo(open){
       if(!(p.id in d.assign))d.assign[p.id]=(i%d.n)+1;
       const li=el('li');li.append(dotEl(p.name),el('span','pn',p.name));
       const s2=el('select','field');s2.setAttribute('aria-label','Room for '+p.name);
-      for(let k=0;k<=d.n;k++){const o=el('option',null,k?roomName(k):'Stay in main');o.value=k;s2.appendChild(o)}
+      for(let k=0;k<=d.n;k++){const o=el('option',null,k?dn(k):'Stay in main');o.value=k;s2.appendChild(o)}
       s2.value=d.assign[p.id];s2.onchange=()=>{d.assign[p.id]=Number(s2.value)};li.appendChild(s2);ul.appendChild(li);
     });
     if(!ppl.length)ul.appendChild(el('li',null,'No one else is here yet.'));
     card.appendChild(ul);
-  } else card.appendChild(el('p','mnote',ppl.length?ppl.length+' people will be shared out across '+d.n+' rooms.':'No one else is here yet.'));
+  } else card.appendChild(el('p','mnote',ppl.length?ppl.length+(ppl.length===1?' person':' people')+' will be shared out across '+d.n+(d.n===1?' room.':' rooms.'):'No one else is here yet.'));
   card.appendChild(el('label','mlbl','Timer'));
   const tsel=el('select','field');tsel.setAttribute('aria-label','Timer');
   [[0,'No timer'],[5,'5 minutes'],[10,'10 minutes'],[15,'15 minutes'],[20,'20 minutes'],[30,'30 minutes'],[45,'45 minutes'],[60,'1 hour']].forEach(([v,l])=>{const o=el('option',null,l);o.value=v;tsel.appendChild(o)});
@@ -1361,7 +1389,7 @@ function renderBo(open){
     const assign=new Map();
     if(d.mode==='hand')people.forEach((p,i)=>assign.set(p.id,{name:p.name,room:Math.min(d.n,Math.max(0,(p.id in d.assign?d.assign[p.id]:(i%d.n)+1)|0))}));
     else{const sh=people.slice();for(let i=sh.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[sh[i],sh[j]]=[sh[j],sh[i]]}sh.forEach((p,i)=>assign.set(p.id,{name:p.name,room:(i%d.n)+1}))}
-    openRooms(d.n,assign,d.minutes);boDraft=null;renderBo(true);
+    openRooms(d.n,assign,d.minutes,d.names);boDraft=null;renderBo(true);
   };
   foot.append(cancel,go);card.appendChild(foot);
 }
@@ -1438,7 +1466,7 @@ if(DEMO){
   window.addEventListener('hashchange',()=>{if(location.hash==='#demo')return location.reload();if($('lobby').classList.contains('hidden'))return;lobbyFor(parseCode(location.hash))});
   initMedia();
 }
-window.__ghmeet={peers,get isLobby(){return isLobby},parseCode,get room(){return room},get roomNo(){return curRoomNo},get bo(){return bo},amHost:()=>amHost(),openRooms:(n,a,m)=>openRooms(n,new Map(Object.entries(a)),m),closeRooms,sendAll,moveTo,ctl};
+window.__ghmeet={peers,get isLobby(){return isLobby},parseCode,get room(){return room},get roomNo(){return curRoomNo},get bo(){return bo},amHost:()=>amHost(),openRooms:(n,a,m,names)=>openRooms(n,new Map(Object.entries(a)),m,names),renameRoom,addRoom,closeRooms,sendAll,moveTo,ctl};
 }
 </script>
 </body>
