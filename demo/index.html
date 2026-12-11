@@ -58,6 +58,8 @@ const I = {
   building:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>',
   cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
   basket:'<path d="M4 9h16l-1.5 10a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7z"/><path d="M8 9l4-6 4 6"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 7h7M9 11h5"/>',
+  atom:'<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
   play:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M10 8.5v7l6-3.5z"/>'
 };
 const D = [
@@ -66,10 +68,12 @@ const D = [
   ['Project Cyrus','cyrus','building',['#34d399','#059669','rgba(16,185,129,.5)'],'Building fund collections and pledge summary.','Access code <code>ADMIN1</code>'],
   ['GHDTC Enrollment','enroll','cap',['#fb923c','#ea580c','rgba(249,115,22,.5)'],'Student records, IDs and tuition payments.','Admin code <code>111111</code>'],
   ['The Laundry Clinic','laundry','basket',['#22d3ee','#0891b2','rgba(6,182,212,.5)'],'Laundry shop orders, payments and daily cash report.','Admin code <code>111111</code>'],
+  ['Study Desk','https://studydesk.marksph.art','book',['#818cf8','#4f46e5','rgba(99,102,241,.55)'],'AI study helper: turns notes into flashcards and quizzes.','No login needed · your own private space'],
+  ['Study Space','https://studyspace.marksph.art','atom',['#a3e635','#65a30d','rgba(132,204,22,.5)'],'Study space with lessons, quizzes and a 3D human body.','No login needed · your own private space'],
   ['GHFlix','ghflix','play',['#f87171','#dc2626','rgba(239,68,68,.55)'],'A Netflix-style family video library.','Code <code>12345678</code>']
 ];
 document.getElementById('grid').innerHTML = D.map(([n,p,ic,c,d,l]) => `
-  <a class="tile" href="${p}/">
+  <a class="tile" href="${/^https?:/.test(p) ? p : p + '/'}">
     <div class="ico" style="--c1:${c[0]};--c2:${c[1]};--glow:${c[2]}"><svg viewBox="0 0 24 24">${I[ic]}</svg></div>
     <div><h3>${n}</h3><p>${d}</p><div class="login">${l}</div></div>
   </a>`).join('');
