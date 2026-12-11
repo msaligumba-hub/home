@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html>
+<head><script src="demo-config.js"></script><script src="../shared/gas-shim.js"></script><script src="server.js"></script><script src="../shared/gas-boot.js"></script>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>GHFlix · Demo</title>
+<link rel="icon" type="image/svg+xml" href="https://ghflix.marksph.art/favicon.svg">
+<link rel="apple-touch-icon" href="https://ghflix.marksph.art/apple-touch-icon.png">
+<style>
+  :root{--bg:#060509;--panel:#13101b;--text:#f4f1fa;--muted:#a49cb8;--accent:#a855f7;--accent2:#7c3aed;--glow:#a855f766}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body.lock{overflow:hidden}
+
+  header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:22px;padding:14px 4vw;background:linear-gradient(#000d,#0000);transition:background .3s}
+  header.solid{background:#060509ee;backdrop-filter:blur(8px);border-bottom:1px solid #a855f722}
+  .logo{font-weight:900;font-size:24px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,#e9d5ff,#a855f7 45%,#6d28d9);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px var(--glow)}
+  nav{display:flex;align-items:center;gap:18px}
+  nav a{color:var(--muted);text-decoration:none;font-size:14px;cursor:pointer;white-space:nowrap}
+  nav a:hover{color:var(--text)}
+  .dd{position:relative}
+  .dd-menu{position:absolute;top:30px;left:-14px;display:none;min-width:420px;background:#0e0a16f7;border:1px solid #a855f744;
+           border-radius:8px;padding:14px 16px;box-shadow:0 18px 40px #000c,0 0 24px #a855f722;backdrop-filter:blur(8px)}
+  .dd-menu.open{display:block}
+  .dd-menu h5{margin:0 0 8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}
+  .dd-menu .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 18px;margin-bottom:12px}
+  .dd-menu .opts:last-child{margin-bottom:0}
+  .dd-menu .opt{color:#d9d2e6;font-size:14px;padding:6px 0;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+  .dd-menu .opt:hover{color:#fff}
+  .dd-menu .opt span{color:var(--muted);font-size:12px}
+  nav a.active{color:var(--text);font-weight:600}
+  .search{margin-left:auto;display:flex;gap:8px}
+  .search input{background:#0a0710cc;border:1px solid #3b2a5c;color:var(--text);padding:8px 12px;border-radius:4px;width:220px;font-size:14px}
+  .icon-btn{background:none;border:1px solid #3b2a5c;color:var(--muted);border-radius:4px;padding:6px 10px;cursor:pointer;font-size:14px}
+
+  .hero{height:72vh;min-height:420px;position:relative;display:flex;align-items:flex-end;padding:0 4vw 10vh;background-size:cover;background-position:center}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060509f2 0%,#1a0b2e99 45%,transparent 75%),linear-gradient(0deg,var(--bg) 0%,transparent 45%)}
+  .hero-content{position:relative;z-index:1;max-width:560px}
+  .hero .tag{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+  .hero h1{font-size:clamp(32px,5vw,58px);margin:8px 0 12px;line-height:1.05}
+  .hero-meta{color:#ccc;font-size:15px;margin:0 0 12px}
+  footer{color:#666;font-size:12px;text-align:center;padding:30px 4vw 40px}
+  .hero p{color:#ddd;line-height:1.5;margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+  .btn{border:0;border-radius:4px;padding:10px 22px;font-size:16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+  .btn.play{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;box-shadow:0 0 18px var(--glow)}
+  .btn.play:hover{filter:brightness(1.12)}
+  .btn.ghost{background:#ffffff14;color:#fff;margin-left:8px;border:1px solid #a855f755}
+  .btn.ghost:hover{background:#a855f733}
+
+  main{padding-bottom:60px}
+  .row{margin-top:30px;padding:0 4vw;position:relative}
+  .row h2{font-size:19px;margin:0 0 12px;padding-left:10px;border-left:3px solid var(--accent)}
+  .track{display:flex;gap:8px;overflow-x:auto;padding:8px 4vw 16px 0;scroll-behavior:smooth;scrollbar-width:none}
+  .track::-webkit-scrollbar{display:none}
+
+  .card{flex:0 0 auto;width:250px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;position:relative;cursor:pointer;background:var(--panel);transition:transform .2s,box-shadow .2s}
+  .card:hover{transform:scale(1.06);z-index:2;box-shadow:0 10px 30px #000c,0 0 0 2px var(--accent),0 0 22px var(--glow)}
+  .card img{width:100%;height:100%;object-fit:cover;display:block}
+  .card .fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font-weight:700;font-size:18px}
+  .card .label{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 8px;background:linear-gradient(transparent,#000e);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .page{padding:90px 4vw 0}
+  .page h2{margin:0 0 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .row .grid{padding:4px 0}
+  .grid .card{width:auto}
+  .empty{color:var(--muted);padding:20px 0}
+
+  .overlay{position:fixed;inset:0;background:#000c;z-index:50;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:4vh 12px}
+  .overlay.open{display:flex}
+  .modal{background:var(--panel);border:1px solid #a855f733;width:min(900px,100%);border-radius:8px;overflow:hidden;position:relative;box-shadow:0 20px 60px #000}
+  .close{position:absolute;top:10px;right:10px;z-index:5;width:36px;height:36px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:20px;cursor:pointer}
+  .screen{aspect-ratio:16/9;background:#000 center/cover no-repeat;position:relative;display:flex;align-items:flex-end;padding:24px}
+  .screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .screen .shade{position:absolute;inset:0;background:linear-gradient(0deg,var(--panel),transparent 60%)}
+  .screen .actions{position:relative;z-index:1}
+  .info{padding:4px 28px 28px}
+  .info h3{font-size:28px;margin:0 0 6px}
+  .meta{color:var(--muted);font-size:14px;margin-bottom:14px}
+  .meta b{color:#46d369}
+  .info p{line-height:1.6;color:#ddd;white-space:pre-wrap}
+  .more-like h4{margin:24px 0 10px}
+
+  .lockscreen{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 25%,#2e1065 0%,#0d0717 45%,#030205 100%);display:none;align-items:center;justify-content:center;padding:20px}
+  .lockscreen.open{display:flex}
+  .lockbox{width:min(380px,100%);text-align:center}
+  .lockbox .logo{font-size:34px;margin-bottom:28px;cursor:default}
+  .lockbox h2{margin:0 0 6px;font-size:22px}
+  .lockbox .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .lockbox input{width:100%;font-size:30px;letter-spacing:10px;text-align:center;padding:14px;border-radius:6px;border:1px solid #3b2a5c;background:#0a0710;color:#fff;font-family:ui-monospace,Consolas,monospace}
+  .lockbox input:focus{outline:2px solid var(--accent);border-color:transparent}
+  .lockbox .btn{width:100%;justify-content:center;margin-top:14px;background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;box-shadow:0 0 22px var(--glow)}
+  .lockbox .btn:disabled{opacity:.5;cursor:default}
+  .lockmsg{min-height:22px;margin-top:14px;font-size:14px;color:#ff7b7b}
+  .lockmsg.good{color:#46d369}
+  .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px;margin-top:10px}
+  /* Full-screen player */
+  .player{position:fixed;inset:0;z-index:80;background:#000;display:none;flex-direction:column}
+  .player.open{display:flex}
+  .pbar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:0 14px;background:linear-gradient(90deg,#0e0a16,#1a0b2e);border-bottom:1px solid #a855f733}
+  .pbar .ptitle{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+  .pbar .ppos{color:var(--muted);font-size:13px;white-space:nowrap}
+  .pbtn{background:#ffffff10;border:1px solid #a855f755;color:#fff;border-radius:6px;padding:7px 12px;font-size:14px;cursor:pointer;white-space:nowrap}
+  .pbtn:hover{background:#a855f733}
+  .pbtn.next{background:linear-gradient(135deg,#a855f7,#7c3aed);border:0}
+  .pbtn:disabled{opacity:.35;cursor:default}
+  .pframe{flex:1;position:relative}
+  .pframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .demo-video{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px}
+
+  /* Marathon list */
+  .badge{display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;line-height:18px;text-align:center}
+  .mhead{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:6px}
+  .mhead h2{margin:0;flex:1}
+  .msub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .mlist{display:flex;flex-direction:column;gap:8px;max-width:900px}
+  .mitem{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid #a855f722;border-radius:8px;padding:8px 12px 8px 8px}
+  .mitem.dragging{opacity:.4}
+  .mitem.over{border-color:var(--accent);box-shadow:0 0 14px var(--glow)}
+  .mnum{width:28px;text-align:center;font-weight:800;font-size:20px;color:var(--accent);cursor:grab}
+  .mthumb{width:120px;aspect-ratio:16/9;border-radius:5px;background:#000 center/cover;flex:0 0 auto}
+  .mtext{flex:1;min-width:0}
+  .mtext b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mtext span{color:var(--muted);font-size:13px}
+  .mbtns{display:flex;gap:6px}
+  .mbtns button{background:none;border:1px solid #3b2a5c;color:var(--muted);border-radius:5px;width:34px;height:32px;cursor:pointer;font-size:15px}
+  .mbtns button:hover{color:#fff;border-color:var(--accent)}
+  @media (max-width:700px){ .mthumb{width:80px} .pbar .ppos{display:none} .pbtn{padding:7px 9px} }
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:#14101df5;border:1px solid #a855f766;
+         border-radius:10px;padding:12px 16px;display:none;align-items:center;gap:12px;box-shadow:0 12px 30px #000c,0 0 20px #a855f733;font-size:14px;max-width:92vw}
+  .toast.open{display:flex}
+  .toast a,.spot a{color:var(--accent);cursor:pointer;text-decoration:underline}
+  .toast input,.spot input{width:96px;background:#0a0710;border:1px solid #3b2a5c;color:#fff;border-radius:5px;padding:6px 8px;font-size:14px}
+  .toast button,.spot button{background:var(--accent);border:0;color:#fff;border-radius:5px;padding:6px 10px;cursor:pointer}
+  .spot{color:var(--muted);font-size:13px;margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pbarline{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff22}
+  .pbarline i{display:block;height:100%;background:var(--accent)}
+  .loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:var(--muted)}
+  .spinner{width:44px;height:44px;border:4px solid #2a1f3d;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  @media (max-width:700px){
+    header{flex-wrap:wrap;gap:10px 16px}
+    .search{margin-left:0;width:100%}
+    .search input{flex:1}
+    .dd-menu{min-width:280px;left:-60px}
+    .dd-menu .opts{grid-template-columns:1fr}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .search input{width:140px}
+    .card{width:180px}
+    .hero{height:60vh}
+    .info{padding:4px 18px 20px}
+  }
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="logo" id="logo" onclick="showHome()">GHFlix</div>
+  <nav>
+    <a id="navHome" class="active" onclick="showHome()">Home</a>
+    <div class="dd">
+      <a id="navGenre" onclick="toggleGenres(event)">Genres ▾</a>
+      <div class="dd-menu" id="genreMenu"></div>
+    </div>
+    <a id="navList" onclick="showMyList()">My List</a>
+    <a id="navMarathon" onclick="showMarathon()">Marathon<span class="badge" id="mBadge" hidden></span></a>
+  </nav>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search titles…" oninput="onSearch(this.value)">
+    <button class="icon-btn" title="Check Drive for new movies" onclick="load(true)">⟳</button>
+    <button class="icon-btn" title="Lock the site" onclick="lockSite()">🔒</button>
+  </div>
+</header>
+
+<div class="lockscreen" id="lockScreen">
+  <form class="lockbox" onsubmit="unlock(event)">
+    <div class="logo" id="lockLogo">GHFlix</div>
+    <h2>Enter today's code</h2>
+    <p class="sub">A new code is emailed to you every morning.</p>
+    <input id="codeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="••••••••" aria-label="Access code">
+    <button class="btn" id="unlockBtn" type="submit">Unlock</button>
+    <div class="lockmsg" id="lockMsg"></div>
+    <button class="linkbtn" type="button" onclick="emailNewCode()">Email me a new code</button>
+  </form>
+</div>
+
+<div class="loading" id="loading"><div class="spinner"></div><div>Loading your movies…</div></div>
+<main id="main"></main>
+
+<footer id="credit"></footer>
+
+<div class="toast" id="toast"></div>
+
+<div class="player" id="player">
+  <div class="pbar">
+    <button class="pbtn" onclick="closePlayer()">← Back</button>
+    <div class="ptitle" id="pTitle"></div>
+    <span class="ppos" id="pPos"></span>
+    <button class="pbtn" id="pPrev" onclick="playStep(-1)">⏮ Previous</button>
+    <button class="pbtn next" id="pNext" onclick="playStep(1)">Next movie ⏭</button>
+    <button class="pbtn" title="Full screen" onclick="goFullscreen()">⛶</button>
+  </div>
+  <div class="pframe" id="pFrame"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+  // ---------- Data ----------
+  let LIB = null, ALL = [];
+  const DEMO = { appName: 'GHFlix', categories: [
+    { name: 'Recently Recorded', items: [
+      { id:null, title:'Christmas Program', year:'2026', genres:['Family'], runtime:95, description:'Our nursery and kinder kids performing at the year-end program.', added:Date.now(), category:'Recently Recorded' },
+      { id:null, title:'Family Day', description:'Games, food and fun.', added:Date.now()-864e5, category:'Recently Recorded' },
+      { id:null, title:'Moving Up Ceremony', description:'', added:Date.now()-2*864e5, category:'Recently Recorded' } ] },
+    { name: 'Kids', items: ['Bible Stories Vol 1','Bible Stories Vol 2','Sing Along','Counting Fun','Story Time'].map((t,i)=>({id:null,title:t,description:'',genres:['Animation','Family'],added:Date.now()-i*1e8,category:'Kids'})) },
+    { name: 'Worship Nights', items: ['Night of Praise','Youth Camp Highlights','Anniversary Service','Prayer Night'].map((t,i)=>({id:null,title:t,description:'',genres:['Music','Documentary'],added:Date.now()-i*2e8,category:'Worship Nights'})) }
+  ]};
+
+  const $ = s => document.querySelector(s);
+  const thumb = (id, w) => 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + (w || 640);
+  // Picture order: your own image in Drive > TMDB banner > TMDB poster > Drive's video preview
+  const imgFor = (m, w) => {
+    if (m.poster) return thumb(m.poster, w);
+    if (w >= 1000 && m.backdropBig) return m.backdropBig;
+    if (m.backdrop) return m.backdrop;
+    if (m.tmdbPoster) return m.tmdbPoster;
+    return m.id ? thumb(m.id, w) : null;
+  };
+  const metaLine = m => [
+    m.year,
+    m.rating ? '★ ' + m.rating : '',
+    m.runtime ? Math.floor(m.runtime / 60) + 'h ' + (m.runtime % 60) + 'm' : '',
+    (m.genres || []).slice(0, 3).join(', ')
+  ].filter(Boolean).join('  •  ');
+  const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const gradient = s => 'linear-gradient(135deg,hsl(' + (255 + hue(s) % 50) + ',60%,' + (22 + hue(s) % 12) + '%),hsl(' + (270 + hue(s) % 30) + ',70%,7%))';
+
+  // ---------- Code lock ----------
+  // The page can run in two places:
+  //  - on ghflix.marksph.art (GitHub): talks to the script anonymously through API_URL,
+  //    so it works no matter which Google accounts are signed in
+  //  - on the script.google.com link: uses google.script.run as before
+  const API_URL = '';
+  const IN_APPS_SCRIPT = !!(window.google && google.script && google.script.run);
+  const LIVE = false; // demo: sample titles only, never the real library
+
+  function call(action, ...args) {
+    if (IN_APPS_SCRIPT) {
+      return new Promise((resolve, reject) =>
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[action](...args));
+    }
+    return fetch(API_URL, {
+      method: 'POST',
+      credentials: 'omit',            // never send Google sign-in cookies
+      redirect: 'follow',
+      body: JSON.stringify({ action: action, args: args })
+    }).then(r => r.json()).then(d => { if (d.error) throw new Error(d.error); return d.result; });
+  }
+  let TOKEN = null;
+  try { TOKEN = sessionStorage.getItem('mvToken'); } catch (e) {}
+  const saveToken = t => { TOKEN = t; try { t ? sessionStorage.setItem('mvToken', t) : sessionStorage.removeItem('mvToken'); } catch (e) {} };
+
+  function showLock(msg, good) {
+    $('#loading').style.display = 'none';
+    $('#main').innerHTML = '';
+    closeModal();
+    $('#lockScreen').classList.add('open');
+    $('#lockMsg').textContent = msg || '';
+    $('#lockMsg').className = 'lockmsg' + (good ? ' good' : '');
+    $('#codeInput').value = '';
+    setTimeout(() => $('#codeInput').focus(), 50);
+  }
+
+  function unlock(e) {
+    e.preventDefault();
+    const code = $('#codeInput').value.replace(/\D/g, '');
+    if (code.length !== 8) { $('#lockMsg').textContent = 'The code has 8 digits.'; return; }
+    $('#unlockBtn').disabled = true; $('#lockMsg').textContent = '';
+    const done = r => {
+      $('#unlockBtn').disabled = false;
+      if (r.ok) { saveToken(r.token); $('#lockScreen').classList.remove('open'); load(false); }
+      else showLock(r.message);
+    };
+    if (LIVE) call('verifyCode', code).then(done)
+      .catch(() => done({ ok: false, message: 'Something went wrong. Check your internet and try again.' }));
+    else done(code === '12345678' ? { ok: true, token: 'demo' } : { ok: false, message: 'Demo code is 12345678.' });
+  }
+
+  function emailNewCode() {
+    if (!LIVE) return showLock('In the demo there is no email. Use 12345678.');
+    $('#lockMsg').className = 'lockmsg good'; $('#lockMsg').textContent = 'Sending…';
+    call('requestNewCode').then(r => showLock(r.message, r.ok))
+      .catch(() => showLock('Could not send right now. Try again later.'));
+  }
+
+  function lockSite() {
+    if (LIVE && TOKEN) call('signOut', TOKEN).catch(() => {});
+    saveToken(null);
+    showLock('Locked.', true);
+  }
+
+  function load(force) {
+    if (!TOKEN) return showLock();
+    $('#loading').style.display = 'flex';
+    if (LIVE) {
+      call('getLibrary', TOKEN, !!force).then(render).catch(err => {
+        if (String(err && err.message || err).indexOf('LOCKED') !== -1) {
+          saveToken(null);
+          showLock('Please enter today\'s code.');
+        } else showError(err);
+      });
+    } else {
+      setTimeout(() => render(DEMO), 300);
+    }
+  }
+
+  function render(lib) {
+    LIB = lib; ALL = [];
+    const seen = new Set();
+    lib.categories.forEach(c => c.items.forEach(m => {
+      m.category = m.category || c.name;
+      const k = m.id || m.title;
+      if (!seen.has(k)) { seen.add(k); ALL.push(m); }
+    }));
+    document.title = lib.appName;
+    $('#logo').textContent = lib.appName;
+    $('#lockLogo').textContent = lib.appName;
+    buildGenreMenu();
+    updateBadge();
+    $('#loading').style.display = 'none';
+    $('#credit').textContent = lib.tmdb ? 'Movie details and pictures from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.' : '';
+    showHome();
+  }
+
+  function showError(err) {
+    $('#loading').style.display = 'none';
+    $('#main').innerHTML = '';
+    const d = el('div', 'page');
+    d.append(el('h2', '', 'Could not load your movies'));
+    d.append(el('p', 'empty', String(err && err.message || err) +
+      ' — check that ROOT_FOLDER_ID in Code.gs is correct and that you authorized the script.'));
+    $('#main').append(d);
+  }
+
+  // ---------- My List (saved in this browser) ----------
+  let memList = [];
+  function getList() { try { return JSON.parse(localStorage.getItem('myList') || '[]'); } catch (e) { return memList; } }
+  function setList(a) { memList = a; try { localStorage.setItem('myList', JSON.stringify(a)); } catch (e) {} }
+  const keyOf = m => m.id || m.title;
+  const inList = m => getList().includes(keyOf(m));
+  function toggleList(m) {
+    const l = getList(), k = keyOf(m);
+    setList(l.includes(k) ? l.filter(x => x !== k) : l.concat(k));
+  }
+
+  // ---------- Building blocks ----------
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function card(m) {
+    const c = el('div', 'card');
+    const fallback = () => {
+      c.innerHTML = '';
+      const f = el('div', 'fallback', m.title);
+      f.style.background = gradient(m.title);
+      c.append(f);
+    };
+    const src = imgFor(m, 640);
+    if (src) {
+      const img = el('img'); img.loading = 'lazy'; img.alt = m.title; img.src = src;
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = fallback;
+      c.append(img, el('div', 'label', m.title));
+    } else fallback();
+    const sp = spotOf(m);
+    if (sp && m.runtime) {
+      const bar = el('div', 'pbarline'); const fill = el('i');
+      fill.style.width = Math.min(100, sp / (m.runtime * 60) * 100) + '%';
+      bar.append(fill); c.append(bar);
+    }
+    c.onclick = () => openModal(m);
+    return c;
+  }
+
+  function row(title, items) {
+    const r = el('section', 'row');
+    r.append(el('h2', '', title));
+    const g = el('div', 'grid');
+    items.forEach(m => g.append(card(m)));
+    r.append(g);
+    return r;
+  }
+
+  // ---------- Genres menu ----------
+  function buildGenreMenu() {
+    const menu = $('#genreMenu'); menu.innerHTML = '';
+    const rows = LIB.categories.map(c => [c.name, c.items.length]);
+    const counts = {};
+    ALL.forEach(m => (m.genres || []).forEach(g => counts[g] = (counts[g] || 0) + 1));
+    const rowNames = rows.map(r => r[0].toLowerCase());
+    const tags = Object.keys(counts).filter(g => rowNames.indexOf(g.toLowerCase()) === -1)
+      .sort().map(g => [g, counts[g]]);
+    const section = (title, list, type) => {
+      if (!list.length) return;
+      menu.append(el('h5', '', title));
+      const box = el('div', 'opts');
+      list.forEach(([name, n]) => {
+        const o = el('div', 'opt'); o.append(el('div', '', name), el('span', '', n));
+        o.onclick = () => { closeGenres(); showGenre(name, type); };
+        box.append(o);
+      });
+      menu.append(box);
+    };
+    section('Collections', rows, 'row');
+    section('All genres', tags, 'tag');
+  }
+  function toggleGenres(e) { e.stopPropagation(); $('#genreMenu').classList.toggle('open'); }
+  function closeGenres() { $('#genreMenu').classList.remove('open'); }
+  document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeGenres(); });
+
+  function showGenre(name, type) {
+    setNav('navGenre'); $('#q').value = '';
+    const items = ALL.filter(m => type === 'row' ? m.category === name : (m.genres || []).indexOf(name) !== -1)
+      .sort((a, b) => a.title.localeCompare(b.title));
+    showGrid(name, items, 'No movies in this genre yet.');
+    window.scrollTo(0, 0);
+  }
+
+  function setNav(id) {
+    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.id === id));
+  }
+
+  // ---------- Pages ----------
+  function showHome() {
+    setNav('navHome'); $('#q').value = '';
+    const main = $('#main'); main.innerHTML = '';
+    if (!ALL.length) {
+      const p = el('div', 'page');
+      p.append(el('h2', '', 'No movies yet'));
+      p.append(el('p', 'empty', 'Add video files to your Drive folder (or its subfolders), then press ⟳.'));
+      main.append(p); return;
+    }
+
+    // Hero: random pick, preferring titles that have a poster
+    const withPoster = ALL.filter(m => m.poster || m.backdropBig);
+    const pool = withPoster.length ? withPoster : ALL;
+    const h = pool[Math.floor(Math.random() * pool.length)];
+    const hero = el('section', 'hero');
+    const big = imgFor(h, 1600);
+    hero.style.backgroundImage = big ? 'url("' + big + '"), ' + gradient(h.title) : gradient(h.title);
+    const hc = el('div', 'hero-content');
+    hc.append(el('div', 'tag', h.category || 'Featured'), el('h1', '', h.title));
+    if (metaLine(h)) hc.append(el('div', 'hero-meta', metaLine(h)));
+    if (h.description) hc.append(el('p', '', h.description));
+    const play = el('button', 'btn play', '▶ Play'); play.onclick = () => playMovie(h);
+    const more = el('button', 'btn ghost', 'ⓘ More Info'); more.onclick = () => openModal(h);
+    hc.append(play, more);
+    hero.append(hc);
+    main.append(hero);
+
+    const prog = getProgress();
+    const cont = ALL.filter(m => prog[keyOf(m)]).sort((a, b) => prog[keyOf(b)].at - prog[keyOf(a)].at);
+    if (cont.length) main.append(row('Continue Watching', cont));
+    const recent = ALL.slice().sort((a, b) => b.added - a.added).slice(0, 10);
+    main.append(row('Recently Added', recent));
+    const mine = ALL.filter(inList);
+    if (mine.length) main.append(row('My List', mine));
+    LIB.categories.forEach(c => main.append(row(c.name, c.items)));
+    window.scrollTo(0, 0);
+  }
+
+  function showGrid(title, items, emptyMsg) {
+    const main = $('#main'); main.innerHTML = '';
+    const p = el('div', 'page');
+    p.append(el('h2', '', title));
+    if (!items.length) p.append(el('p', 'empty', emptyMsg));
+    const g = el('div', 'grid');
+    items.forEach(m => g.append(card(m)));
+    p.append(g); main.append(p);
+  }
+
+  function showMyList() {
+    setNav('navList'); $('#q').value = '';
+    showGrid('My List', ALL.filter(inList), 'Nothing here yet. Open a movie and press “+ My List”.');
+  }
+
+  let searchTimer;
+  function onSearch(v) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const q = v.trim().toLowerCase();
+      if (!q) return showHome();
+      setNav('');
+      const hits = ALL.filter(m => (m.title + ' ' + m.description + ' ' + m.category + ' ' +
+        (m.genres || []).join(' ')).toLowerCase().includes(q));
+      showGrid('Results for “' + v.trim() + '”', hits, 'No titles match your search.');
+    }, 200);
+  }
+
+  // ---------- Movie popup + player ----------
+  function openModal(m, autoplay) {
+    const modal = $('#modal'); modal.innerHTML = '';
+    $('#toast').classList.remove('open');
+    const x = el('button', 'close', '✕'); x.onclick = closeModal;
+
+    const screen = el('div', 'screen');
+    const big = imgFor(m, 1280);
+    screen.style.backgroundImage = big ? 'url("' + big + '"), ' + gradient(m.title) : gradient(m.title);
+    screen.append(el('div', 'shade'));
+    const actions = el('div', 'actions');
+    const spot = spotOf(m);
+    const play = el('button', 'btn play', spot ? '▶ Resume ' + fmt(spot) : '▶ Play');
+    const listBtn = el('button', 'btn ghost', inList(m) ? '✓ In My List' : '+ My List');
+    listBtn.onclick = () => { toggleList(m); listBtn.textContent = inList(m) ? '✓ In My List' : '+ My List'; };
+    play.onclick = () => playMovie(m);
+    const mBtn = el('button', 'btn ghost', inMarathon(m) ? '✓ In Marathon' : '+ Marathon');
+    mBtn.onclick = () => { toggleMarathon(m); mBtn.textContent = inMarathon(m) ? '✓ In Marathon' : '+ Marathon'; };
+    actions.append(play, listBtn, mBtn);
+    if (spot) {
+      const over = el('button', 'btn ghost', '↺ Start over');
+      over.onclick = () => playMovie(m, null, 0, true);
+      actions.insertBefore(over, listBtn);
+    }
+    screen.append(actions);
+
+    const info = el('div', 'info');
+    info.append(el('h3', '', m.title));
+    const meta = el('div', 'meta');
+    meta.textContent = metaLine(m) || m.category || '';
+    info.append(meta);
+    if (spot) {
+      const sp = el('div', 'spot');
+      spotEditor(sp, m, 'You stopped at about', () => openModal(m));
+      info.append(sp);
+    }
+    info.append(el('p', '', m.description || ''));
+
+    const similar = ALL.filter(o => o !== m && o.category === m.category).slice(0, 8);
+    if (similar.length) {
+      const ml = el('div', 'more-like');
+      ml.append(el('h4', '', 'More like this'));
+      const g = el('div', 'grid');
+      similar.forEach(o => g.append(card(o)));
+      ml.append(g); info.append(ml);
+    }
+
+    modal.append(x, screen, info);
+    $('#overlay').open = true;
+    $('#overlay').classList.add('open');
+    $('#overlay').scrollTop = 0;
+    document.body.classList.add('lock');
+    if (autoplay) playMovie(m);
+  }
+
+  // ---------- Where you left off (saved in this browser) ----------
+  // Drive's player doesn't tell the site the exact time, so the site counts how long the
+  // player was open (while the page is on screen). You can correct it with "Change".
+  function getProgress() { try { return JSON.parse(localStorage.getItem('progress') || '{}'); } catch (e) { return memProgress; } }
+  let memProgress = {};
+  function setProgressAll(o) { memProgress = o; try { localStorage.setItem('progress', JSON.stringify(o)); } catch (e) {} }
+  function spotOf(m) { const p = getProgress()[keyOf(m)]; return p ? p.s : 0; }
+  function saveSpot(m, secs) {
+    const all = getProgress(), k = keyOf(m);
+    secs = Math.max(0, Math.round(secs));
+    const finished = m.runtime && secs >= m.runtime * 60 - 6 * 60;   // last ~6 minutes = credits
+    if (secs < 60 || finished) delete all[k]; else all[k] = { s: secs, at: Date.now() };
+    setProgressAll(all);
+  }
+  const fmt = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+  function parseTime(v) {
+    const p = String(v).trim().split(':').map(x => parseInt(x, 10));
+    if (!p.length || p.some(isNaN)) return null;
+    return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60;
+  }
+  // Small "Stopped at about 1:12:30 · Change" editor, used in the toast and the movie pop-up
+  function spotEditor(box, m, label, after) {
+    box.innerHTML = '';
+    const secs = spotOf(m);
+    box.append(document.createTextNode(label + ' ' + (secs ? fmt(secs) : '0:00') + '  ·  '));
+    const ch = el('a', '', 'Change'); box.append(ch);
+    ch.onclick = () => {
+      box.innerHTML = '';
+      const inp = el('input'); inp.value = fmt(secs); inp.placeholder = 'h:mm:ss';
+      const ok = el('button', '', 'Save');
+      ok.onclick = () => { const t = parseTime(inp.value); if (t === null) return; saveSpot(m, t); if (after) after(); };
+      inp.onkeydown = e => { if (e.key === 'Enter') ok.click(); };
+      box.append(document.createTextNode('Stopped at '), inp, ok);
+      inp.focus(); inp.select();
+    };
+  }
+  let toastTimer;
+  function showToast(m) {
+    const t = $('#toast');
+    if (!spotOf(m)) { t.classList.remove('open'); return; }
+    spotEditor(t, m, '“' + m.title + '” saved at about', () => { t.classList.remove('open'); if (!$('#player').classList.contains('open')) refreshView(); });
+    t.classList.add('open');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { if (!t.querySelector('input')) t.classList.remove('open'); }, 9000);
+  }
+  function refreshView() {
+    if ($('#navHome').classList.contains('active')) showHome();
+  }
+
+  // ---------- Full-screen player ----------
+  let PLAY = { list: [], i: 0 };     // what's playing; a marathon is a list of several
+
+  function playMovie(m, list, i, fromStart) {
+    PLAY = list ? { list: list, i: i || 0 } : { list: [m], i: 0 };
+    if (fromStart) saveSpot(PLAY.list[PLAY.i], 0);
+    closeModal(); closeGenres();
+    $('#player').classList.add('open');
+    document.body.classList.add('lock');
+    goFullscreen();                  // must happen right after the click
+    showCurrent();
+  }
+
+  let tick = null;
+  function stopTracking() {
+    if (!tick) return;
+    clearInterval(tick); tick = null;
+    saveSpot(PLAY.cur, PLAY.from + PLAY.watched);
+  }
+  function startTracking(m, from) {
+    stopTracking();
+    PLAY.cur = m; PLAY.from = from; PLAY.watched = 0;
+    tick = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      PLAY.watched += 5;
+      if (PLAY.watched % 30 === 0) saveSpot(m, PLAY.from + PLAY.watched);
+    }, 5000);
+  }
+
+  function showCurrent() {
+    const m = PLAY.list[PLAY.i];
+    stopTracking();
+    const frame = $('#pFrame'); frame.innerHTML = '';
+    $('#pTitle').textContent = m.title;
+    const many = PLAY.list.length > 1;
+    $('#pPos').textContent = many ? 'Marathon ' + (PLAY.i + 1) + ' of ' + PLAY.list.length : '';
+    $('#pPrev').hidden = $('#pNext').hidden = !many;
+    $('#pPrev').disabled = PLAY.i === 0;
+    $('#pNext').disabled = PLAY.i >= PLAY.list.length - 1;
+    if (many && PLAY.i < PLAY.list.length - 1) $('#pNext').title = 'Up next: ' + PLAY.list[PLAY.i + 1].title;
+    if (!m.id) {
+      const from = spotOf(m);
+      frame.append(el('div', 'demo-video', 'Demo: “' + m.title + '” would play here' + (from ? ', starting at ' + fmt(from) : '') + '.'));
+      startTracking(m, from);
+      return;
+    }
+    const f = document.createElement('iframe');
+    const from = spotOf(m);
+    f.src = 'https://drive.google.com/file/d/' + m.id + '/preview?autoplay=1' + (from ? '&t=' + from + 's' : '');
+    f.allow = 'autoplay; fullscreen; encrypted-media';
+    startTracking(m, from);
+    f.allowFullscreen = true;
+    frame.append(f);
+  }
+
+  function playStep(d) {
+    const i = PLAY.i + d;
+    if (i < 0 || i >= PLAY.list.length) return;
+    PLAY.i = i;
+    showCurrent();
+  }
+
+  function goFullscreen() {
+    const p = $('#player');
+    const req = p.requestFullscreen || p.webkitRequestFullscreen;
+    if (req && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+      try { const r = req.call(p); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    }
+  }
+
+  function closePlayer() {
+    const m = PLAY.cur;
+    stopTracking();
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    }
+    $('#pFrame').innerHTML = '';     // stops the video
+    $('#player').classList.remove('open');
+    document.body.classList.remove('lock');
+    if (m) showToast(m);
+    refreshView();
+  }
+
+  // ---------- Marathon (saved in this browser) ----------
+  let memMarathon = [];
+  function getMarathon() { try { return JSON.parse(localStorage.getItem('marathon') || '[]'); } catch (e) { return memMarathon; } }
+  function setMarathon(a) { memMarathon = a; try { localStorage.setItem('marathon', JSON.stringify(a)); } catch (e) {} updateBadge(); }
+  const inMarathon = m => getMarathon().includes(keyOf(m));
+  function toggleMarathon(m) {
+    const l = getMarathon(), k = keyOf(m);
+    setMarathon(l.includes(k) ? l.filter(x => x !== k) : l.concat(k));
+  }
+  function marathonMovies() {
+    const byKey = {}; ALL.forEach(m => byKey[keyOf(m)] = m);
+    return getMarathon().map(k => byKey[k]).filter(Boolean);
+  }
+  function updateBadge() {
+    const n = ALL.length ? marathonMovies().length : getMarathon().length;
+    $('#mBadge').hidden = !n; $('#mBadge').textContent = n;
+  }
+  const hm = mins => Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm';
+
+  function showMarathon() {
+    setNav('navMarathon'); $('#q').value = ''; closeGenres();
+    const main = $('#main'); main.innerHTML = '';
+    const page = el('div', 'page');
+    const list = marathonMovies();
+
+    const head = el('div', 'mhead');
+    head.append(el('h2', '', 'Movie Marathon'));
+    if (list.length) {
+      const start = el('button', 'btn play', '▶ Start marathon');
+      start.onclick = () => playMovie(null, list, 0);
+      const clear = el('button', 'btn ghost', 'Clear');
+      clear.onclick = () => { if (confirmClear()) { setMarathon([]); showMarathon(); } };
+      head.append(start, clear);
+    }
+    page.append(head);
+
+    if (!list.length) {
+      page.append(el('p', 'empty', 'Open any movie and press “+ Marathon” to line it up. Movies play in the order you set here.'));
+      main.append(page); return;
+    }
+    const total = list.reduce((t, m) => t + (m.runtime || 0), 0);
+    page.append(el('p', 'msub', list.length + ' movies' + (total ? '  •  about ' + hm(total) + ' total' : '') +
+      '  •  drag the numbers or use the arrows to change the order'));
+
+    const box = el('div', 'mlist');
+    let dragFrom = null;
+    list.forEach((m, i) => {
+      const row = el('div', 'mitem'); row.draggable = true;
+      const num = el('div', 'mnum', String(i + 1));
+      const th = el('div', 'mthumb'); const img = imgFor(m, 400);
+      th.style.backgroundImage = img ? 'url("' + img + '"), ' + gradient(m.title) : gradient(m.title);
+      const tx = el('div', 'mtext'); tx.append(el('b', '', m.title), el('span', '', metaLine(m)));
+      tx.style.cursor = 'pointer'; tx.onclick = () => openModal(m);
+      const btns = el('div', 'mbtns');
+      const mk = (label, title, fn, off) => { const b = el('button', '', label); b.title = title; b.onclick = fn; b.disabled = !!off; btns.append(b); };
+      mk('▶', 'Start from here', () => playMovie(null, list, i));
+      mk('↑', 'Move up', () => move(i, i - 1), i === 0);
+      mk('↓', 'Move down', () => move(i, i + 1), i === list.length - 1);
+      mk('✕', 'Remove', () => { toggleMarathon(m); showMarathon(); });
+      row.append(num, th, tx, btns);
+
+      row.addEventListener('dragstart', () => { dragFrom = i; row.classList.add('dragging'); });
+      row.addEventListener('dragend', () => row.classList.remove('dragging'));
+      row.addEventListener('dragover', e => { e.preventDefault(); row.classList.add('over'); });
+      row.addEventListener('dragleave', () => row.classList.remove('over'));
+      row.addEventListener('drop', e => { e.preventDefault(); row.classList.remove('over'); if (dragFrom !== null) move(dragFrom, i); });
+      box.append(row);
+    });
+    page.append(box);
+    main.append(page);
+    window.scrollTo(0, 0);
+  }
+
+  function move(from, to) {
+    const l = marathonMovies().map(keyOf);
+    if (to < 0 || to >= l.length || from === to) return;
+    const [x] = l.splice(from, 1); l.splice(to, 0, x);
+    setMarathon(l); showMarathon();
+  }
+  function confirmClear() { return window.confirm ? confirm('Remove all movies from the marathon?') : true; }
+
+  function closeModal() {
+    $('#overlay').classList.remove('open');
+    $('#modal').innerHTML = '';   // stops the video
+    document.body.classList.remove('lock');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if ($('#player').classList.contains('open')) return;   // Esc only leaves full screen; use ← Back to stop
+    closeModal();
+  });
+  window.addEventListener('scroll', () => $('#hdr').classList.toggle('solid', window.scrollY > 40));
+
+  load(false);
+</script>
+</body>
+</html>

@@ -54,6 +54,21 @@ def build201():
     shutil.copy(HERE / 'apps' / app / 'demo-config.js', dst / 'demo-config.js')
     print('built', app)
 
+def build_ghflix():
+    """GHFlix has its own demo mode (sample titles, code 12345678). The demo copy always uses it."""
+    app, src, dst = 'ghflix', SRC / 'ghflix', OUT / 'ghflix'
+    if dst.exists(): shutil.rmtree(dst)
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns('.git', 'CNAME', 'README.md'))
+    t = (dst / 'index.html').read_text()
+    a = "const LIVE = IN_APPS_SCRIPT || location.protocol.indexOf('http') === 0;"
+    assert a in t, 'GHFlix live switch not found'
+    t = t.replace(a, 'const LIVE = false; // demo: sample titles only, never the real library')
+    t = re.sub(r"const API_URL = '[^']*';", "const API_URL = '';", t)
+    (dst / 'index.html').write_text(inject(t, app))
+    for f in ('demo-config.js', 'server.js'): shutil.copy(HERE / 'apps' / app / f, dst / f)
+    assert 'macros/s/AKfy' not in (dst / 'index.html').read_text()
+    print('built', app)
+
 def build(app, repo, server_path, page_files):
     src, dst = SRC / repo, OUT / app
     if dst.exists(): shutil.rmtree(dst)
@@ -78,9 +93,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'shared').exists(): shutil.rmtree(OUT / 'shared')
 shutil.copytree(HERE / 'shared', OUT / 'shared')
 
-APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry']
+APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix']
 if 'enroll' in APPS: build('enroll', 'enroll', 'apps-script/Code.gs', ['index.html', 'config.js'])
 if 'songbook' in APPS: build('songbook', 'GHSongBook', 'Code.gs', ['index.html'])
 if 'files201' in APPS: build201()
 if 'cyrus' in APPS: build('cyrus', 'projectcyrus', None, ['index.html'])
 if 'laundry' in APPS: build('laundry', 'LaundyClinic', None, ['index.html'])
+if 'ghflix' in APPS: build_ghflix()
