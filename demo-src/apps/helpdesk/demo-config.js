@@ -12,7 +12,7 @@ window.DEMO = {
   api: 'https://script.google.com/macros/s/DEMO_HELPDESK/exec',
   storageKeys: ['hd_'],
   openFirst: true,
-  hint: 'Send a request on the first page, then open <b>Team login</b> and press <b>Sign in with Google</b>. In this demo you pick a made-up account: Mark is the admin, the others are team members, and the last one shows what happens to someone who isn\u2019t on the team list. Open a ticket and press <b>Summarize with AI</b>: in this demo a simple stand-in writes the summary, while the real app asks Claude. Names and emails are made up; no emails are sent.',
+  hint: 'Send a request on the first page, then open <b>Team login</b> and press <b>Sign in with Google</b>. In this demo you pick a made-up account: Mark is the admin, the others are team members, and the last one shows what happens to someone who isn\u2019t on the team list. Tickets marked <b>Email</b> came from mail sent to the help address. Open a ticket and press <b>Summarize with AI</b>: in this demo a simple stand-in writes the summary, while the real app asks Claude. Names and emails are made up; no emails are sent.',
   seed() {
     const S = window.__server;
     PropertiesService.getScriptProperties().setProperties({ GOOGLE_CLIENT_ID: DEMO_CLIENT, AI_KEY: 'sk-ant-demo-not-a-real-key-0000000000' });
@@ -25,6 +25,7 @@ window.DEMO = {
     const st = JSON.parse(P.getProperty('SETTINGS'));
     st.team = ['Mark', 'Joy', 'Paolo', 'Ate Liza'];
     st.notifyEmails = 'helpdesk@example.com';
+    st.helpEmails = 'help@example.com, helpdesk@example.com';
     P.setProperty('SETTINGS', JSON.stringify(st));
     const tok = who => { const t = 'demo-' + who; const all = JSON.parse(P.getProperty('SESSIONS') || '{}'); all[t] = { role: 'team', who, email: DEMO_PEOPLE.find(x => x.name === who).email, at: Date.now() }; P.setProperty('SESSIONS', JSON.stringify(all)); return t; };
     const H = 3600e3, now = Date.now();
@@ -78,6 +79,16 @@ window.DEMO = {
       reply(5, 48, 'Mark', 'Sure. Which room adviser should I put for Kinder B?', 'Waiting');
       reply(7, 19, 'Ate Liza', 'We\u2019ll have the technician look at it tomorrow at 7am, before classes.', 'In progress');
       set(8, 8, 'Joy', { assignee: 'Paolo' });
+      // Email tickets: one new email to the help address, and one reply that keeps the ticket number.
+      P.setProperty('INBOX_ON', 'yes');
+      P.setProperty('INBOX_LAST', String(Math.floor((now - 4 * H) / 1000)));
+      window.DEMO_INBOX.length = 0;
+      window.DEMO_INBOX.push(
+        { id: 'm1', thread: 't1', at: now - 3 * H, from: 'Lorna Garcia <lorna.g@example.com>', to: 'help@example.com',
+          subject: 'Can\u2019t open the shared Ministry folder', body: 'Hi, since yesterday the Ministry folder on the shared drive says I need permission. Can someone add me back?\n\nThanks,\nLorna' },
+        { id: 'm2', thread: 't2', at: now - 2.5 * H, from: 'Mia Santos <mia.s@example.com>', to: 'help@example.com',
+          subject: 'Re: Your request ' + ids[8] + ' is with Paolo: Projector in room 2 won\u2019t turn on', body: 'Thank you! It\u2019s the Epson one on the ceiling.\n\nOn Tue, Paolo wrote:\n> Hi Mia, Paolo from our team is now looking after your request.' });
+      atH(2, () => S.checkInbox());
       // Open the demo with ?busy in the address (then press Reset demo) to see the board with 150 more tickets.
       if (typeof location !== "undefined" && /[?&]busy\b/.test(location.search)) {
         const names = ['Ana Reyes', 'Ben Cruz', 'Carla Lim', 'Dino Santos', 'Ella Go', 'Fe Bautista', 'Gino Tan', 'Hazel Uy', 'Ivan Ramos', 'Jessa Co'];
@@ -180,4 +191,27 @@ window.DEMO = {
     },
     disableAutoSelect() {}, prompt() {}, cancel() {}
   } } };
+})();
+
+
+// The demo has no Gmail. This stand-in holds a few made-up emails sent to the help address,
+// so the helpdesk's email-ticket code can read them the same way it reads real Gmail.
+(function () {
+  window.DEMO_INBOX = [];
+  const msg = m => ({
+    getId: () => m.id, getDate: () => new Date(m.at), getFrom: () => m.from, getTo: () => m.to, getSubject: () => m.subject,
+    getPlainBody: () => m.body, getHeader: h => (m.headers || {})[h] || '', getAttachments: () => []
+  });
+  const fake = {
+    search(q) {
+      const after = Number((String(q).match(/after:(\d+)/) || [, 0])[1]) * 1000;
+      const help = [...String(q).matchAll(/to:([^\s}]+)/g)].map(x => x[1].toLowerCase());
+      const mine = window.DEMO_INBOX.filter(m => m.at >= after && help.indexOf(String(m.to).toLowerCase()) >= 0);
+      const threads = [...new Set(mine.map(m => m.thread))];
+      return threads.map(t => ({ getId: () => t, getMessages: () => mine.filter(m => m.thread === t).map(msg) }));
+    },
+    getInboxUnreadCount: () => 0, sendEmail() {}, createDraft() {}
+  };
+  // The pretend Google services load after this file and would replace GmailApp, so keep this one in place.
+  Object.defineProperty(window, 'GmailApp', { configurable: true, get: () => fake, set: () => {} });
 })();

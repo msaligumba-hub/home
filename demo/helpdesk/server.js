@@ -19,6 +19,14 @@ window.__server = (function () {
  *
  * After changing this file later: Deploy > Manage deployments > Edit (pencil) >
  * Version: New version > Deploy. The URL stays the same.
+ *
+ * EMAIL TICKETS (optional)
+ * Mail sent to your help addresses (Settings > Help addresses) can become tickets.
+ * 1. Make each help address deliver into the Gmail of the account that runs this script
+ *    (an alias of that account, or a Google Group that account is a member of).
+ * 2. In the Google Sheet: Helpdesk > Turn on email tickets (approve the Gmail permission).
+ * Every 5 minutes the script reads only new mail sent to those addresses. A reply that keeps
+ * the ticket number (GH-0001) in its subject goes onto that ticket instead of making a new one.
  */
 
 /* ---------- Settings you can edit ---------- */
@@ -45,9 +53,10 @@ const DEFAULT_SETTINGS = {
   intro: 'Tell us what you need help with. We’ll reply as soon as we can.',
   categories: ['General question', 'Computer or internet', 'Sound and media', 'Building and facilities', 'School and enrollment', 'Other'],
   team: [],
-  notifyEmails: '',          // who hears about new tickets ('' = the account that deployed the app)
+  helpEmails: 'help@greaterheightschurch.org, helpdesk@marksph.art', // mail to these becomes tickets
+  notifyEmails: '',          // who hears about new tickets ('' = the help addresses, or the account that runs the app)
   emailTeam: true,           // email the team when a new ticket comes in
-  emailRequester: true,      // email the person when the team replies or resolves their ticket
+  emailRequester: true,      // email the person when their ticket is assigned, answered or resolved
   autoCloseDays: 7           // resolved tickets close by themselves after this many days (0 = never)
 };
 
@@ -94,6 +103,10 @@ function onOpen() {
     .addSeparator()
     .addItem('Turn on AI summaries', 'setAiKey')
     .addItem('Turn off AI summaries', 'clearAiKey')
+    .addSeparator()
+    .addItem('Turn on email tickets', 'turnOnEmailTickets')
+    .addItem('Check the help inbox now', 'checkInboxNow')
+    .addItem('Turn off email tickets', 'turnOffEmailTickets')
     .addToUi();
 }
 
@@ -203,6 +216,11 @@ function saveSettings(token, s) {
     list.forEach(x => { if (!isEmail_(x)) throw new Error('This email address doesn’t look right: ' + x); });
     clean.notifyEmails = list.join(', ');
   }
+  if (s.helpEmails !== undefined) {
+    const list = String(s.helpEmails || '').split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+    list.forEach(x => { if (!isEmail_(x)) throw new Error('This email address doesn’t look right: ' + x); });
+    clean.helpEmails = uniq_(list).slice(0, 5).join(', ');
+  }
   if (s.emailTeam !== undefined) clean.emailTeam = !!s.emailTeam;
   if (s.emailRequester !== undefined) clean.emailRequester = !!s.emailRequester;
   if (s.autoCloseDays !== undefined) clean.autoCloseDays = Math.max(0, Math.min(60, Math.round(Number(s.autoCloseDays) || 0)));
@@ -309,7 +327,8 @@ function createTicket(token, f) {
   return create_(f || {}, me);
 }
 
-function create_(f, me) {
+function create_(f, me, opt) {
+  opt = opt || {};
   const s = settings_();
   const t = {
     subject: text_(f.subject, 120), details: text_(f.details, 5000), name: text_(f.name, 80),
@@ -321,7 +340,7 @@ function create_(f, me) {
   if (!t.name) throw new Error('Please type your name.');
   if (t.email && !isEmail_(t.email)) throw new Error('That email address doesn’t look right.');
   if (!me && !t.email && !t.phone) throw new Error('Please leave an email or a phone number, so we can reach you.');
-  let photoId = '';
+  let photoId = opt.photoId || '';
   if (f.photo) photoId = savePhoto_(f.photo);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -335,7 +354,7 @@ function create_(f, me) {
     const row = {
       id: id, created: now, updated: now, status: 'New', priority: t.priority, category: t.category,
       subject: t.subject, details: t.details, name: t.name, email: t.email, phone: t.phone,
-      assignee: me && f.assignToMe ? me.who : '', source: me ? (text_(f.source, 20) || 'Phone') : 'Web',
+      assignee: me && f.assignToMe ? me.who : '', source: me ? (text_(f.source, 20) || 'Phone') : (opt.source || 'Web'),
       code: code, photoId: photoId, resolvedAt: '', lastBy: 'requester', firstReplyAt: ''
     };
     SpreadsheetApp.getActive().getSheetByName(SH.TICKETS).appendRow(T_COLS.map(c => row[c] == null ? "" : row[c]));
@@ -343,10 +362,10 @@ function create_(f, me) {
     log_(me || { who: t.name }, 'New ticket', id, t.subject);
     if (s.emailTeam) notifyTeam_(row, s);
     if (row.email && s.emailRequester && !me) {
-      mail_(row.email, 'We got your request ' + id + ': ' + row.subject,
+      mailRequester_(row.email, 'We got your request ' + id + ': ' + row.subject,
         'Hi ' + firstName_(row.name) + ',\n\nThanks for reaching out to ' + s.orgName + '. Your request number is ' + id +
         ' and your check code is ' + code + '.\n\nSee where it stands or add more details here:\n' + trackLink_(id, code) +
-        '\n\n' + s.orgName + ' Helpdesk');
+        replyLine_() + '\n\n' + s.orgName + ' Helpdesk');
     }
     return { id: id, code: code };
   } finally {
@@ -373,6 +392,11 @@ function requesterReply(id, code, text) {
   const cache = CacheService.getScriptCache(), k = 'rr_' + t.id, n = Number(cache.get(k) || 0);
   if (n >= 15) throw new Error('Please wait a few minutes before sending more.');
   cache.put(k, String(n + 1), 600);
+  addRequesterReply_(t, text, '');
+  return trackTicket(id, code);
+}
+
+function addRequesterReply_(t, text, how) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -384,14 +408,13 @@ function requesterReply(id, code, text) {
       addUpdateRow_(t.id, now, 'Helpdesk', 'event', 'Reopened when ' + firstName_(t.name) + ' replied', true);
     }
     setRow_(t._row, ch);
-    log_({ who: t.name }, 'Requester replied', t.id, '');
+    log_({ who: t.name }, 'Requester replied' + (how ? ' ' + how : ''), t.id, '');
   } finally { lock.releaseLock(); }
   const s = settings_();
   if (s.emailTeam) {
     mail_(teamTo_(s), t.id + ': ' + firstName_(t.name) + ' replied — ' + t.subject,
       t.name + ' wrote:\n\n' + text + '\n\nOpen the ticket: ' + APP_URL + '/#/desk/' + t.id);
   }
-  return trackTicket(id, code);
 }
 
 function getPublicPhoto(id, code) {
@@ -457,7 +480,7 @@ function updateTicket(token, id, changes) {
   const s = settings_();
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  let t, mailStatus = '';
+  let t, mailStatus = '', assignedTo = '';
   try {
     t = find_(id);
     if (!t) throw new Error('Ticket not found.');
@@ -479,6 +502,7 @@ function updateTicket(token, id, changes) {
     if (changes.assignee !== undefined && changes.assignee !== t.assignee) {
       ch.assignee = text_(changes.assignee, 40);
       said.push([ch.assignee ? 'Assigned to ' + ch.assignee : 'Unassigned', false]);
+      assignedTo = ch.assignee;
       if (ch.assignee && t.status === 'New' && !ch.status) { ch.status = 'Open'; said.push(['Status: New → Open', true]); }
     }
     if (changes.subject !== undefined && text_(changes.subject, 120) && text_(changes.subject, 120) !== t.subject) {
@@ -490,9 +514,11 @@ function updateTicket(token, id, changes) {
     log_(me, 'Changed ticket', t.id, said.map(x => x[0]).join('; '));
   } finally { lock.releaseLock(); }
   if (mailStatus && t.email && s.emailRequester) {
-    mail_(t.email, 'Resolved: ' + t.subject + ' (' + t.id + ')',
+    mailRequester_(t.email, 'Resolved: ' + t.subject + ' (' + t.id + ')',
       'Hi ' + firstName_(t.name) + ',\n\nWe’ve marked your request ' + t.id + ' as resolved. If something still isn’t right, just reply on this page and it opens again:\n' +
-      trackLink_(t.id, t.code) + '\n\n' + s.orgName + ' Helpdesk');
+      trackLink_(t.id, t.code) + replyLine_() + '\n\n' + s.orgName + ' Helpdesk');
+  } else if (assignedTo && t.email && s.emailRequester && OPEN_STATUSES.indexOf(t.status) >= 0) {
+    mailAssigned_(t, assignedTo, s);
   }
   return getTicket(token, id);
 }
@@ -527,11 +553,142 @@ function addUpdate(token, id, text, pub, newStatus) {
   } finally { lock.releaseLock(); }
   if (pub && t.email && s.emailRequester) {
     const done = t._newStatus === 'Resolved';
-    mail_(t.email, (done ? 'Resolved: ' : 'Reply about ') + t.subject + ' (' + t.id + ')',
+    mailRequester_(t.email, (done ? 'Resolved: ' : 'Reply about ') + t.subject + ' (' + t.id + ')',
       'Hi ' + firstName_(t.name) + ',\n\n' + me.who + ' from ' + s.orgName + ' wrote:\n\n' + text +
-      '\n\nReply or see the whole conversation here:\n' + trackLink_(t.id, t.code) + '\n\n' + s.orgName + ' Helpdesk');
+      '\n\nReply or see the whole conversation here:\n' + trackLink_(t.id, t.code) + replyLine_() + '\n\n' + s.orgName + ' Helpdesk');
   }
   return getTicket(token, id);
+}
+
+/* ---------- Email tickets: mail to the help addresses becomes tickets ----------
+   Runs every 5 minutes once turned on from the Helpdesk menu. It searches this account's Gmail
+   only for new mail sent to the help addresses, and remembers which messages it has handled. */
+
+const INBOX_MAX_PER_RUN = 30;
+
+function turnOnEmailTickets() {
+  const ui = SpreadsheetApp.getUi();
+  const help = helpList_();
+  if (!help.length) { ui.alert('Add your help addresses first: open the app, then Settings > Help addresses.'); return; }
+  GmailApp.getInboxUnreadCount();   // asks for Gmail permission now
+  ScriptApp.getProjectTriggers().filter(x => x.getHandlerFunction() === 'checkInbox').forEach(x => ScriptApp.deleteTrigger(x));
+  ScriptApp.newTrigger('checkInbox').timeBased().everyMinutes(5).create();
+  const p = PropertiesService.getScriptProperties();
+  p.setProperty('INBOX_ON', 'yes');
+  if (!p.getProperty('INBOX_LAST')) p.setProperty('INBOX_LAST', String(Math.floor(Date.now() / 1000)));
+  ui.alert('Email tickets are on.\n\nNew mail sent to ' + help.join(' or ') + ' becomes a ticket within about 5 minutes. ' +
+    'Mail that arrived before now is left alone.\n\nThose addresses must deliver into the Gmail of ' + Session.getEffectiveUser().getEmail() +
+    ' (an alias, or a Google Group this account is in). Send a test email to each one to check.');
+}
+
+function turnOffEmailTickets() {
+  ScriptApp.getProjectTriggers().filter(x => x.getHandlerFunction() === 'checkInbox').forEach(x => ScriptApp.deleteTrigger(x));
+  PropertiesService.getScriptProperties().setProperty('INBOX_ON', 'no');
+  SpreadsheetApp.getUi().alert('Email tickets are off. Mail to the help addresses no longer makes tickets.');
+}
+
+function checkInboxNow() {
+  const r = checkInbox();
+  SpreadsheetApp.getUi().alert(r.off ? 'Email tickets are off. Turn them on from the Helpdesk menu first.' :
+    'Done. New tickets: ' + r.created + '. Replies added to tickets: ' + r.replies + '. Skipped: ' + r.skipped + '.');
+}
+
+function checkInbox() {
+  const out = { created: 0, replies: 0, skipped: 0, off: false };
+  if (!inboxOn_()) { out.off = true; return out; }
+  const help = helpList_();
+  if (!help.length) return out;
+  const cache = CacheService.getScriptCache();
+  if (cache.get('inbox_running')) return out;   // the last run is still going
+  cache.put('inbox_running', '1', 300);
+  try {
+    const p = PropertiesService.getScriptProperties();
+    const startedAt = Math.floor(Date.now() / 1000);
+    const since = Number(p.getProperty('INBOX_LAST') || startedAt) - 600;   // overlap a little; seen ids stop repeats
+    let seen = [];
+    try { seen = JSON.parse(p.getProperty('INBOX_SEEN') || '[]'); } catch (e) { seen = []; }
+    const q = '{' + help.map(a => 'to:' + a + ' cc:' + a + ' deliveredto:' + a).join(' ') + '} after:' + since + ' -in:spam -in:trash';
+    const me = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+    let done = 0;
+    GmailApp.search(q, 0, 50).forEach(th => {
+      th.getMessages().forEach(m => {
+        const mid = m.getId();
+        if (seen.indexOf(mid) >= 0 || done >= INBOX_MAX_PER_RUN) return;
+        if (Math.floor(m.getDate().getTime() / 1000) < since) return;
+        seen.push(mid);
+        done++;
+        try { out[inboxMessage_(th, m, help, me)]++; }
+        catch (e) { out.skipped++; console.error('Email ticket failed: ' + e); }
+      });
+    });
+    p.setProperty('INBOX_SEEN', JSON.stringify(seen.slice(-300)));
+    if (done < INBOX_MAX_PER_RUN) p.setProperty('INBOX_LAST', String(startedAt));   // else pick up the rest next run
+  } finally { cache.remove('inbox_running'); }
+  return out;
+}
+
+/** Handles one email. Returns 'created', 'replies' or 'skipped'. */
+function inboxMessage_(th, m, help, me) {
+  const from = parseFrom_(m.getFrom());
+  const subject = text_(String(m.getSubject() || '').replace(/^\s*((re|fw|fwd|aw|sv)\s*:\s*)+/i, ''), 120) || '(no subject)';
+  const body = String(m.getPlainBody() || '');
+  // Don't answer machines, and don't read our own notices back in (that would loop).
+  if (!from.email || help.indexOf(from.email) >= 0) return 'skipped';
+  if (/^(mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounce)/i.test(from.email)) return 'skipped';
+  const auto = String(m.getHeader('Auto-Submitted') || '').toLowerCase();
+  if (auto && auto !== 'no') return 'skipped';
+  if (/^(bulk|junk|list)$/i.test(String(m.getHeader('Precedence') || '').trim())) return 'skipped';
+  if (from.email === me && body.indexOf(APP_URL + '/#/') >= 0) return 'skipped';
+
+  const p = PropertiesService.getScriptProperties();
+  const tag = /\bGH-\d{4,}\b/i.exec(String(m.getSubject() || ''));
+  let t = tag ? find_(tag[0]) : null;
+  if (!t) { const mapped = p.getProperty('MT_' + th.getId()); if (mapped) t = find_(mapped); }
+  if (t && t.status !== 'Closed') {
+    const text = text_(stripQuoted_(body), 5000) || '(empty email)';
+    if (t.email && t.email === from.email) {
+      addRequesterReply_(t, text, 'by email');
+    } else {
+      // Someone else on the thread (for example a team member who replied by email): a note only the team sees.
+      const now = iso_(new Date());
+      addUpdateRow_(t.id, now, from.name, 'note', 'Email from ' + from.name + ' (' + from.email + '):\n\n' + text, false);
+      setRow_(t._row, { updated: now });
+    }
+    return 'replies';
+  }
+  const att = m.getAttachments({ includeInlineImages: false });
+  let photoId = '';
+  const img = att.filter(a => /^image\/(jpeg|png|webp|gif)$/.test(a.getContentType()) && a.getBytes().length <= PHOTO_MAX_BYTES)[0];
+  if (img) photoId = photoFolder_().createFile(img.copyBlob().setName('request-' + Date.now() + '-' + img.getName())).getId();
+  const left = att.filter(a => a !== img).map(a => a.getName());
+  let details = body.trim();
+  if (left.length) details += '\n\n(Attached to the email, not saved here: ' + left.join(', ') + ')';
+  const r = create_({ subject: subject, details: details, name: from.name, email: from.email }, null, { source: 'Email', photoId: photoId });
+  p.setProperty('MT_' + th.getId(), r.id);
+  return 'created';
+}
+
+function parseFrom_(raw) {
+  raw = String(raw || '');
+  const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(raw);
+  const email = (m ? m[2] : raw).trim().toLowerCase();
+  const name = text_(m && m[1] ? m[1] : email.split('@')[0], 80);
+  return { email: isEmail_(email) ? email : '', name: name || 'Someone' };
+}
+
+/** Keeps the new part of a reply and drops the older emails quoted below it. */
+function stripQuoted_(body) {
+  const lines = String(body || '').replace(/\r/g, '').split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^On .{4,200}wrote:\s*$/.test(l) || /^On .{4,200}$/.test(l) && /wrote:\s*$/.test(lines[i + 1] || '')) break;
+    if (/^-{2,}\s*Original Message\s*-{2,}/i.test(l) || /^_{10,}\s*$/.test(l)) break;
+    if (/^From:\s.+/.test(l) && /^(Sent|Date):\s/.test(lines[i + 1] || '')) break;
+    if (/^>/.test(l)) continue;
+    out.push(l);
+  }
+  return out.join('\n').trim();
 }
 
 /* ---------- Every night: close resolved tickets after a while ---------- */
@@ -735,7 +892,24 @@ function checkCode_() {
 }
 
 function trackLink_(id, code) { return APP_URL + '/#/check/' + id + '/' + code; }
-function teamTo_(s) { return s.notifyEmails || Session.getEffectiveUser().getEmail(); }
+function teamTo_(s) { return s.notifyEmails || (inboxOn_() && s.helpEmails) || Session.getEffectiveUser().getEmail(); }
+function helpList_(s) { return String((s || settings_()).helpEmails || '').split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean); }
+function inboxOn_() { return PropertiesService.getScriptProperties().getProperty('INBOX_ON') === 'yes'; }
+// Once email tickets are on, the person can answer our emails and the answer lands on their ticket.
+function replyLine_() { return inboxOn_() && helpList_().length ? '\n\nYou can also just reply to this email.' : ''; }
+
+function mailAssigned_(t, who, s) {
+  mailRequester_(t.email, 'Your request ' + t.id + ' is with ' + who + ': ' + t.subject,
+    'Hi ' + firstName_(t.name) + ',\n\n' + who + ' from our team is now looking after your request ' + t.id + ' (' + t.subject + ').' +
+    ' We’ll keep you posted as it moves along.\n\nSee where it stands or add more details here:\n' + trackLink_(t.id, t.code) +
+    replyLine_() + '\n\n' + s.orgName + ' Helpdesk');
+}
+
+/** Emails to the person who asked. Once email tickets are on, their replies go to the help address. */
+function mailRequester_(to, subject, body) {
+  const help = inboxOn_() ? helpList_()[0] : '';
+  mail_(to, subject, body, help);
+}
 
 function notifyTeam_(t, s) {
   mail_(teamTo_(s), 'New ' + (t.priority === 'Urgent' ? 'URGENT ' : '') + 'ticket ' + t.id + ': ' + t.subject,
@@ -743,9 +917,11 @@ function notifyTeam_(t, s) {
     '   Priority: ' + t.priority + '\n\n' + (t.details || '(no details)') + '\n\nOpen it: ' + APP_URL + '/#/desk/' + t.id);
 }
 
-function mail_(to, subject, body) {
+function mail_(to, subject, body, replyTo) {
   if (!to) return;
-  try { MailApp.sendEmail({ to: to, subject: subject, body: body, name: settings_().orgName + ' Helpdesk' }); }
+  const m = { to: to, subject: subject, body: body, name: settings_().orgName + ' Helpdesk' };
+  if (replyTo) m.replyTo = replyTo;
+  try { MailApp.sendEmail(m); }
   catch (e) { console.error('Email failed: ' + e); }
 }
 
@@ -767,5 +943,5 @@ function firstName_(n) {
 }
 function iso_(d) { return d.toISOString(); }
 
-;return { addUpdate: typeof addUpdate !== "undefined" ? addUpdate : undefined, addUpdateRow_: typeof addUpdateRow_ !== "undefined" ? addUpdateRow_ : undefined, aiKey_: typeof aiKey_ !== "undefined" ? aiKey_ : undefined, allTickets_: typeof allTickets_ !== "undefined" ? allTickets_ : undefined, checkCode_: typeof checkCode_ !== "undefined" ? checkCode_ : undefined, checkPublic_: typeof checkPublic_ !== "undefined" ? checkPublic_ : undefined, clearAiKey: typeof clearAiKey !== "undefined" ? clearAiKey : undefined, createTicket: typeof createTicket !== "undefined" ? createTicket : undefined, create_: typeof create_ !== "undefined" ? create_ : undefined, dailyTidy: typeof dailyTidy !== "undefined" ? dailyTidy : undefined, doGet: typeof doGet !== "undefined" ? doGet : undefined, doPost: typeof doPost !== "undefined" ? doPost : undefined, find_: typeof find_ !== "undefined" ? find_ : undefined, firstName_: typeof firstName_ !== "undefined" ? firstName_ : undefined, getBoard: typeof getBoard !== "undefined" ? getBoard : undefined, getPhoto: typeof getPhoto !== "undefined" ? getPhoto : undefined, getPublicInfo: typeof getPublicInfo !== "undefined" ? getPublicInfo : undefined, getPublicPhoto: typeof getPublicPhoto !== "undefined" ? getPublicPhoto : undefined, getTicket: typeof getTicket !== "undefined" ? getTicket : undefined, googleUser_: typeof googleUser_ !== "undefined" ? googleUser_ : undefined, isEmail_: typeof isEmail_ !== "undefined" ? isEmail_ : undefined, iso_: typeof iso_ !== "undefined" ? iso_ : undefined, log_: typeof log_ !== "undefined" ? log_ : undefined, loginGoogle: typeof loginGoogle !== "undefined" ? loginGoogle : undefined, logout: typeof logout !== "undefined" ? logout : undefined, mail_: typeof mail_ !== "undefined" ? mail_ : undefined, notifyTeam_: typeof notifyTeam_ !== "undefined" ? notifyTeam_ : undefined, onEdit: typeof onEdit !== "undefined" ? onEdit : undefined, onOpen: typeof onOpen !== "undefined" ? onOpen : undefined, openTeam: typeof openTeam !== "undefined" ? openTeam : undefined, parseSummary_: typeof parseSummary_ !== "undefined" ? parseSummary_ : undefined, photoFolder_: typeof photoFolder_ !== "undefined" ? photoFolder_ : undefined, photo_: typeof photo_ !== "undefined" ? photo_ : undefined, requesterReply: typeof requesterReply !== "undefined" ? requesterReply : undefined, rows_: typeof rows_ !== "undefined" ? rows_ : undefined, savePhoto_: typeof savePhoto_ !== "undefined" ? savePhoto_ : undefined, saveSettings: typeof saveSettings !== "undefined" ? saveSettings : undefined, session_: typeof session_ !== "undefined" ? session_ : undefined, sessions_: typeof sessions_ !== "undefined" ? sessions_ : undefined, setAiKey: typeof setAiKey !== "undefined" ? setAiKey : undefined, setRow_: typeof setRow_ !== "undefined" ? setRow_ : undefined, setSignInKey: typeof setSignInKey !== "undefined" ? setSignInKey : undefined, settings_: typeof settings_ !== "undefined" ? settings_ : undefined, setup: typeof setup !== "undefined" ? setup : undefined, sheet_: typeof sheet_ !== "undefined" ? sheet_ : undefined, signOutAll: typeof signOutAll !== "undefined" ? signOutAll : undefined, submitTicket: typeof submitTicket !== "undefined" ? submitTicket : undefined, summarizeTicket: typeof summarizeTicket !== "undefined" ? summarizeTicket : undefined, teamSheet_: typeof teamSheet_ !== "undefined" ? teamSheet_ : undefined, teamTo_: typeof teamTo_ !== "undefined" ? teamTo_ : undefined, team_: typeof team_ !== "undefined" ? team_ : undefined, text_: typeof text_ !== "undefined" ? text_ : undefined, trackLink_: typeof trackLink_ !== "undefined" ? trackLink_ : undefined, trackTicket: typeof trackTicket !== "undefined" ? trackTicket : undefined, uniq_: typeof uniq_ !== "undefined" ? uniq_ : undefined, updateTicket: typeof updateTicket !== "undefined" ? updateTicket : undefined, updates_: typeof updates_ !== "undefined" ? updates_ : undefined, AI_MODEL: typeof AI_MODEL !== "undefined" ? AI_MODEL : undefined, AI_SCHEMA: typeof AI_SCHEMA !== "undefined" ? AI_SCHEMA : undefined, API_: typeof API_ !== "undefined" ? API_ : undefined, APP_URL: typeof APP_URL !== "undefined" ? APP_URL : undefined, DEFAULT_SETTINGS: typeof DEFAULT_SETTINGS !== "undefined" ? DEFAULT_SETTINGS : undefined, OPEN_STATUSES: typeof OPEN_STATUSES !== "undefined" ? OPEN_STATUSES : undefined, PHOTO_MAX_BYTES: typeof PHOTO_MAX_BYTES !== "undefined" ? PHOTO_MAX_BYTES : undefined, PRIORITIES: typeof PRIORITIES !== "undefined" ? PRIORITIES : undefined, SESSION_DAYS: typeof SESSION_DAYS !== "undefined" ? SESSION_DAYS : undefined, SH: typeof SH !== "undefined" ? SH : undefined, STATUSES: typeof STATUSES !== "undefined" ? STATUSES : undefined, TEAM_HEADERS: typeof TEAM_HEADERS !== "undefined" ? TEAM_HEADERS : undefined, T_COLS: typeof T_COLS !== "undefined" ? T_COLS : undefined, T_HEADERS: typeof T_HEADERS !== "undefined" ? T_HEADERS : undefined, U_COLS: typeof U_COLS !== "undefined" ? U_COLS : undefined, U_HEADERS: typeof U_HEADERS !== "undefined" ? U_HEADERS : undefined };
+;return { addRequesterReply_: typeof addRequesterReply_ !== "undefined" ? addRequesterReply_ : undefined, addUpdate: typeof addUpdate !== "undefined" ? addUpdate : undefined, addUpdateRow_: typeof addUpdateRow_ !== "undefined" ? addUpdateRow_ : undefined, aiKey_: typeof aiKey_ !== "undefined" ? aiKey_ : undefined, allTickets_: typeof allTickets_ !== "undefined" ? allTickets_ : undefined, checkCode_: typeof checkCode_ !== "undefined" ? checkCode_ : undefined, checkInbox: typeof checkInbox !== "undefined" ? checkInbox : undefined, checkInboxNow: typeof checkInboxNow !== "undefined" ? checkInboxNow : undefined, checkPublic_: typeof checkPublic_ !== "undefined" ? checkPublic_ : undefined, clearAiKey: typeof clearAiKey !== "undefined" ? clearAiKey : undefined, createTicket: typeof createTicket !== "undefined" ? createTicket : undefined, create_: typeof create_ !== "undefined" ? create_ : undefined, dailyTidy: typeof dailyTidy !== "undefined" ? dailyTidy : undefined, doGet: typeof doGet !== "undefined" ? doGet : undefined, doPost: typeof doPost !== "undefined" ? doPost : undefined, find_: typeof find_ !== "undefined" ? find_ : undefined, firstName_: typeof firstName_ !== "undefined" ? firstName_ : undefined, getBoard: typeof getBoard !== "undefined" ? getBoard : undefined, getPhoto: typeof getPhoto !== "undefined" ? getPhoto : undefined, getPublicInfo: typeof getPublicInfo !== "undefined" ? getPublicInfo : undefined, getPublicPhoto: typeof getPublicPhoto !== "undefined" ? getPublicPhoto : undefined, getTicket: typeof getTicket !== "undefined" ? getTicket : undefined, googleUser_: typeof googleUser_ !== "undefined" ? googleUser_ : undefined, helpList_: typeof helpList_ !== "undefined" ? helpList_ : undefined, inboxMessage_: typeof inboxMessage_ !== "undefined" ? inboxMessage_ : undefined, inboxOn_: typeof inboxOn_ !== "undefined" ? inboxOn_ : undefined, isEmail_: typeof isEmail_ !== "undefined" ? isEmail_ : undefined, iso_: typeof iso_ !== "undefined" ? iso_ : undefined, log_: typeof log_ !== "undefined" ? log_ : undefined, loginGoogle: typeof loginGoogle !== "undefined" ? loginGoogle : undefined, logout: typeof logout !== "undefined" ? logout : undefined, mailAssigned_: typeof mailAssigned_ !== "undefined" ? mailAssigned_ : undefined, mailRequester_: typeof mailRequester_ !== "undefined" ? mailRequester_ : undefined, mail_: typeof mail_ !== "undefined" ? mail_ : undefined, notifyTeam_: typeof notifyTeam_ !== "undefined" ? notifyTeam_ : undefined, onEdit: typeof onEdit !== "undefined" ? onEdit : undefined, onOpen: typeof onOpen !== "undefined" ? onOpen : undefined, openTeam: typeof openTeam !== "undefined" ? openTeam : undefined, parseFrom_: typeof parseFrom_ !== "undefined" ? parseFrom_ : undefined, parseSummary_: typeof parseSummary_ !== "undefined" ? parseSummary_ : undefined, photoFolder_: typeof photoFolder_ !== "undefined" ? photoFolder_ : undefined, photo_: typeof photo_ !== "undefined" ? photo_ : undefined, replyLine_: typeof replyLine_ !== "undefined" ? replyLine_ : undefined, requesterReply: typeof requesterReply !== "undefined" ? requesterReply : undefined, rows_: typeof rows_ !== "undefined" ? rows_ : undefined, savePhoto_: typeof savePhoto_ !== "undefined" ? savePhoto_ : undefined, saveSettings: typeof saveSettings !== "undefined" ? saveSettings : undefined, session_: typeof session_ !== "undefined" ? session_ : undefined, sessions_: typeof sessions_ !== "undefined" ? sessions_ : undefined, setAiKey: typeof setAiKey !== "undefined" ? setAiKey : undefined, setRow_: typeof setRow_ !== "undefined" ? setRow_ : undefined, setSignInKey: typeof setSignInKey !== "undefined" ? setSignInKey : undefined, settings_: typeof settings_ !== "undefined" ? settings_ : undefined, setup: typeof setup !== "undefined" ? setup : undefined, sheet_: typeof sheet_ !== "undefined" ? sheet_ : undefined, signOutAll: typeof signOutAll !== "undefined" ? signOutAll : undefined, stripQuoted_: typeof stripQuoted_ !== "undefined" ? stripQuoted_ : undefined, submitTicket: typeof submitTicket !== "undefined" ? submitTicket : undefined, summarizeTicket: typeof summarizeTicket !== "undefined" ? summarizeTicket : undefined, teamSheet_: typeof teamSheet_ !== "undefined" ? teamSheet_ : undefined, teamTo_: typeof teamTo_ !== "undefined" ? teamTo_ : undefined, team_: typeof team_ !== "undefined" ? team_ : undefined, text_: typeof text_ !== "undefined" ? text_ : undefined, trackLink_: typeof trackLink_ !== "undefined" ? trackLink_ : undefined, trackTicket: typeof trackTicket !== "undefined" ? trackTicket : undefined, turnOffEmailTickets: typeof turnOffEmailTickets !== "undefined" ? turnOffEmailTickets : undefined, turnOnEmailTickets: typeof turnOnEmailTickets !== "undefined" ? turnOnEmailTickets : undefined, uniq_: typeof uniq_ !== "undefined" ? uniq_ : undefined, updateTicket: typeof updateTicket !== "undefined" ? updateTicket : undefined, updates_: typeof updates_ !== "undefined" ? updates_ : undefined, AI_MODEL: typeof AI_MODEL !== "undefined" ? AI_MODEL : undefined, AI_SCHEMA: typeof AI_SCHEMA !== "undefined" ? AI_SCHEMA : undefined, API_: typeof API_ !== "undefined" ? API_ : undefined, APP_URL: typeof APP_URL !== "undefined" ? APP_URL : undefined, DEFAULT_SETTINGS: typeof DEFAULT_SETTINGS !== "undefined" ? DEFAULT_SETTINGS : undefined, INBOX_MAX_PER_RUN: typeof INBOX_MAX_PER_RUN !== "undefined" ? INBOX_MAX_PER_RUN : undefined, OPEN_STATUSES: typeof OPEN_STATUSES !== "undefined" ? OPEN_STATUSES : undefined, PHOTO_MAX_BYTES: typeof PHOTO_MAX_BYTES !== "undefined" ? PHOTO_MAX_BYTES : undefined, PRIORITIES: typeof PRIORITIES !== "undefined" ? PRIORITIES : undefined, SESSION_DAYS: typeof SESSION_DAYS !== "undefined" ? SESSION_DAYS : undefined, SH: typeof SH !== "undefined" ? SH : undefined, STATUSES: typeof STATUSES !== "undefined" ? STATUSES : undefined, TEAM_HEADERS: typeof TEAM_HEADERS !== "undefined" ? TEAM_HEADERS : undefined, T_COLS: typeof T_COLS !== "undefined" ? T_COLS : undefined, T_HEADERS: typeof T_HEADERS !== "undefined" ? T_HEADERS : undefined, U_COLS: typeof U_COLS !== "undefined" ? U_COLS : undefined, U_HEADERS: typeof U_HEADERS !== "undefined" ? U_HEADERS : undefined };
 })();

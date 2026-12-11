@@ -475,9 +475,10 @@ dialog{border-radius:12px}
     <div class="fld"><label class="f" for="sCats">Categories</label><textarea class="in" id="sCats" style="min-height:150px"></textarea><p class="hint">One per line.</p></div>
     <div class="fld"><label class="f" for="sTeam">Team members</label><textarea class="in" id="sTeam" style="min-height:150px"></textarea><p class="hint">One per line. People are added when they log in.</p></div>
   </div>
-  <div class="fld"><label class="f" for="sMail">Emails for new-ticket notices</label><input class="in" id="sMail" placeholder="Leave empty to use the account that runs the app"><p class="hint">Separate several with commas.</p></div>
+  <div class="fld"><label class="f" for="sHelp">Help addresses</label><input class="in" id="sHelp" placeholder="help@yourchurch.org"><p class="hint">Mail sent here becomes a ticket once email tickets are on (Helpdesk menu in the Google Sheet). Separate several with commas.</p></div>
+  <div class="fld"><label class="f" for="sMail">Emails for new-ticket notices</label><input class="in" id="sMail" placeholder="Leave empty to use the help addresses"><p class="hint">Separate several with commas.</p></div>
   <label class="sw"><input type="checkbox" id="sTeamMail"> Email the team when a ticket comes in or the requester replies</label>
-  <label class="sw"><input type="checkbox" id="sReqMail"> Email requesters their number, your replies and when it's resolved</label>
+  <label class="sw"><input type="checkbox" id="sReqMail"> Email requesters their number, who's looking after it, your replies and when it's resolved</label>
   <div class="fld" style="margin-top:10px"><label class="f" for="sAuto">Close resolved tickets after</label><select class="in" id="sAuto"><option value="0">Never</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></div>
   <p class="err" id="setErr" role="alert"></p>
   <div class="dlgBtns"><button class="btn ghost" value="cancel" formnovalidate>Cancel</button><button class="btn pri" value="save">Save</button></div>
@@ -676,7 +677,7 @@ function renderAi(){const t=cur,box=$('#dAi');if(!t.ai){box.innerHTML='';return}
     catch(x){if(loggedOut(x))return relogin();toast(msgOf(x));b.disabled=false;b.textContent=was}}}
 function renderTicket(){const t=cur,S=board.settings;renderAi();
   $('#dNum').textContent=t.id;$('#dTitle').textContent=t.subject;
-  $('#dDetails').innerHTML=`<div class="msg me" style="max-width:100%;justify-self:stretch"><div class="who"><span>${esc(t.name)} · ${esc(t.source==='Web'?'sent from the request page':'logged by the team ('+t.source+')')}</span><span>${esc(fmt(t.created))}</span></div><div class="tx">${esc(t.details||'(no details)')}</div>${t.hasPhoto?'<button class="btn sm" id="dPhotoBtn" style="margin-top:8px">Show photo</button>':''}</div>`;
+  $('#dDetails').innerHTML=`<div class="msg me" style="max-width:100%;justify-self:stretch"><div class="who"><span>${esc(t.name)} · ${esc(t.source==='Web'?'sent from the request page':t.source==='Email'?'sent by email'+(t.email?' from '+t.email:''):'logged by the team ('+t.source+')')}</span><span>${esc(fmt(t.created))}</span></div><div class="tx">${esc(t.details||'(no details)')}</div>${t.hasPhoto?'<button class="btn sm" id="dPhotoBtn" style="margin-top:8px">Show photo</button>':''}</div>`;
   const pb=$('#dPhotoBtn');if(pb)pb.onclick=async()=>{pb.disabled=true;try{const d=await api('getPhoto',auth.token,t.id);if(d){const i=new Image();i.src=d;i.className='photoBig';pb.replaceWith(i)}}catch(e){toast(msgOf(e));pb.disabled=false}};
   $('#dConv').innerHTML=t.updates.map(u=>u.kind==='event'?`<div class="ev ${u.pub?'':'priv'}">${esc(u.who)}: ${esc(u.text)} · ${esc(ago(u.at))}</div>`:
     `<div class="msg ${u.kind==='requester'?'':u.kind==='note'?'note':'me'}" style="${u.kind==='requester'?'':'justify-self:end'}"><div class="who"><span>${esc(u.who)}${u.kind==='note'?' · team note, not seen by requester':u.kind==='reply'?' · reply':''}</span><span>${esc(fmt(u.at))}</span></div><div class="tx">${esc(u.text)}</div></div>`).join('');
@@ -707,10 +708,10 @@ $('#newForm').onsubmit=async e=>{if(e.submitter&&e.submitter.value==='cancel')re
   const b=$('#nSave');b.disabled=true;try{const r=await api('createTicket',auth.token,f);$('#newDlg').close();toast('Saved as '+r.id);lastLoad=0;await loadBoard();location.hash='#/desk/'+r.id}
   catch(x){if(loggedOut(x)){$('#newDlg').close();return relogin()}err.textContent=msgOf(x)}finally{b.disabled=false}};
 $('#setBtn').onclick=()=>{const S=board.settings;$('#sOrg').value=S.orgName;$('#sIntro').value=S.intro;$('#sCats').value=S.categories.join('\n');$('#sTeam').value=S.team.join('\n');
-  $('#sMail').value=S.notifyEmails;$('#sTeamMail').checked=S.emailTeam;$('#sReqMail').checked=S.emailRequester;$('#sAuto').value=String(S.autoCloseDays);$('#setErr').textContent='';$('#setDlg').showModal()};
+  $('#sHelp').value=S.helpEmails||'';$('#sMail').value=S.notifyEmails;$('#sTeamMail').checked=S.emailTeam;$('#sReqMail').checked=S.emailRequester;$('#sAuto').value=String(S.autoCloseDays);$('#setErr').textContent='';$('#setDlg').showModal()};
 $('#setForm').onsubmit=async e=>{if(e.submitter&&e.submitter.value==='cancel')return;e.preventDefault();const lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
   try{board.settings=await api('saveSettings',auth.token,{orgName:$('#sOrg').value,intro:$('#sIntro').value,categories:lines($('#sCats').value),team:lines($('#sTeam').value),
-    notifyEmails:$('#sMail').value,emailTeam:$('#sTeamMail').checked,emailRequester:$('#sReqMail').checked,autoCloseDays:Number($('#sAuto').value)});info=null;$('#setDlg').close();renderBoard();toast('Settings saved')}
+    helpEmails:$('#sHelp').value,notifyEmails:$('#sMail').value,emailTeam:$('#sTeamMail').checked,emailRequester:$('#sReqMail').checked,autoCloseDays:Number($('#sAuto').value)});info=null;$('#setDlg').close();renderBoard();toast('Settings saved')}
   catch(x){if(loggedOut(x)){$('#setDlg').close();return relogin()}$('#setErr').textContent=msgOf(x)}};
 
 /* ---------- start ---------- */
