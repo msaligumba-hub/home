@@ -413,6 +413,7 @@
       getUrl: () => 'data:' + f.mime + ';base64,' + (f.data || ''), getDownloadUrl: () => 'data:' + f.mime + ';base64,' + (f.data || ''),
       getThumbnail: () => self.getBlob(), setSharing() { return self; }, addViewer() { return self; }, addEditor() { return self; },
       setTrashed(b) { f.trashed = !!b; touch(); return self; }, isTrashed: () => !!f.trashed,
+      setContent(c) { const bl = new Blob(String(c), f.mime, f.name); f.data = b64(toU8(bl.getBytes())); touch(); return self; },
       getDateCreated: () => new Date(f.created), getLastUpdated: () => new Date(f.created),
       makeCopy(n, folder) { return createFileIn(folder ? folder.getId() : f.folder, new Blob(unb64(f.data || ''), f.mime, n || f.name)); },
       moveTo(folder) { f.folder = folder.getId(); touch(); return self; },

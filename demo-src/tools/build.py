@@ -140,11 +140,33 @@ def build(app, repo, server_path, page_files):
             assert not re.search(r'macros/s/AKfy', f.read_text(errors='ignore')), f'live address left in {f}'
     print('built', app)
 
+def build_studydesk():
+    """Study Desk: its Code.gs runs in the browser with sample students and a sample set. The calls
+    it makes to Claude are answered by a pretend AI in demo-config.js (sample water-cycle answers),
+    podcasts use the device's voice, and the 3D body models load from the live site."""
+    app, src, dst = 'studydesk', SRC / 'studydesk', OUT / 'studydesk'
+    if dst.exists(): shutil.rmtree(dst)
+    dst.mkdir(parents=True)
+    t = no_live((src / 'index.html').read_text(), app)
+    a = "if(name==='tts')return Promise.resolve(T);"
+    assert a in t, 'Study Desk voice code changed'
+    t = t.replace(a, "if(name==='tts')return Promise.resolve(null);", 1)
+    a = "const MODEL_URL = { female: 'models/body-female.json', male: 'models/body-male.json' };"
+    assert a in t, 'Study Desk body model address changed'
+    t = t.replace(a, "const MODEL_URL = { female: 'https://studydesk.marksph.art/models/body-female.json', male: 'https://studydesk.marksph.art/models/body-male.json' };", 1)
+    (dst / 'index.html').write_text(inject(t, app))
+    code = (HERE / 'apps' / app / 'Code.gs').read_text()
+    (dst / 'server.js').write_text('window.UrlFetchApp = window.DEMO.urlFetch;\n' + no_live(wrap_server(code), app))
+    shutil.copy(HERE / 'apps' / app / 'demo-config.js', dst / 'demo-config.js')
+    for f in dst.rglob('*'):
+        if f.is_file(): assert 'macros/s/AKfy' not in f.read_text(errors='ignore'), f
+    print('built', app)
+
 OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'shared').exists(): shutil.rmtree(OUT / 'shared')
 shutil.copytree(HERE / 'shared', OUT / 'shared')
 
-APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe', 'helpdesk']
+APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe', 'helpdesk', 'studydesk']
 if 'enroll' in APPS: build('enroll', 'enroll', 'apps-script/Code.gs', ['index.html', 'config.js'])
 if 'songbook' in APPS: build('songbook', 'GHSongBook', 'Code.gs', ['index.html'])
 if 'files201' in APPS: build201()
@@ -154,3 +176,4 @@ if 'ghflix' in APPS: build_ghflix()
 if 'karman' in APPS: build_karman()
 if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])
 if 'helpdesk' in APPS: build_helpdesk()
+if 'studydesk' in APPS: build_studydesk()

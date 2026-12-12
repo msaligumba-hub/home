@@ -147,10 +147,10 @@
    url: link on computers.  phoneUrl: link on phones (optional).  Leave url out to make a tile with no link. */
 const APPS = [
   { name:"GH Song Book", color:["#f472b6","#db2777","rgba(236,72,153,.55)"], icon:"music", platform:"Web app",
-    desc:"Lyrics and chords for the worship team, with live follow mode and a tuner.",
+    desc:"Lyrics and chords for the worship team, with set lists, leader mode, a click track and a tuner.",
     url:"https://ghsongbook.marksph.art" },
   { name:"GH Show", color:["#60a5fa","#2563eb","rgba(59,130,246,.55)"], icon:"screen", platform:"Desktop & Web",
-    desc:"Church projection: lyrics, Bible slides, stage display and phone remote.",
+    desc:"Church projection for Windows: lyrics, Bible slides, a stage screen, OBS links and phone remotes.",
     phoneUrl:"https://ghsongbook.marksph.art" },
   { name:"GH 201 Files", color:["#fbbf24","#d97706","rgba(245,158,11,.5)"], icon:"folder", platform:"Web app",
     desc:"Member records and registration, with birthday and anniversary greetings.",
@@ -162,7 +162,7 @@ const APPS = [
     desc:"Video calls by link, with chat, recording, live transcript and breakout rooms.",
     url:"meet/" },
   { name:"GH Helpdesk", color:["#fbbf24","#b45309","rgba(217,119,6,.5)"], icon:"help", platform:"Web app",
-    desc:"Support tickets: people send a request, the team works it until it's done.",
+    desc:"Support tickets from a form or by email, with Google sign-in for the team and AI summaries.",
     url:"https://help.marksph.art" },
   { name:"Project Cyrus", color:["#34d399","#059669","rgba(16,185,129,.5)"], icon:"building", platform:"Web app",
     desc:"Building fund campaign page and donation tracker.",
@@ -171,7 +171,7 @@ const APPS = [
     desc:"Enrollment records with student IDs, photos and payments.",
     url:"https://enroll.marksph.art" },
   { name:"Study Desk", color:["#818cf8","#4f46e5","rgba(99,102,241,.55)"], icon:"book", platform:"Web app",
-    desc:"AI study helper: turns notes into flashcards and quizzes.",
+    desc:"AI study helper for students: turns handouts into notes, flashcards, quizzes, mnemonics and a podcast review.",
     url:"https://studydesk.marksph.art" },
   { name:"Study Space", color:["#a3e635","#65a30d","rgba(132,204,22,.5)"], icon:"atom", platform:"Web app",
     desc:"Interactive study space with a 3D human anatomy explorer.",
@@ -185,6 +185,9 @@ const APPS = [
   { name:"Stem Splitter", color:["#a78bfa","#7c3aed","rgba(139,92,246,.6)"], icon:"sliders", platform:"Desktop app",
     desc:"Splits songs into drums, bass, keys, guitar and vocals.",
   },
+  { name:"GH Faces", color:["#fb7185","#e11d48","rgba(244,63,94,.5)"], icon:"face", platform:"Desktop app",
+    desc:"Finds the people in your photos and keeps an album for each person, privately on your PC.",
+    url:"https://github.com/msaligumba-hub/ghfaces/releases/latest" },
   { name:"GHFlix", color:["#f87171","#dc2626","rgba(239,68,68,.55)"], icon:"play", platform:"Web app",
     desc:"A private, Netflix-style movie library for the family.",
     url:"https://ghflix.marksph.art" },
@@ -205,6 +208,7 @@ const ICONS = {
   video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/>',
   help:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
   play:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M10 8.5v7l6-3.5z"/>',
+  face:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/>',
 };
 
 document.getElementById('stats').innerHTML = [
