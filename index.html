@@ -144,51 +144,52 @@
 /* ===== EDIT YOUR APPS HERE =====
    To add an app, copy one { ... } block and change the details.
    icon: one of the names in ICONS below.  color: [light, dark, glow] for the icon.  platform: "Web app", "Desktop app" or "Desktop & Web".
-   url: link on computers.  phoneUrl: link on phones (optional).  Leave url out to make a tile with no link. */
+   page: the app's own "how it works" page in the apps folder. Clicking the tile opens it.
+   url: the app itself (on computers).  phoneUrl: the app on phones (optional). These are used only for a tile with no page. */
 const APPS = [
-  { name:"GH Song Book", color:["#f472b6","#db2777","rgba(236,72,153,.55)"], icon:"music", platform:"Web app",
+  { name:"GH Song Book", page:"apps/gh-song-book/", color:["#f472b6","#db2777","rgba(236,72,153,.55)"], icon:"music", platform:"Web app",
     desc:"Worship team lyrics and chords, with set lists, leader mode and a tuner.",
     url:"https://ghsongbook.marksph.art" },
-  { name:"GH Show", color:["#60a5fa","#2563eb","rgba(59,130,246,.55)"], icon:"screen", platform:"Desktop & Web",
+  { name:"GH Show", page:"apps/gh-show/", color:["#60a5fa","#2563eb","rgba(59,130,246,.55)"], icon:"screen", platform:"Desktop & Web",
     desc:"Windows projection for lyrics, Bible slides and a stage screen.",
     phoneUrl:"https://ghsongbook.marksph.art" },
-  { name:"GH 201 Files", color:["#fbbf24","#d97706","rgba(245,158,11,.5)"], icon:"folder", platform:"Web app",
+  { name:"GH 201 Files", page:"apps/gh-201-files/", color:["#fbbf24","#d97706","rgba(245,158,11,.5)"], icon:"folder", platform:"Web app",
     desc:"Member records and registration, with birthday and anniversary greetings.",
     url:"https://ghregistration.marksph.art" },
-  { name:"GH Scribe", color:["#38bdf8","#0284c7","rgba(14,165,233,.55)"], icon:"mic", platform:"Web app",
+  { name:"GH Scribe", page:"apps/gh-scribe/", color:["#38bdf8","#0284c7","rgba(14,165,233,.55)"], icon:"mic", platform:"Web app",
     desc:"Record or upload audio and get a transcript with a summary and action items.",
     url:"https://ghscribe.marksph.art" },
-  { name:"GH Meet", color:["#2dd4bf","#0d9488","rgba(20,184,166,.5)"], icon:"video", platform:"Web app",
+  { name:"GH Meet", page:"apps/gh-meet/", color:["#2dd4bf","#0d9488","rgba(20,184,166,.5)"], icon:"video", platform:"Web app",
     desc:"Video calls by link, with chat, recording, live transcript and breakout rooms.",
     url:"meet/" },
-  { name:"GH Helpdesk", color:["#fbbf24","#b45309","rgba(217,119,6,.5)"], icon:"help", platform:"Web app",
+  { name:"GH Helpdesk", page:"apps/gh-helpdesk/", color:["#fbbf24","#b45309","rgba(217,119,6,.5)"], icon:"help", platform:"Web app",
     desc:"Support tickets by form or email, with Google sign-in and AI summaries.",
     url:"https://help.marksph.art" },
-  { name:"Project Cyrus", color:["#34d399","#059669","rgba(16,185,129,.5)"], icon:"building", platform:"Web app",
+  { name:"Project Cyrus", page:"apps/project-cyrus/", color:["#34d399","#059669","rgba(16,185,129,.5)"], icon:"building", platform:"Web app",
     desc:"Building fund campaign page and donation tracker.",
     url:"https://projectcyrus.marksph.art" },
-  { name:"GHDTC Enrollment", color:["#fb923c","#ea580c","rgba(249,115,22,.5)"], icon:"cap", platform:"Web app",
+  { name:"GHDTC Enrollment", page:"apps/ghdtc-enrollment/", color:["#fb923c","#ea580c","rgba(249,115,22,.5)"], icon:"cap", platform:"Web app",
     desc:"Enrollment records with student IDs, photos and payments.",
     url:"https://enroll.marksph.art" },
-  { name:"Study Desk", color:["#818cf8","#4f46e5","rgba(99,102,241,.55)"], icon:"book", platform:"Web app",
+  { name:"Study Desk", page:"apps/study-desk/", color:["#818cf8","#4f46e5","rgba(99,102,241,.55)"], icon:"book", platform:"Web app",
     desc:"AI study helper: notes, flashcards, quizzes and a podcast from any lesson.",
     url:"https://studydesk.marksph.art" },
-  { name:"Study Space", color:["#a3e635","#65a30d","rgba(132,204,22,.5)"], icon:"atom", platform:"Web app",
+  { name:"Study Space", page:"apps/study-space/", color:["#a3e635","#65a30d","rgba(132,204,22,.5)"], icon:"atom", platform:"Web app",
     desc:"Interactive study space with a 3D human anatomy explorer.",
     url:"https://studyspace.marksph.art" },
-  { name:"The Laundry Clinic", color:["#22d3ee","#0891b2","rgba(6,182,212,.5)"], icon:"basket", platform:"Web app",
+  { name:"The Laundry Clinic", page:"apps/the-laundry-clinic/", color:["#22d3ee","#0891b2","rgba(6,182,212,.5)"], icon:"basket", platform:"Web app",
     desc:"Shop order tracker that works offline and syncs later.",
     url:"https://tlc.marksph.art" },
-  { name:"Karman Detailing", color:["#f43f5e","#be123c","rgba(244,63,94,.55)"], icon:"car", platform:"Web app",
+  { name:"Karman Detailing", page:"apps/karman-detailing/", color:["#f43f5e","#be123c","rgba(244,63,94,.55)"], icon:"car", platform:"Web app",
     desc:"Slot booking for a car detailing studio, with GST and a staff bookings board.",
     url:"https://msaligumba-hub.github.io/cardetailing/" },
-  { name:"Stem Splitter", color:["#a78bfa","#7c3aed","rgba(139,92,246,.6)"], icon:"sliders", platform:"Desktop app",
+  { name:"Stem Splitter", page:"apps/stem-splitter/", color:["#a78bfa","#7c3aed","rgba(139,92,246,.6)"], icon:"sliders", platform:"Desktop app",
     desc:"Splits songs into drums, bass, keys, guitar and vocals.",
   },
-  { name:"GH Faces", color:["#fb7185","#e11d48","rgba(244,63,94,.5)"], icon:"face", platform:"Desktop app",
+  { name:"GH Faces", page:"apps/gh-faces/", color:["#fb7185","#e11d48","rgba(244,63,94,.5)"], icon:"face", platform:"Desktop app",
     desc:"Finds people in your photos and keeps an album for each, on your own PC.",
     url:"https://github.com/msaligumba-hub/ghfaces/releases/latest" },
-  { name:"GHFlix", color:["#f87171","#dc2626","rgba(239,68,68,.55)"], icon:"play", platform:"Web app",
+  { name:"GHFlix", page:"apps/ghflix/", color:["#f87171","#dc2626","rgba(239,68,68,.55)"], icon:"play", platform:"Web app",
     desc:"A private, Netflix-style movie library for the family.",
     url:"https://ghflix.marksph.art" },
 ];
@@ -219,8 +220,9 @@ document.getElementById('stats').innerHTML = [
 
 const isPhone = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches;
 document.getElementById('grid').innerHTML = APPS.map(a => {
-  const link = isPhone ? (a.phoneUrl || a.url) : a.url;
-  const open = link ? `<a class="tile" href="${link}" target="_blank" rel="noopener">` : `<div class="tile static">`;
+  const link = a.page || (isPhone ? (a.phoneUrl || a.url) : a.url);
+  const open = a.page ? `<a class="tile" href="${a.page}">`
+    : link ? `<a class="tile" href="${link}" target="_blank" rel="noopener">` : `<div class="tile static">`;
   const close = link ? '</a>' : '</div>';
   return `
   ${open}
