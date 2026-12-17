@@ -162,11 +162,33 @@ def build_studydesk():
         if f.is_file(): assert 'macros/s/AKfy' not in f.read_text(errors='ignore'), f
     print('built', app)
 
+def build_songsmith():
+    """GH Songsmith: its Code.gs runs in the browser and a pretend laptop (in demo-config.js) answers
+    waiting songs with a short sample tune. PIN 1234. Nothing reaches the real songs or the song AI."""
+    app, src, dst = 'songsmith', SRC / 'ghsongsmith', OUT / 'songsmith'
+    if dst.exists(): shutil.rmtree(dst)
+    dst.mkdir(parents=True)
+    t = (src / 'index.html').read_text()
+    t = t.replace('<script src="config.js"></script>', '<script>window.SONGSMITH_API = "https://script.google.com/macros/s/DEMO_SONGSMITH/exec";</script>', 1)
+    assert 'DEMO_SONGSMITH' in t, 'Songsmith config tag changed'
+    (dst / 'index.html').write_text(inject(no_live(t, app), app))
+    code = (src / 'apps-script' / 'Code.gs').read_text()
+    a = "const SITE_PIN = 'change-me';"
+    assert a in code, 'Songsmith PIN line changed'
+    code = code.replace(a, "const SITE_PIN = '1234';", 1)
+    (dst / 'server.js').write_text(no_live(wrap_server(code), app))
+    for f in ('favicon.svg', 'favicon.ico'):
+        if (src / f).exists(): shutil.copy(src / f, dst / f)
+    shutil.copy(HERE / 'apps' / app / 'demo-config.js', dst / 'demo-config.js')
+    for f in dst.rglob('*'):
+        if f.is_file(): assert 'macros/s/AKfy' not in f.read_text(errors='ignore'), f
+    print('built', app)
+
 OUT.mkdir(parents=True, exist_ok=True)
 if (OUT / 'shared').exists(): shutil.rmtree(OUT / 'shared')
 shutil.copytree(HERE / 'shared', OUT / 'shared')
 
-APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe', 'helpdesk', 'studydesk']
+APPS = sys.argv[3:] or ['enroll', 'songbook', 'files201', 'cyrus', 'laundry', 'ghflix', 'karman', 'ghscribe', 'helpdesk', 'studydesk', 'songsmith']
 if 'enroll' in APPS: build('enroll', 'enroll', 'apps-script/Code.gs', ['index.html', 'config.js'])
 if 'songbook' in APPS: build('songbook', 'GHSongBook', 'Code.gs', ['index.html'])
 if 'files201' in APPS: build201()
@@ -177,3 +199,4 @@ if 'karman' in APPS: build_karman()
 if 'ghscribe' in APPS: build('ghscribe', 'ghscribe', None, ['index.html'])
 if 'helpdesk' in APPS: build_helpdesk()
 if 'studydesk' in APPS: build_studydesk()
+if 'songsmith' in APPS: build_songsmith()

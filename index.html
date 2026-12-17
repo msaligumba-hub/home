@@ -56,12 +56,10 @@
   .tile.static{cursor:default}
   .tile.static:hover{background:var(--surface);border-color:var(--line)}
   .tile .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-  .tile .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--raised);flex:none}
-  .tile:hover .ico{background:var(--bg)}
-  .tile .ico svg{width:18px;height:18px;stroke:var(--text);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .tile .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,var(--c1),var(--c2));flex:none}
+  .tile .ico svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
   .tile .meta{display:inline-flex;align-items:center;gap:8px;font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;color:var(--muted);white-space:nowrap}
-  .tile .meta:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
-  .tile h3{font-size:16px;font-weight:500;margin-bottom:4px}
+    .tile h3{font-size:16px;font-weight:500;margin-bottom:4px}
   .tile p{font-size:14px;color:var(--muted);line-height:1.5;
           display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
@@ -127,7 +125,7 @@
 <script>
 /* ===== EDIT YOUR APPS HERE =====
    To add an app, copy one { ... } block and change the details.
-   icon: one of the names in ICONS below.  color: [dot colour].  platform: "Web app", "Desktop app" or "Desktop & Web".
+   icon: one of the names in ICONS below.  color: [light, dark] for the icon.  platform: "Web app", "Desktop app" or "Desktop & Web".
    page: the app's own "how it works" page in the apps folder. Clicking the tile opens it.
    url: the app itself (on computers).  phoneUrl: the app on phones (optional). These are used only for a tile with no page. */
 const APPS = [
@@ -176,13 +174,13 @@ const APPS = [
   { name:"GHFlix", page:"apps/ghflix/", color:["#f87171","#dc2626","rgba(239,68,68,.55)"], icon:"play", platform:"Web app",
     desc:"A private, Netflix-style movie library for the family.",
     url:"https://ghflix.marksph.art" },
-  { name:"GH Songsmith", page:"apps/gh-songsmith/", color:["#3dbba8"], icon:"wave", platform:"Web app",
+  { name:"GH Songsmith", page:"apps/gh-songsmith/", color:["#5eead4","#0f766e"], icon:"wave", platform:"Web app",
     desc:"Makes full songs from a style and lyrics, on our own laptop.",
     url:"https://ghsongsmith.marksph.art" },
-  { name:"GH Transfer", page:"apps/gh-transfer/", color:["#38bdf8"], icon:"transfer", platform:"Desktop app",
+  { name:"GH Transfer", page:"apps/gh-transfer/", color:["#38bdf8","#0369a1"], icon:"transfer", platform:"Desktop app",
     desc:"Copies files and folders between OneDrive and Google Drive.",
     url:"https://github.com/msaligumba-hub/ghtransfer/releases/latest" },
-  { name:"GH Studio", page:"apps/gh-studio/", color:["#f87171"], icon:"record", platform:"Desktop app",
+  { name:"GH Studio", page:"apps/gh-studio/", color:["#c084fc","#7e22ce"], icon:"record", platform:"Desktop app",
     desc:"Records a band on the CQ-18T and mixes the desk from a laptop.",
     url:"https://github.com/msaligumba-hub/ghdawstudio/releases/latest" },
 ];
@@ -222,7 +220,7 @@ document.getElementById('grid').innerHTML = APPS.map(a => {
   const close = link ? '</a>' : '</div>';
   return `
   ${open}
-    <div class="head"><div class="ico"><svg viewBox="0 0 24 24">${ICONS[a.icon] || ICONS.screen}</svg></div><span class="meta" style="--c:${a.color[0]}">${a.platform}</span></div>
+    <div class="head"><div class="ico" style="--c1:${a.color[0]};--c2:${a.color[1]}"><svg viewBox="0 0 24 24">${ICONS[a.icon] || ICONS.screen}</svg></div><span class="meta">${a.platform}</span></div>
     <div><h3>${a.name}</h3><p>${a.desc}</p></div>
   ${close}`;
 }).join('');
