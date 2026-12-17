@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="theme-color" content="#131312">
+<title>GH Transfer: how it works - Mark Saligumba</title>
+<meta name="description" content="GH Transfer is a Windows app that copies files and folders between OneDrive and Google Drive.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#131312;--surface:#1a1a18;--raised:#222220;--line:rgba(239,236,230,.09);--line-strong:rgba(239,236,230,.18);
+        --text:#efece6;--muted:#a6a39b;--faint:#8a877f;--accent:#e3b25f;--on-accent:#1a1405}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:960px;margin:0 auto;padding:0 28px}
+  nav{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:10}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:500;font-size:15px;text-decoration:none;display:flex;align-items:center;gap:12px}
+  .logo-mark{width:28px;height:28px;border-radius:8px;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font-family:"Instrument Serif",serif;font-size:18px}
+  .back{font-size:14px;color:var(--muted);text-decoration:none;transition:color .15s}
+  .back:hover{color:var(--text)}
+  header{padding:64px 0 48px;border-bottom:1px solid var(--line)}
+  .top{display:flex;align-items:center;gap:20px;margin-bottom:24px}
+  .ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--surface);border:1px solid var(--line)}
+  .ico svg{width:24px;height:24px;stroke:var(--text);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;color:var(--muted);margin-top:4px}
+  .badge:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c1)}
+  h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,6vw,56px);line-height:1.04;letter-spacing:-.01em}
+  .intro{font-size:18px;color:var(--muted);max-width:680px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;font-size:15px;font-weight:500;text-decoration:none;border:1px solid var(--line-strong);background:transparent;transition:background-color .15s,border-color .15s,transform .15s}
+  .btn:hover{background:var(--surface)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .btn.primary:hover{background:#ecc27c;border-color:#ecc27c}
+  .login{margin-top:20px;font-size:14px;color:var(--muted)}
+  .login b{color:var(--text);font-weight:500}
+  main.wrap{padding-top:64px;padding-bottom:24px}
+  h2{font-weight:500;font-size:24px;letter-spacing:-.01em;margin-bottom:24px}
+  .step{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:24px;margin-bottom:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+  .step .num{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-family:"Geist Mono",ui-monospace,monospace;font-size:13px;color:var(--muted);background:var(--raised);margin-bottom:16px}
+  .step h3{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
+  .step p{color:var(--muted);font-size:16px}
+  .shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;align-self:start}
+  .shot img{display:block;width:100%;height:auto}
+  .step.phone .shot{max-width:300px;justify-self:center}
+  .notes{margin-top:48px}
+  .notes ul{list-style:none;display:grid;gap:12px}
+  .notes li{position:relative;padding-left:24px;color:var(--muted)}
+  .notes li:before{content:"";position:absolute;left:4px;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--faint)}
+  .noshot{margin-top:20px;font-size:14px;color:var(--faint)}
+  footer{margin-top:72px;border-top:1px solid var(--line);padding:32px 0 48px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
+  footer a{text-decoration:none;transition:color .15s}
+  footer a:hover{color:var(--text)}
+  @media (min-width:820px){
+    .step.has-shot{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center}
+    .step.has-shot.phone{grid-template-columns:minmax(0,1fr) 300px}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 20px}
+    header{padding:44px 0 36px}
+    .ico{width:48px;height:48px;border-radius:12px}
+    .intro{font-size:16px}
+    .btn{flex:1 1 auto;justify-content:center}
+    .step{padding:20px}
+    .step.phone .shot{max-width:260px}
+  }
+</style>
+</head>
+<body style="--c1:#38bdf8">
+<nav><div class="wrap">
+  <a class="logo" href="../../"><span class="logo-mark">M</span>Mark Saligumba</a>
+  <a class="back" href="../../#apps">← All apps</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="top">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg></div>
+    <div><h1>GH Transfer</h1><span class="badge">Desktop app</span></div>
+  </div>
+  <p class="intro">GH Transfer is a Windows app that copies files and folders from OneDrive to Google Drive, and back. Files go straight from one service to the other through your own computer, and your originals are never changed.</p>
+  <div class="actions"><a class="btn primary" href="https://github.com/msaligumba-hub/ghtransfer/releases/latest" target="_blank" rel="noopener">Download for Windows ↗</a></div>
+  <p class="login">GH Transfer runs on a Windows computer, so there is no web demo.</p>
+</div></header>
+
+<main class="wrap">
+  <h2>How it works</h2>
+    <section class="step">
+      <div><div class="num">1</div><h3>Install it</h3><p>Download GH-Transfer-Setup from the latest release and run it.</p></div>
+    </section>
+    <section class="step">
+      <div><div class="num">2</div><h3>Enter your sign-in keys</h3><p>Put the Microsoft and Google sign-in keys in Settings. The setup guide walks through it once, in about 20 minutes.</p></div>
+    </section>
+    <section class="step">
+      <div><div class="num">3</div><h3>Sign in to your accounts</h3><p>Sign in to as many OneDrive and Google Drive accounts as you need, all at once.</p></div>
+    </section>
+    <section class="step">
+      <div><div class="num">4</div><h3>Copy a folder</h3><p>Choose what to copy and where it goes, then start. Dates are kept, and Google Docs, Sheets and Slides become Office files.</p></div>
+    </section>
+    <section class="step">
+      <div><div class="num">5</div><h3>Check the report</h3><p>A final check runs after each copy, and you get a finish report as a spreadsheet of every file.</p></div>
+    </section>
+  <div class="notes"><h2>Also in GH Transfer</h2><ul><li>Pauses at Google&#x27;s 750 GB a day limit and carries on by itself.</li><li>Picks up after a restart or a dropped connection, even in the middle of a file.</li><li>Skips files that are already copied.</li><li>Updates itself from the latest release.</li></ul></div>
+</main>
+
+<footer><div class="wrap">
+  <span>© <span id="yr"></span> Mark Saligumba. All rights reserved.</span>
+  <a href="../../">← All apps</a>
+</div></footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>
