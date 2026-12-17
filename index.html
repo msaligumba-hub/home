@@ -69,15 +69,15 @@
   footer a:hover{color:var(--text)}
 
   @media (min-width:1024px){
-    .wrap{max-width:1240px}
-    .layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:56px;align-items:start}
+    .wrap{max-width:none;padding:0 clamp(28px,3.5vw,72px)}
+    .layout{display:grid;grid-template-columns:clamp(320px,20vw,440px) minmax(0,1fr);gap:40px;align-items:start}
     .hero{position:sticky;top:64px;border-bottom:none;padding:72px 0 40px;min-height:calc(100vh - 64px);
           display:flex;flex-direction:column;justify-content:center}
-    .hero h1{font-size:52px}
+    .hero h1{font-size:clamp(48px,3.6vw,72px)}
     .lead{font-size:16px}
     .stats{gap:32px;margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
-    .apps{padding-top:72px;padding-bottom:72px;border-left:1px solid var(--line);padding-left:56px}
-    .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .apps{padding-top:72px;padding-bottom:72px;border-left:1px solid var(--line);padding-left:40px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
     footer{margin-top:0}
   }
 
