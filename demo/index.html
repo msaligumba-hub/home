@@ -68,6 +68,7 @@ const I = {
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/>',
   help:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
+  attend:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/>',
   wave:'<path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4"/>',
   play:'<rect x="2" y="3" width="20" height="18" rx="2"/><path d="M10 8.5v7l6-3.5z"/>'
 };
@@ -84,6 +85,7 @@ const D = [
   ['Study Desk','studydesk','book',['#818cf8','#4f46e5','rgba(99,102,241,.55)'],'A sample water cycle lesson with notes, flashcards, quizzes, a tutor and a podcast. The AI is pretend.','User <code>student</code> · password <code>demo1234</code>'],
   ['Study Space','https://studyspace.marksph.art','atom',['#a3e635','#65a30d','rgba(132,204,22,.5)'],'Study space with lessons, quizzes and a 3D human body.','No login needed · your own private space'],
   ['GH Songsmith','songsmith','wave',['#5eead4','#0f766e','rgba(20,184,166,.5)'],'Makes songs from a style and lyrics. A pretend laptop makes a short sample tune, so no song AI runs.','PIN <code>1234</code>'],
+  ['School Attendance','attendance','attend',['#e879f9','#a21caf','rgba(192,38,211,.5)'],'Daily class attendance. Mark children present, late or absent, then see follow-up and reports. Sample school.','No sign-in'],
   ['GHFlix','ghflix','play',['#f87171','#dc2626','rgba(239,68,68,.55)'],'A Netflix-style family video library.','Code <code>12345678</code>']
 ];
 document.getElementById('grid').innerHTML = D.map(([n,p,ic,c,d,l]) => `

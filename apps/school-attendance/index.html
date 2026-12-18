@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="theme-color" content="#131312">
+<title>School Attendance: how it works - Mark Saligumba</title>
+<meta name="description" content="School Attendance tracks daily attendance for classes. Teachers scan student ID cards with a phone and the office sees who is present, late or absent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#131312;--surface:#1a1a18;--raised:#222220;--line:rgba(239,236,230,.09);--line-strong:rgba(239,236,230,.18);
+        --text:#efece6;--muted:#a6a39b;--faint:#8a877f;--accent:#e3b25f;--on-accent:#1a1405}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Geist,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:1840px;margin:0 auto;padding:0 clamp(28px,4vw,72px)}
+  nav{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:10}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:500;font-size:15px;text-decoration:none;display:flex;align-items:center;gap:12px}
+  .logo-mark{width:28px;height:28px;border-radius:8px;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font-family:"Instrument Serif",serif;font-size:18px}
+  .back{font-size:14px;color:var(--muted);text-decoration:none;transition:color .15s}
+  .back:hover{color:var(--text)}
+  header{padding:64px 0 48px;border-bottom:1px solid var(--line)}
+  .top{display:flex;align-items:center;gap:20px;margin-bottom:24px}
+  .ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none;background:linear-gradient(145deg,var(--c1),var(--c2))}
+  .ico svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;color:var(--muted);margin-top:4px}
+  .badge:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c1)}
+  h1{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:clamp(40px,6vw,56px);line-height:1.04;letter-spacing:-.01em}
+  .intro{font-size:18px;color:var(--muted);max-width:760px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;font-size:15px;font-weight:500;text-decoration:none;border:1px solid var(--line-strong);background:transparent;transition:background-color .15s,border-color .15s,transform .15s}
+  .btn:hover{background:var(--surface)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .btn.primary:hover{background:#ecc27c;border-color:#ecc27c}
+  .login{margin-top:20px;font-size:14px;color:var(--muted)}
+  .login b{color:var(--text);font-weight:500}
+  main.wrap{padding-top:64px;padding-bottom:24px}
+  h2{font-weight:500;font-size:24px;letter-spacing:-.01em;margin-bottom:24px}
+  .step{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:32px;margin-bottom:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+  .step .num{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-family:"Geist Mono",ui-monospace,monospace;font-size:13px;color:#fff;background:linear-gradient(145deg,var(--c1),var(--c2));margin-bottom:16px}
+  .step p{max-width:720px}
+  .step h3{font-size:22px;font-weight:500;letter-spacing:-.01em;margin-bottom:8px}
+  .step p{color:var(--muted);font-size:16px}
+  .shot{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;align-self:start}
+  .shot img{display:block;width:100%;height:auto}
+  .shot a{display:block;cursor:zoom-in}
+  .step.phone .shot{max-width:320px;justify-self:center}
+  .notes{margin-top:48px}
+  .notes ul{list-style:none;display:grid;gap:12px}
+  .notes li{position:relative;padding-left:24px;color:var(--muted)}
+  .notes li:before{content:"";position:absolute;left:4px;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--faint)}
+  .noshot{margin-top:20px;font-size:14px;color:var(--faint)}
+  footer{margin-top:72px;border-top:1px solid var(--line);padding:32px 0 48px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
+  footer a{text-decoration:none;transition:color .15s}
+  footer a:hover{color:var(--text)}
+  @media (max-width:600px){
+    .wrap{padding:0 20px}
+    header{padding:44px 0 36px}
+    .ico{width:48px;height:48px;border-radius:12px}
+    .intro{font-size:16px}
+    .btn{flex:1 1 auto;justify-content:center}
+    .step{padding:20px}
+    .step.phone .shot{max-width:260px}
+  }
+</style>
+</head>
+<body style="--c1:#e879f9;--c2:#a21caf">
+<nav><div class="wrap">
+  <a class="logo" href="../../"><span class="logo-mark">M</span>Mark Saligumba</a>
+  <a class="back" href="../../#apps">← All apps</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="top">
+    <div class="ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></svg></div>
+    <div><h1>School Attendance</h1><span class="badge">Desktop app</span></div>
+  </div>
+  <p class="intro">School Attendance tracks daily attendance for classes. Teachers scan student ID cards with a phone, and the office sees who is present, late or absent, who to call, and the reports.</p>
+  <div class="actions"><a class="btn primary" href="../../demo/attendance/">Try the demo</a></div>
+  <p class="login">The demo opens straight to a sample school with made-up children. The installed app runs on the school computer and asks for an office PIN.</p>
+</div></header>
+
+<main class="wrap">
+  <h2>How it works</h2>
+    <section class="step has-shot">
+      <div><div class="num">1</div><h3>Add your classes</h3><p>Open Class times and add each session with its start, late time and end. Each session is its own section, so a child has one session a day. Add the school name and address for the ID card here too.</p></div>
+      <div class="shot"><img src="step-1.webp" width="1400" height="875" loading="lazy" alt="School Attendance: Add your classes"></div>
+    </section>
+    <section class="step has-shot">
+      <div><div class="num">2</div><h3>Add the students</h3><p>Add children one by one, or use Import list to paste a CSV. Each child gets an ID number and a QR code. Guardians and who may pick the child up are saved on the student record.</p></div>
+      <div class="shot"><img src="step-2.webp" width="1400" height="875" loading="lazy" alt="School Attendance: Add the students"></div>
+    </section>
+    <section class="step has-shot">
+      <div><div class="num">3</div><h3>Take attendance</h3><p>Teachers scan the ID card with the app on their phone, or the office taps Present, Late or Absent. A scan after the late time is marked Late. Today shows the counts and who has not been scanned.</p></div>
+      <div class="shot"><img src="step-3.webp" width="1400" height="875" loading="lazy" alt="School Attendance: Take attendance"></div>
+    </section>
+    <section class="step has-shot">
+      <div><div class="num">4</div><h3>Follow up on absences</h3><p>Follow-up lists children absent several days in a row, or below a chosen attendance percentage, with the parent&#x27;s name and number.</p></div>
+      <div class="shot"><img src="step-4.webp" width="1400" height="875" loading="lazy" alt="School Attendance: Follow up on absences"></div>
+    </section>
+    <section class="step has-shot">
+      <div><div class="num">5</div><h3>Check the reports</h3><p>Reports show attendance by section, late arrivals and children below 90 percent, with a printable monthly sheet and report cards.</p></div>
+      <div class="shot"><img src="step-5.webp" width="1400" height="875" loading="lazy" alt="School Attendance: Check the reports"></div>
+    </section>
+    <section class="step has-shot">
+      <div><div class="num">6</div><h3>Record excuse notes</h3><p>When a parent says a child will be away, add an excuse note for those dates. Those school days are marked Excused and are not counted against the child.</p></div>
+      <div class="shot"><img src="step-6.webp" width="1400" height="875" loading="lazy" alt="School Attendance: Record excuse notes"></div>
+    </section>
+  <div class="notes"><h2>Also in School Attendance</h2><ul><li>Teachers pair a phone once by scanning a code, then scan IDs with the phone camera.</li><li>The ID maker prints ID cards with a photo, QR code and a choice of designs. Photo backgrounds are removed on the school computer.</li><li>Dismissal mode records who picks each child up. Texts or email to parents are available and off by default.</li><li>Records stay on the school computer, with a daily backup. Children can sync in from the Enroll app.</li></ul></div>
+</main>
+
+<footer><div class="wrap">
+  <span>© <span id="yr"></span> Mark Saligumba. All rights reserved.</span>
+  <a href="../../">← All apps</a>
+</div></footer>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>

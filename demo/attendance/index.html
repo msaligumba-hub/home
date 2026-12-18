@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="shim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 010 6.6M18 14.8c1.9.7 3.2 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.4-1.4 1.6-2 3-2s2.6.6 3 2M15 10h3M15 13h3"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M13 16V8M18 16v-6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 01-1.5-1.5v-5A1.5 1.5 0 015 9h14a1.5 1.5 0 011.5 1.5v5A1.5 1.5 0 0119 17h-2M7 14h10v6H7z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v2M14 18h2v2M18 18h2v2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="app">
+<aside>
+  <div class="brand">
+    <div class="mark"><svg class="ic" viewBox="0 0 24 24"><use href="#i-check"/></svg></div>
+    <div><b>Attendance</b><span id="schoolName">Nursery and Kinder</span></div>
+  </div>
+  <nav aria-label="Main" id="nav">
+    <small>Daily</small>
+    <button class="nav" data-v="today"><svg><use href="#i-check"/></svg>Today</button>
+    <button class="nav" data-v="followup"><svg><use href="#i-alert"/></svg>Follow-up</button>
+    <button class="nav" data-v="excuses"><svg><use href="#i-cal"/></svg>Excuse notes</button>
+    <button class="nav" data-v="students"><svg><use href="#i-users"/></svg>Students</button>
+    <button class="nav" data-v="ids"><svg><use href="#i-id"/></svg>ID maker</button>
+    <button class="nav" data-v="ready"><svg><use href="#i-check"/></svg>ID checklist</button>
+    <small style="padding-top:16px">School year</small>
+    <button class="nav" data-v="times"><svg><use href="#i-clock"/></svg>Class times</button>
+    <button class="nav" data-v="calendar"><svg><use href="#i-cal"/></svg>Calendar</button>
+    <button class="nav" data-v="reports"><svg><use href="#i-chart"/></svg>Reports</button>
+    <small style="padding-top:16px">Devices</small>
+    <button class="nav" data-v="reader"><svg><use href="#i-qr"/></svg>Reader</button>
+    <button class="nav" data-v="self"><svg><use href="#i-qr"/></svg>Self check-in</button>
+    <button class="nav" data-v="phones"><svg><use href="#i-phone"/></svg>Teacher phones</button>
+    <button class="nav" data-v="settings"><svg><use href="#i-gear"/></svg>Settings</button>
+  </nav>
+  <div class="side-foot">
+    <div class="row"><span>Manila time</span><span class="mono" id="clock">--:--:--</span></div>
+    <div class="row"><span><i class="dot"></i>Phones</span><span id="phoneCount">0 paired</span></div>
+    <div class="row" id="cerow" style="display:none"><span style="color:var(--warn,#c28a2c)"></span></div>
+    <div class="row" id="bkrow" style="display:none"><span style="color:var(--warn,#c28a2c)">Backup computer</span></div>
+    <a href="#settings" id="upd" style="display:none;font-size:12px;color:var(--accent)" onclick="go('settings');return false">Update available</a>
+  </div>
+</aside>
+<main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+<dialog id="lg"></dialog>
+<div id="print"></div>
+<div class="toastbar" id="toast" role="status"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ic = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api/' + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { await login(); return api(path, method, body); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  return j;
+}
+let loginP = null;
+function login() {
+  if (loginP) return loginP;
+  loginP = (async () => {
+    const st = await (await fetch('/api/auth/state')).json(), d = $('#lg');
+    d.innerHTML = `<h2>${st.setup ? 'Set an office PIN' : 'Office PIN'}</h2><p style="color:var(--t2);margin-bottom:16px">${st.setup ? 'Choose a PIN you will remember. Anyone using this computer needs it to open attendance.' : 'Enter the PIN to open attendance.'}</p>
+    <label class="f">PIN<input id="pn" type="password" autocomplete="off"></label>${st.setup ? '<label class="f">Repeat PIN<input id="pn2" type="password" autocomplete="off"></label>' : ''}
+    <div class="err" id="le"></div><div class="dlg-foot"><button class="btn pri" id="lgo">${st.setup ? 'Save PIN' : 'Open'}</button></div>`;
+    d.oncancel = (e) => e.preventDefault(); d.showModal(); $('#pn').focus();
+    return new Promise((ok) => {
+      const go = async () => {
+        if (st.setup && $('#pn').value !== $('#pn2').value) return ($('#le').textContent = 'The two PINs do not match');
+        const r = await fetch('/api/auth/' + (st.setup ? 'setup' : 'login'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: $('#pn').value }) });
+        if (r.ok) { d.close(); loginP = null; ok(); } else $('#le').textContent = (await r.json()).error;
+      };
+      $('#lgo').onclick = go; d.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    });
+  })();
+  return loginP;
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fmtDays = (d) => { const a = d.split(',').map(Number); return a.join() === '1,2,3,4,5' ? 'Mon to Fri' : a.map((x) => DAYS[x]).join(', '); };
+const longDate = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const P = (v) => (v === null || v === undefined ? '–' : v.toFixed(1) + '%');
+const ini = (n) => n.split(/[ ,]+/).filter(Boolean).map((s) => s[0]).slice(0, 2).join('').toUpperCase();
+const STL = { present: ['p', 'Present'], late: ['l', 'Late'], absent: ['a', 'Absent'], excused: ['n', 'Excused'] };
+const stChip = (s) => { const [c, t] = STL[s] || ['n', 'Not yet scanned']; return `<span class="st ${c}"><i></i>${t}</span>`; };
+
+let sections = [], sel = +localStorage.sec || 0, view = location.hash.slice(1) || 'today', timer;
+const secSelect = () => `<select class="sel" id="secSel" aria-label="Section">${sections.map((s) => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
+function bindSec(fn) { const e = $('#secSel'); if (e) e.onchange = () => { sel = +e.value; localStorage.sec = sel; fn(); }; }
+const needSections = () => `<div class="card empty"><b>No sections yet</b>Add Nursery and Kinder sessions with their class times first.<div style="margin-top:16px"><button class="btn pri" onclick="go('times')">Go to Class times</button></div></div>`;
+
+function go(v) { view = v; location.hash = v; render(); }
+async function render() {
+  clearInterval(timer);
+  document.querySelectorAll('.nav').forEach((n) => (n.dataset.v === view ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current')));
+  sections = await api('sections');
+  const inf = await api('info'); window._school = inf.school.name; window._address = inf.school.address; window._director = inf.school.director; window._directorTitle = inf.school.directorTitle; window._hasSig = inf.school.hasSignature; window._bg = inf.school.bg; window._contact = inf.school.contact; window._idValid = inf.school.idValid; window._tpl = inf.school.idTemplate || 'gh'; window._show = inf.school.idShow || {};
+  if (!sections.find((s) => s.id === sel)) sel = sections[0]?.id || 0;
+  await ({ today: vToday, students: vStudents, ids: vIds, times: vTimes, calendar: vCalendar, reports: vReports, phones: vPhones, self: vSelf, followup: vFollow, excuses: vExcuses, ready: vReady, reader: vReader, settings: vSettings }[view] || vToday)();
+  const d = await api('devices'); $('#phoneCount').textContent = d.length + ' paired';
+  api('info').then((i) => { $('#bkrow').style.display = i.backup ? '' : 'none'; $('#cerow').style.display = i.certDays !== null && i.certDays <= 21 ? '' : 'none'; $('#cerow span').textContent = 'Secure link ends in ' + i.certDays + ' days'; }).catch(() => {});
+  const u = await api('update/status'); $('#upd').style.display = u.available ? 'block' : 'none'; $('#upd').textContent = `Update ${u.tag} available`;
+}
+document.querySelectorAll('.nav').forEach((n) => (n.onclick = () => go(n.dataset.v)));
+
+/* ---------- Today ---------- */
+async function vToday() {
+  const m = $('#main');
+  if (!sections.length) return (m.innerHTML = `<header class="top"><div><h1>Today</h1></div></header>` + needSections());
+  const load = async () => {
+    const [t, log] = await Promise.all([api('today?section=' + sel), api('log')]);
+    const s = t.stats, sec = t.section;
+    let note = '';
+    if (t.day) note = `<div class="notice">No class today: ${esc(t.day.label)}. This day is not counted in attendance percentages.</div>`;
+    else if (!t.meets) note = `<div class="notice warn">${esc(sec.name)} does not meet today.</div>`;
+    m.innerHTML = `
+    <header class="top"><div><h1>${longDate(t.now.date)}</h1><p>${esc(sec.name)} · Starts ${sec.start} · Late after ${sec.late_after} · Ends ${sec.end}</p></div>
+      <div class="btns">${secSelect()}<a class="btn" href="/api/export.csv?from=${t.now.date}&to=${t.now.date}">${ic('down')}Export today</a></div></header>
+    ${note}${t.waiting && t.waiting.length ? `<div class="notice warn"><b style="font-weight:500">Not picked up yet</b>, class ended at ${sec.end}: ${t.waiting.map((w) => esc(w.name)).join(', ')}</div>` : ''}
+    <div class="stats">
+      <div class="card stat"><span>Present</span><strong>${s.present}</strong><em>of ${s.total} students</em></div>
+      <div class="card stat"><span>Late</span><strong>${s.late}</strong><em>arrived after ${sec.late_after}</em></div>
+      <div class="card stat"><span>Absent</span><strong>${s.absent}</strong><em>${s.excused ? s.excused + ' excused' : 'marked absent'}</em></div>
+      <div class="card stat"><span>Not yet scanned</span><strong>${s.unmarked}</strong><em>no mark yet today</em></div>
+    </div>
+    <div class="cols">
+      <div class="card">${t.rows.length ? `<table><thead><tr><th>Student</th><th>Time in</th><th>Time out</th><th>Status</th><th style="text-align:right">Mark manually</th></tr></thead><tbody>
+        ${t.rows.map((r) => `<tr><td><div class="who"><span class="av">${esc(ini(r.name))}</span>${esc(r.name)}</div></td><td class="mono">${r.time_in || '–'}</td><td class="mono" title="${esc(r.picked_by ? 'Picked up by ' + r.picked_by : '')}">${r.time_out ? r.time_out.slice(0, 5) : '–'}</td><td>${stChip(r.status)}</td>
+          <td><div class="mini">${['present', 'late', 'absent'].map((k) => `<button class="${r.status === k ? 'on ' + (k === 'late' ? 'late' : k === 'absent' ? 'abs' : '') : ''}" onclick="mark(${r.id},'${k}')">${STL[k][1]}</button>`).join('')}</div></td></tr>`).join('')}
+        </tbody></table>` : `<div class="empty"><b>No students in ${esc(sec.name)}</b>Add them under Students.</div>`}</div>
+      <div class="card feed"><h2>Activity</h2><ul>${log.slice(0, 12).map((l) => `<li class="${l.kind === 'blocked' ? 'blocked' : ''}"><span class="mono">${l.ts.slice(11, 19)}</span><span>${esc(l.msg)}</span></li>`).join('') || '<li><span>Nothing yet today</span></li>'}</ul></div>
+    </div>`;
+    bindSec(load);
+  };
+  await load();
+  timer = setInterval(() => { if (view === 'today' && !$('dialog[open]')) load(); }, 5000);
+}
+async function mark(id, status) {
+  try { await api('mark', 'POST', { student_id: id, status }); vToday(); } catch (e) { toast(e.message); }
+}
+
+/* ---------- Students ---------- */
+async function vStudents() {
+  const m = $('#main'), rows = await api('students');
+  m.innerHTML = `<header class="top"><div><h1>Students</h1><p>${rows.length} enrolled · ${sections.length} sections</p></div><div class="btns"><button class="btn" id="imp">${ic('down')}Import list</button><button class="btn pri" id="add">${ic('plus')}Add student</button></div></header>
+  <div class="card">${rows.length ? `<table><thead><tr><th>Student</th><th>Section</th><th>ID number</th><th>Attendance</th><th></th></tr></thead><tbody>
+  ${rows.map((s) => `<tr><td><div class="who"><span class="av">${esc(ini(s.name))}</span>${esc(s.name)}${s.active === 0 ? ' <span class="st n"><i></i>Not enrolled</span>' : ''}</div></td><td>${esc(s.section)}</td><td class="mono">${esc(s.idno)}${s.reissued ? ` <span style="color:var(--t3);font-family:var(--sans)" title="Lost or replaced ID cards">new code ${s.reissued}×</span>` : ''}</td><td class="mono">${P(s.pct)}</td>
+    <td><div class="mini"><button onclick='editStudent(${s.id})'>Edit</button><button onclick="slipDlg(${s.id})">Slip</button><button onclick="reissue(${s.id})">New ID code</button><button onclick="delStudent(${s.id})">Remove</button></div></td></tr>`).join('')}</tbody></table>` : `<div class="empty"><b>No students yet</b>Add each child, or import a class list, then print their ID.</div>`}</div>`;
+  $('#add').onclick = () => editStudent(); $('#imp').onclick = importDlg;
+  window._students = rows;
+}
+function editStudent(id) {
+  if (!sections.length) return toast('Add a section first');
+  const s = id ? window._students.find((x) => x.id === id) : { name: '', section_id: sel || sections[0].id, guardians: [] };
+  const d = $('#dlg'); let photo = null, photoFile = null;
+  const g = [...s.guardians]; while (g.length < 3) g.push({ name: '', relation: '', phone: '', pickup: 1, notify: 0 });
+  d.innerHTML = `<h2>${id ? 'Edit student' : 'Add student'}</h2>
+  <label class="f">Full name<input id="sn" value="${esc(s.name)}" autocomplete="off" placeholder="Last name, First name"></label>
+  ${id ? `<label class="f">ID number<input id="sid" value="${esc(s.idno || '')}" autocomplete="off"></label>` : ''}
+  <label class="f">Section<select id="ss">${sections.map((x) => `<option value="${x.id}" ${x.id === s.section_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="f">Birthday (optional)<input id="sb" type="date" value="${esc(s.birthdate || '')}"></label>
+  <label class="f">Home address, for the back of the ID (optional)<input id="sa" value="${esc(s.address || '')}" autocomplete="off"></label>
+  <label class="f">Extra line on the front of the ID (optional)<input id="sx" maxlength="60" value="${esc(s.extra_front || '')}" placeholder="For example: Morning class, or Blood type O+"></label>
+  <label class="f">Extra lines on the back of the ID, one per line, up to 3 (optional)<textarea id="sy" rows="2" maxlength="190" placeholder="For example: Allergy: peanuts">${esc(s.extra_back || '')}</textarea></label>
+  <label class="f">Photo for the ID (optional)<input id="sp" type="file" accept="image/*"></label>
+  <div class="f" style="margin-bottom:4px">Parents and guardians</div>
+  ${g.map((x, i) => `<div class="grow" data-i="${i}"><input class="gn" placeholder="Name" value="${esc(x.name)}"><input class="gr" placeholder="Relation" value="${esc(x.relation)}"><input class="gp" placeholder="Mobile 09…" value="${esc(x.phone)}" inputmode="tel">
+    <label title="Allowed to pick the child up"><input type="checkbox" class="gk" ${x.pickup !== 0 ? 'checked' : ''}>Pick-up</label><label title="Send a text or email when the child is marked present, late or absent"><input type="checkbox" class="gt" ${x.notify ? 'checked' : ''}>Notify</label><input class="ge" placeholder="Email (optional)" value="${esc(x.email || '')}" inputmode="email"></div>`).join('')}
+  <div style="font-size:12px;color:var(--t3)">Texts and emails are sent only when parent notifications are turned on in Settings.</div>
+  <div class="err" id="se"></div><div class="dlg-foot"><button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Save</button></div>`;
+  d.showModal();
+  $('#sp').onchange = async (e) => { // shrink to a small JPEG so the data file stays small
+    const f = e.target.files[0]; if (!f) return; photoFile = f;
+    const img = await createImageBitmap(f), r = Math.min(1, 640 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width * r; c.height = img.height * r;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); photo = c.toDataURL('image/jpeg', .85);
+  };
+  $('#c').onclick = () => d.close();
+  $('#ok').onclick = async () => {
+    const guardians = [...document.querySelectorAll('.grow')].map((r) => ({ name: $('.gn', r).value, relation: $('.gr', r).value, phone: $('.gp', r).value, email: $('.ge', r).value, pickup: $('.gk', r).checked, notify: $('.gt', r).checked }));
+    try { const sv = await api('students', 'POST', { id, name: $('#sn').value, section_id: +$('#ss').value, photo, guardians, birthdate: $('#sb').value, address: $('#sa').value, extra_front: $('#sx').value, extra_back: $('#sy').value, idno: id ? $('#sid').value : undefined });
+      if (photoFile && window._bg) { $('#ok').textContent = 'Removing the photo background…'; $('#ok').disabled = true; try { await api('cutout/' + (id || sv.id), 'POST', { png: await cutImg(photoFile) }); } catch (e) { toast('Saved. The photo background could not be removed.'); } }
+      d.close(); render(); }
+    catch (e) { $('#se').textContent = e.message; }
+  };
+}
+async function delStudent(id) {
+  const s = window._students.find((x) => x.id === id);
+  if (!confirm(`Remove ${s.name}? Their attendance history is deleted too. This cannot be undone.`)) return;
+  await api('students/' + id, 'DELETE'); render();
+}
+async function reissue(id) {
+  const s = window._students.find((x) => x.id === id);
+  if (!confirm(`Make a new ID code for ${s.name}? The old card stops working right away. Print a new card afterwards.`)) return;
+  await api(`students/${id}/reissue`, 'POST'); toast('New code made. Print a new ID in ID maker.'); render();
+}
+function parseCsv(t) { // handles quotes and commas, tabs from Excel paste too
+  const sep = t.includes('\t') ? '\t' : ',', rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some((x) => x.trim())) rows.push(row); row = []; }
+    else cur += c;
+  }
+  row.push(cur); if (row.some((x) => x.trim())) rows.push(row);
+  return rows;
+}
+function importDlg() {
+  const d = $('#dlg');
+  d.innerHTML = `<h2>Import a class list</h2><p style="color:var(--t2);margin-bottom:12px">In Excel, save the list as CSV, or copy the cells and paste them here. Columns: Name, Section, Guardian, Relation, Phone, Email. Section must match a name under Class times. The first row can be headings.</p>
+  <label class="f">CSV file<input id="if" type="file" accept=".csv,text/csv,text/plain"></label>
+  <label class="f">Or paste here<textarea id="it" rows="6" style="border:0;box-shadow:0 0 0 1px var(--line);border-radius:8px;padding:8px 12px;font:13px var(--mono)" placeholder="Aquino, Sofia,Kinder AM,Maria Aquino,Mother,09171234567"></textarea></label>
+  <a href="#" id="tpl" style="font-size:12px;color:var(--accent)">Download a template</a>
+  <div class="err" id="ie"></div><div class="dlg-foot"><button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Import</button></div>`;
+  d.showModal(); $('#c').onclick = () => d.close();
+  $('#if').onchange = async (e) => { $('#it').value = (await e.target.files[0].text()).replace(/^\uFEFF/, ''); };
+  $('#tpl').onclick = (e) => { e.preventDefault(); const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['\uFEFFName,Section,Guardian,Relation,Phone,Email\r\n'], { type: 'text/csv' })); l.download = 'class-list-template.csv'; l.click(); };
+  $('#ok').onclick = async () => {
+    let rows = parseCsv($('#it').value); if (!rows.length) return ($('#ie').textContent = 'Nothing to import');
+    if (/name/i.test(rows[0][0]) && /section/i.test(rows[0][1] || '')) rows = rows.slice(1);
+    // "Last, First" without quotes splits into two cells: rejoin when the second cell is not a section
+    const names = new Set(sections.map((s) => s.name.toLowerCase()));
+    rows = rows.map((r) => (r.length > 2 && !names.has((r[1] || '').trim().toLowerCase()) && names.has((r[2] || '').trim().toLowerCase()) ? [r[0] + ',' + r[1], ...r.slice(2)] : r));
+    try {
+      const r = await api('students/import', 'POST', { rows: rows.map((c) => ({ name: c[0], section: c[1], guardian: c[2], relation: c[3], phone: c[4], email: c[5] })) });
+      if (r.errors.length) { $('#ie').innerHTML = `${r.created} added.<br>${r.errors.slice(0, 6).map(esc).join('<br>')}`; $('#ok').textContent = 'Close'; $('#ok').onclick = () => { d.close(); render(); }; }
+      else { d.close(); toast(`${r.created} students added`); render(); }
+    } catch (e) { $('#ie').textContent = e.message; }
+  };
+}
+
+/* ---------- ID maker ---------- */
+window._av = Date.now();
+const nameParts = (n) => { const i = n.indexOf(','); if (i >= 0) return [n.slice(0, i).trim(), n.slice(i + 1).trim()]; const w = n.trim().split(/\s+/); return [w.pop() || '', w.join(' ')]; };
+const fmtPhone = (p) => { const m = String(p || '').replace(/\D/g, '').replace(/^63/, '0'); return /^09\d{9}$/.test(m) ? `${m.slice(0, 4)}-${m.slice(4, 7)}-${m.slice(7)}` : String(p || ''); };
+const ID_TPL = [["gh", "Greater Heights (your design)", "p", 1], ["classic", "Classic navy, landscape", "c", 0.8], ["sunny", "Sunshine, round photo", "b", 1], ["ocean", "Ocean, banner", "d", 1], ["forest", "Forest, landscape round", "e", 0.8], ["rainbow", "Rainbow, big photo", "f", 1], ["berry", "Berry, banner", "d", 1], ["clouds", "Sky and clouds, round photo", "b", 1], ["night", "Night gold, landscape", "c", 0.8], ["minimal", "Plain, landscape round", "e", 0.8], ["dots", "Polka dots, side by side", "p", 1]];
+const tplOf = (t) => ID_TPL.find((x) => x[0] === t) || ID_TPL[0], isLand = (t = window._tpl) => 'ce'.includes(tplOf(t)[2]);
+const idCls = (side, t, w) => `<div ${w ? `style="width:${w}px" ` : ''}class="idc gh ${side} t-${t} L-${tplOf(t)[2]}${t === 'gh' ? '' : ' pal'}${isLand(t) ? ' land' : ''}">`;
+const idTop = () => `<img class="lg" src="/api/asset/logo?v=${window._av}" alt=""><div class="sn">${esc(window._school || 'School name')}</div>`;
+const ADJ0 = { x: 0, y: 0, z: 1, b: 1, c: 1, s: 1, r: 0, f: 0 };
+const adjOf = (s) => { try { return { ...ADJ0, ...JSON.parse(s.photo_adj || '{}') }; } catch { return { ...ADJ0 }; } };
+const adjCss = (a) => `transform:translate(${a.x}cqw,${a.y}cqw) scale(${a.f ? -a.z : a.z},${a.z}) rotate(${a.f ? -a.r : a.r}deg);filter:brightness(${a.b}) contrast(${a.c}) saturate(${a.s})`;
+const adjStyle = (s) => adjCss(adjOf(s));
+const idFront = (s, t = window._tpl, w = 0) => { const [last, given] = nameParts(s.name), K = tplOf(t)[3];
+  const photo = s.cut ? `<div class="phw"><img class="ph" style="${adjStyle(s)}" src="/api/cutout/${s.id}?v=${s.cut}" alt="" draggable="false"></div>` : s.photo ? `<div class="phw raw"><img class="ph" style="${adjStyle(s)}" src="${s.photo}" alt="" draggable="false"></div>` : `<div class="ini">${esc(ini(s.name))}</div>`;
+  return `${idCls("f", t, w)}${idTop()}${photo}<div class="nm"><div class="l1" style="font-size:${(K * Math.min(6.9, Math.max(4.4, 66 / Math.max(last.length, 1)))).toFixed(2)}cqw">${esc(last)}</div><div class="l2" style="font-size:${(K * Math.min(3.5, Math.max(2.8, 70 / Math.max(given.length, 1)))).toFixed(2)}cqw">${esc(given)}</div><div class="sc">${[window._show.section !== false ? esc(s.section || '') : '', esc(s.extra_front || '')].filter(Boolean).join('<br>')}</div></div>${window._show.idno !== false ? `<div class="rule"></div><div class="idl">ID</div><div class="idn">${esc(s.idno)}</div>` : ''}</div>`; };
+const idBack = (s, qr, t = window._tpl, w = 0) => { const g = (s.guardians || []).find((x) => x.pickup !== 0 && x.phone) || (s.guardians || [])[0] || {};
+  const sh = window._show, info = [...(sh.contact !== false ? [g.name, s.address, fmtPhone(g.phone)] : []), ...String(s.extra_back || '').split('\n')].filter(Boolean).map(esc).join('<br>') || (sh.contact !== false ? esc(window._contact || '') : '');
+  return `${idCls("b", t, w)}${idTop()}${sh.address !== false ? `<div class="ad">${esc(window._address || '')}</div>` : ''}${sh.contact !== false ? '<div class="em">In case of emergency</div>' : ''}<div class="ct">${info}</div>${sh.valid !== false && window._idValid ? `<div class="vu">Valid until ${fmtD(window._idValid)}</div>` : ''}<div class="qr">${qr}</div>${sh.sig !== false ? `${window._hasSig ? `<img class="sg" src="/api/asset/signature?v=${window._av}" alt="">` : ''}<div class="dn">${esc(window._director || '')}</div><div class="dt">${esc(window._directorTitle || '')}</div>` : ''}</div>`; };
+// picture helpers: uploads are turned into small PNGs; a signature photographed on paper gets a transparent background
+async function toPng(file, { max = 500, ink = false } = {}) {
+  const b = await createImageBitmap(file), k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
+  c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, c.width, c.height);
+  if (ink) { const d = x.getImageData(0, 0, c.width, c.height), p = d.data; let alpha = false; for (let i = 3; i < p.length; i += 4) if (p[i] < 250) { alpha = true; break; }
+    if (!alpha) { for (let i = 0; i < p.length; i += 4) { const l = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i] = 15; p[i + 1] = 15; p[i + 2] = 25; p[i + 3] = Math.max(0, Math.min(255, (225 - l) / 150 * 255)); } x.putImageData(d, 0, 0); } }
+  return c.toDataURL('image/png');
+}
+async function setPhoto(s, file) { // small JPEG for the record, then the background is removed
+  const img = await createImageBitmap(file), r = Math.min(1, 640 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  await api('students', 'POST', { id: s.id, name: s.name, section_id: s.section_id, photo: c.toDataURL('image/jpeg', .85) });
+  if (window._bg) { try { await api('cutout/' + s.id, 'POST', { png: await cutImg(file) }); } catch (e) { return 'no person found'; } }
+  return '';
+}
+const pickFiles = (multiple) => new Promise((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = !!multiple; i.onchange = () => ok([...i.files]); i.click(); });
+const normT = (t) => t.toLowerCase().replace(/\.[a-z0-9]+$/, '').split(/[^a-z0-9]+/).filter(Boolean);
+function matchPhoto(file, rows) { // file name like "Quinto Liv.jpg", "Quinto, Liv Margarette.jpg" or the ID number
+  const ft = normT(file.name), fj = ft.join('');
+  const byId = rows.filter((r) => normT(r.idno).join('') === fj); if (byId.length === 1) return byId[0];
+  const hit = rows.filter((r) => { const nt = normT(r.name); return ft.length && ft.every((t) => nt.includes(t)); });
+  return hit.length === 1 ? hit[0] : null;
+}
+async function touchUp(s) { // erase leftover background with a brush
+  const d = $('#dlg'), img = new Image(); img.src = `/api/cutout/${s.id}?v=${s.cut}`; await img.decode();
+  d.innerHTML = `<h2>Touch up the photo</h2><p style="color:var(--t2);margin:0 0 12px">Drag over any leftover background to erase it.</p>
+    <div style="background:repeating-conic-gradient(#d8dad6 0 25%,#f2f3f0 0 50%) 0 0/16px 16px;border-radius:12px;display:grid;place-items:center;padding:8px"><canvas id="tcv" style="max-width:100%;max-height:52vh;touch-action:none;cursor:crosshair"></canvas></div>
+    <label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-size:13px">Brush<input type="range" id="tbr" min="4" max="90" value="24" style="flex:1"></label>
+    <div class="dlg-foot"><button class="btn" id="tun">Undo</button><button class="btn" id="tcx">Cancel</button><button class="btn pri" id="tsv">Save</button></div>`;
+  d.showModal();
+  const cv = $('#tcv'), x = cv.getContext('2d', { willReadFrequently: true }), undo = [];
+  cv.width = img.naturalWidth; cv.height = img.naturalHeight; x.drawImage(img, 0, 0);
+  cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); undo.push(x.getImageData(0, 0, cv.width, cv.height)); if (undo.length > 15) undo.shift();
+    const k = cv.width / cv.getBoundingClientRect().width, at = (ev) => { const b = cv.getBoundingClientRect(); return [(ev.clientX - b.left) * k, (ev.clientY - b.top) * k]; };
+    let p = at(e); x.globalCompositeOperation = 'destination-out'; x.lineCap = x.lineJoin = 'round'; x.lineWidth = $('#tbr').value * k;
+    const dot = (q, r) => { x.beginPath(); x.moveTo(r[0], r[1]); x.lineTo(q[0], q[1]); x.stroke(); }; dot(p, p);
+    cv.onpointermove = (ev) => { const q = at(ev); dot(q, p); p = q; }; cv.onpointerup = () => { cv.onpointermove = cv.onpointerup = null; }; };
+  $('#tun').onclick = () => { const u = undo.pop(); if (u) x.putImageData(u, 0, 0); };
+  $('#tcx').onclick = () => d.close();
+  $('#tsv').onclick = async () => { try { await api('cutout/' + s.id, 'POST', { png: cv.toDataURL('image/png') }); d.close(); vIds(); } catch (e) { toast(e.message); } };
+}
+let cutMod; const cutImg = async (blob) => (cutMod ||= import('cutout.js')).then((m) => m.cutout(blob, { maxH: 700 }));
+async function vIds() {
+  const m = $('#main');
+  if (!sections.length) return (m.innerHTML = `<header class="top"><div><h1>ID maker</h1></div></header>` + needSections());
+  const rows = await api('students?active=1&section=' + sel); window._ids = rows;
+  let cur = rows[0], checked = new Set(rows.map((r) => r.id));
+  const draw = async () => {
+    const qr = cur ? await (await fetch('/api/qr/' + cur.id)).text() : '';
+    m.innerHTML = `<header class="top"><div><h1>ID maker</h1><p>${isLand() ? 'Landscape card, 85.6 × 54 mm' : 'Portrait card, 54 × 85.6 mm'}. The small QR is on the back.</p></div><div class="btns">${secSelect()}<select class="sel" id="pl" aria-label="Print layout" style="width:190px"><option value="card">One card per page</option><option value="sheet">A4 sheet, ${isLand() ? 10 : 9} per page</option></select><button class="btn" id="tpl">Card design</button><button class="btn" id="mu">Upload many photos</button><button class="btn" id="rb" ${window._bg ? '' : 'disabled title="The background remover is not in this copy of the app"'}>Remove photo backgrounds</button><button class="btn" id="ex" ${checked.size ? '' : 'disabled'}>Export PNG ${checked.size}</button><button class="btn pri" id="pr" ${checked.size ? '' : 'disabled'}>${ic('print')}Print ${checked.size} selected</button></div></header>
+    ${rows.length ? `<div class="id-grid"><div class="card list"><h2>${esc(sections.find((x) => x.id === sel).name)}<small>${rows.length} students</small></h2><ul>
+      ${rows.map((r) => `<li data-id="${r.id}" ${cur && cur.id === r.id ? 'aria-selected="true"' : ''}><input class="chk" type="checkbox" ${checked.has(r.id) ? 'checked' : ''} aria-label="Select ${esc(r.name)}"><span class="av">${esc(ini(r.name))}</span>${esc(r.name)}</li>`).join('')}</ul></div>
+      <div class="stage"><div>${idFront(cur)}<div class="cap">Front. Drag the photo to move it</div><div class="btns" style="justify-content:center;margin-top:8px"><label style="display:flex;gap:8px;align-items:center;font-size:13px">Photo size<input type="range" id="pz" min="50" max="200" value="${Math.round(adjOf(cur).z * 100)}"></label></div>
+      <div class="card" style="padding:12px 16px;margin-top:8px;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;text-align:left">
+        Brightness<input type="range" id="pb" min="50" max="180" value="${Math.round(adjOf(cur).b * 100)}">
+        Contrast<input type="range" id="pc" min="50" max="180" value="${Math.round(adjOf(cur).c * 100)}">
+        Colour<input type="range" id="ps" min="0" max="200" value="${Math.round(adjOf(cur).s * 100)}">
+        Tilt<input type="range" id="ptl" min="-30" max="30" value="${adjOf(cur).r}">
+        <span></span><span class="btns"><button class="btn" id="pup" style="height:28px">Upload photo</button>${cur.cut ? '<button class="btn" id="ptu" style="height:28px">Touch up edges</button>' : ''}<button class="btn" id="pf" style="height:28px">Flip</button><button class="btn" id="prs" style="height:28px">Reset all</button>${window._bg && cur.photo ? '<button class="btn" id="pbg" style="height:28px">Redo background</button>' : ''}</span></div><div class="btns" style="justify-content:center;margin-top:8px"><button class="btn" id="edc">Edit name, ID number, address, contacts</button></div></div><div>${idBack(cur, qr)}<div class="cap">Back, small QR</div></div></div></div>`
+      : `<div class="card empty"><b>No students in this section</b>Add students first.</div>`}`;
+    bindSec(vIds);
+    const ph = cur && m.querySelector('.stage .idc.f .ph');
+    if (ph) {
+      const a = adjOf(cur), save = () => api('photoadj/' + cur.id, 'POST', a).then(() => { cur.photo_adj = JSON.stringify(a); }), show = () => { ph.style.cssText += ';' + adjCss(a); };
+      ph.onpointerdown = (e) => { ph.setPointerCapture(e.pointerId); const w = ph.closest('.idc').getBoundingClientRect().width, sx = e.clientX, sy = e.clientY, x0 = a.x, y0 = a.y;
+        ph.onpointermove = (ev) => { a.x = Math.round((x0 + (ev.clientX - sx) / w * 100) * 10) / 10; a.y = Math.round((y0 + (ev.clientY - sy) / w * 100) * 10) / 10; show(); };
+        ph.onpointerup = () => { ph.onpointermove = ph.onpointerup = null; save(); }; };
+      $('#pz').oninput = () => { a.z = $('#pz').value / 100; show(); }; $('#pz').onchange = save;
+      for (const [id, k, div] of [['pb', 'b', 100], ['pc', 'c', 100], ['ps', 's', 100], ['ptl', 'r', 1]]) { $('#' + id).oninput = () => { a[k] = $('#' + id).value / div; show(); }; $('#' + id).onchange = save; }
+      $('#pf').onclick = () => { a.f = a.f ? 0 : 1; show(); save(); };
+      if ($('#pbg')) $('#pbg').onclick = async () => { $('#pbg').disabled = true; $('#pbg').textContent = 'Working…'; try { await api('cutout/' + cur.id, 'POST', { png: await cutImg(await (await fetch(cur.photo)).blob()) }); } catch (e) { toast(e.message); } vIds(); };
+      $('#prs').onclick = async () => { await api('photoadj/' + cur.id, 'POST', { reset: true }); cur.photo_adj = ''; draw(); };
+    }
+    if ($('#pup')) $('#pup').onclick = async () => { const [f] = await pickFiles(false); if (!f) return; $('#pup').textContent = 'Working…'; $('#pup').disabled = true;
+      try { const w = await setPhoto(cur, f); if (w) toast('Photo saved. No person was found, so the background stays.'); } catch (e) { toast(e.message); } vIds(); };
+    if ($('#ptu')) $('#ptu').onclick = () => touchUp(cur);
+    if ($('#mu')) $('#mu').onclick = async () => { // many files at once, matched to children by the file name
+      const files = await pickFiles(true); if (!files.length) return;
+      const miss = [], noPerson = []; let n = 0, ok = 0;
+      for (const f of files) { const s = matchPhoto(f, rows); $('#mu').textContent = `Photo ${++n} of ${files.length}`; $('#mu').disabled = true;
+        if (!s) { miss.push(f.name); continue; }
+        try { (await setPhoto(s, f)) ? noPerson.push(s.name) : ok++; } catch (e) { miss.push(f.name); } }
+      alert(`${ok} photos added.` + (noPerson.length ? `\nNo person found in: ${noPerson.join(', ')}` : '') + (miss.length ? `\nNo child matched these file names: ${miss.join(', ')}\nName each file like the child, for example "Quinto Liv.jpg", or use the ID number.` : '')); vIds(); };
+    if ($('#edc')) $('#edc').onclick = () => { window._students = rows; editStudent(cur.id); };
+    document.querySelectorAll('.list li').forEach((li) => {
+      const id = +li.dataset.id;
+      li.onclick = (e) => { if (e.target.matches('input')) { e.target.checked ? checked.add(id) : checked.delete(id); $('#pr').textContent = `Print ${checked.size} selected`; $('#pr').disabled = !checked.size; $('#ex').textContent = `Export PNG ${checked.size}`; $('#ex').disabled = !checked.size; return; } cur = rows.find((r) => r.id === id); draw(); };
+    });
+    if ($('#rb')) $('#rb').onclick = async () => {
+      const todo = rows.filter((r) => r.photo && !r.cut); if (!todo.length) return toast('Every photo here is done already');
+      const b = $('#rb'); b.disabled = true;
+      let n = 0, bad = 0;
+      for (const r of todo) { b.textContent = `Removing ${++n} of ${todo.length}. The first one is slow.`;
+        try { await api('cutout/' + r.id, 'POST', { png: await cutImg(await (await fetch(r.photo)).blob()) }); } catch (e) { bad++; } }
+      toast(bad ? `${todo.length - bad} done, ${bad} photos had no person in them` : 'Done'); vIds();
+    };
+    $('#tpl').onclick = () => {
+      if (!cur) return toast('Add a student first');
+      const d = $('#dlg');
+      d.innerHTML = `<h2>Card design</h2><p style="color:var(--t2)">Each design has its own layout, photo shape and card direction. The pick applies to all cards.</p><div class="f" style="margin:0 0 4px">Show on the ID</div><div class="btns" id="shw" style="gap:16px;margin-bottom:12px;flex-wrap:wrap">${[['section', 'Section (Kinder AM)'], ['idno', 'ID number'], ['address', 'School address, back'], ['contact', 'Emergency contact, back'], ['valid', 'Valid until, back'], ['sig', 'Signature and director, back']].map(([k, t]) => `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" class="chk" data-k="${k}" ${window._show[k] !== false ? 'checked' : ''}>${t}</label>`).join('')}</div><div class="tplgrid">${ID_TPL.map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === window._tpl}"><span class="pair">${idFront(cur, k, isLand(k) ? 150 : 104)}${idBack(cur, qr, k, isLand(k) ? 150 : 104)}</span>${esc(n)}</button>`).join('')}</div><div class="dlg-foot"><button class="btn" id="c">Close</button></div>`;
+      d.showModal(); $('#c').onclick = () => d.close();
+      d.querySelectorAll('#shw input').forEach((i) => (i.onchange = async () => { window._show[i.dataset.k] = i.checked; await api('school', 'POST', { idShow: window._show }); d.close(); await vIds(); $('#tpl').click(); }));
+      d.querySelectorAll('.tplgrid button').forEach((b) => (b.onclick = async () => { await api('school', 'POST', { idTemplate: b.dataset.t }); window._tpl = b.dataset.t; d.close(); vIds(); }));
+    };
+    if ($('#ex')) $('#ex').onclick = async () => {
+      const list = rows.filter((r) => checked.has(r.id)), b = $('#ex'), [w, h] = isLand() ? [1016, 638] : [638, 1016], files = []; let n = 0;
+      b.disabled = true;
+      try {
+        for (const r of list) {
+          b.textContent = `Exporting ${++n} of ${list.length}…`;
+          const qr = await (await fetch('/api/qr/' + r.id)).text(), c = document.createElement('canvas'); c.width = w * 2; c.height = h;
+          const g = c.getContext('2d'); g.drawImage(await cardImg(idFront(r), w, h), 0, 0); g.drawImage(await cardImg(idBack(r, qr), w, h), w, 0);
+          const png = withDpi(new Uint8Array(await (await new Promise((ok) => c.toBlob(ok, 'image/png'))).arrayBuffer()));
+          files.push({ name: `${r.idno} ${r.name}`.replace(/[^\w\- ]+/g, '').trim() + '.png', data: png });
+        }
+        save(files.length === 1 ? new Blob([files[0].data], { type: 'image/png' }) : zipFiles(files), files.length === 1 ? files[0].name : 'id-cards.zip');
+        toast(`Exported ${files.length} ID${files.length > 1 ? 's' : ''}: front on the left, back on the right`);
+      } catch (e) { toast('Export failed: ' + e.message); }
+      b.textContent = `Export PNG ${checked.size}`; b.disabled = !checked.size;
+    };
+    if ($('#pr')) $('#pr').onclick = async () => {
+      const list = rows.filter((r) => checked.has(r.id)), qrs = await Promise.all(list.map((r) => fetch('/api/qr/' + r.id).then((x) => x.text())));
+      if ($('#pl').value === 'sheet') { // fronts on one page, backs mirrored on the next, so a double-sided print lines up
+        const pages = [];
+        const per = isLand() ? 10 : 9, cols = isLand() ? 2 : 3;
+        for (let i = 0; i < list.length; i += per) {
+          const part = list.slice(i, i + per), fr = part.map((r) => idFront(r)), bk = part.map((r, j) => idBack(part[j], qrs[i + j]));
+          const mirror = (a) => { const o = []; for (let k = 0; k < a.length; k += cols) o.push(...a.slice(k, k + cols).reverse()); return o; };
+          const sc = isLand() ? 'sheetpage land' : 'sheetpage';
+          pages.push(`<div class="${sc}">${fr.join('')}</div><div class="${sc}">${mirror(bk).join('')}</div>`);
+        }
+        $('#print').innerHTML = pages.join('');
+      } else $('#print').innerHTML = list.map((r, i) => idFront(r) + idBack(r, qrs[i])).join('');
+      await Promise.all([...document.querySelectorAll('#print img')].map((im) => im.decode().catch(() => {})));
+      api('printed', 'POST', { ids: list.map((r) => r.id) }); window.print();
+    };
+  };
+  draw();
+}
+
+/* ---------- PNG export of ID cards: front and back side by side, 638 x 1016 px each (300 dpi at 54 x 85.6 mm) ---------- */
+const dataUrl = async (u) => { const b = await (await fetch(u)).blob(); return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); };
+async function cardImg(html, w, h) {
+  let css = await (await fetch('app.css')).text();
+  for (const f of ['front', 'back']) css = css.split(`url(/idbg-${f}.png)`).join(`url(${await dataUrl(`/idbg-${f}.png`)})`);
+  const box = document.createElement('div'); box.innerHTML = html;
+  for (const im of box.querySelectorAll('img')) if (!im.getAttribute('src').startsWith('data:')) im.setAttribute('src', await dataUrl(im.getAttribute('src')));
+  const card = box.firstElementChild; card.setAttribute('style', `width:${w}px;height:${h}px;border-radius:0;box-shadow:none;` + (card.getAttribute('style') || '').replace(/width:\d+px;?/, ''));
+  const st = document.createElement('style'), wrap = document.createElement('div'); st.textContent = css; wrap.append(st, card);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(wrap)}</foreignObject></svg>`;
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); return img;
+}
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u) => { let c = ~0; for (const b of u) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function withDpi(png) { // write 300 dpi into the PNG so another computer prints it at the card size
+  const d = new Uint8Array(13); const v = new DataView(d.buffer); d.set([112, 72, 89, 115]); v.setUint32(4, 11811); v.setUint32(8, 11811); d[12] = 1;
+  const ch = new Uint8Array(21), cv = new DataView(ch.buffer); cv.setUint32(0, 9); ch.set(d, 4); cv.setUint32(17, crc32(d));
+  const out = new Uint8Array(png.length + 21); out.set(png.subarray(0, 33)); out.set(ch, 33); out.set(png.subarray(33), 54); return out;
+}
+function zipFiles(files) { // plain zip, no compression: PNG is already compressed
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const n = enc.encode(f.name), crc = crc32(f.data), len = f.data.length, l = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    l.setUint32(0, 0x04034b50, true); l.setUint16(4, 20, true); l.setUint16(6, 0x0800, true); l.setUint16(12, 0x21, true); l.setUint32(14, crc, true); l.setUint32(18, len, true); l.setUint32(22, len, true); l.setUint16(26, n.length, true);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, len, true); c.setUint32(24, len, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    parts.push(l, n, f.data); cen.push(c, n); off += 30 + n.length + len;
+  }
+  const size = cen.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e], { type: 'application/zip' });
+}
+const save = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+
+/* ---------- Reader: a USB QR or barcode scanner types the code and presses Enter ---------- */
+async function vReader() {
+  let mode = 'in'; const feed = [];
+  $('#main').innerHTML = `<header class="top"><div><h1>Reader</h1><p>Plug in a USB QR code or barcode scanner. Keep this page open and scan the ID: the scanner types the code, and the child is marked. Scan the ID number barcode works too.</p></div></header>
+  <div class="card" style="padding:20px;margin-bottom:16px"><div class="btns" style="gap:12px"><select class="sel" id="rdm"><option value="in">Arrival: mark present or late</option><option value="out">Going home: record who picks up</option></select><input id="rd" autocomplete="off" placeholder="Click here, then scan" style="flex:1;min-width:220px;height:44px;border-radius:10px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 14px;font:inherit;font-size:16px;background:var(--surface);color:var(--t1)"></div><div id="rdr" style="margin-top:12px;min-height:28px"></div></div>
+  <div class="card feed"><h2>Scanned now</h2><ul id="rdl"><li><span>Nothing yet</span></li></ul></div>`;
+  const inp = $('#rd'), res = $('#rdr'), list = () => ($('#rdl').innerHTML = feed.slice(0, 12).map((f) => `<li><span class="mono">${f.t}</span><span>${f.html}</span></li>`).join('') || '<li><span>Nothing yet</span></li>');
+  const add = (html, bad) => { const t = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Manila' }); feed.unshift({ t, html }); res.innerHTML = `<span class="st ${bad ? 'a' : 'p'}"><i></i>${html}</span>`; list(); };
+  $('#rdm').onchange = (e) => { mode = e.target.value; inp.focus(); };
+  const keep = setInterval(() => { if (!document.body.contains(inp)) return clearInterval(keep); if (!document.querySelector('dialog[open]') && document.activeElement !== $('#rdm')) inp.focus(); }, 700);
+  inp.focus();
+  inp.onkeydown = async (e) => {
+    if (e.key !== 'Enter') return; const code = inp.value.trim(); inp.value = ''; if (!code) return;
+    try {
+      const r = await api('readscan', 'POST', { code, mode });
+      if (mode === 'in') return add(`${esc(r.name)} (${esc(r.section)}): ${r.duplicate ? 'already marked ' : ''}${STL[r.status][1]}${r.time_in ? ' at ' + r.time_in.slice(0, 5) : ''}`);
+      const d = $('#dlg'); d.innerHTML = `<h2>${esc(r.name)} is going home</h2><p style="color:var(--t2)">${r.time_out ? 'Already picked up at ' + r.time_out.slice(0, 5) + (r.picked_by ? ' by ' + esc(r.picked_by) : '') + '. ' : ''}Who is picking up?</p>${r.pickup.map((g) => `<button class="btn" style="width:100%;margin-bottom:8px" data-n="${esc(g.name)}">${esc(g.name)}${g.relation ? ' (' + esc(g.relation) + ')' : ''}</button>`).join('')}<label class="f">Someone else<input id="rdo" maxlength="60" placeholder="Name"></label><div class="dlg-foot"><button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Save</button></div>`;
+      const done = async (by) => { if (!by) return; await api('pickup', 'POST', { student_id: r.student_id, picked_by: by }); d.close(); add(`${esc(r.name)} picked up by ${esc(by)}`); };
+      d.showModal(); d.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => done(b.dataset.n))); $('#c').onclick = () => d.close(); $('#ok').onclick = () => done($('#rdo').value.trim());
+    } catch (x) { add(esc(x.message), true); }
+  };
+}
+
+/* ---------- Late and early-pickup slips ---------- */
+async function slipDlg(id) {
+  const s = window._students.find((x) => x.id === id), info = await api('info'), d = $('#dlg');
+  d.innerHTML = `<h2>Slip for ${esc(s.name)}</h2>
+  <label class="f">Type<select id="sk"><option value="late">Late arrival</option><option value="early">Early pickup</option></select></label>
+  <label class="f">Time<input id="stm" type="time" value="${info.now.time.slice(0, 5)}"></label>
+  <label class="f">Reason (optional)<input id="sr" maxlength="120"></label>
+  <label class="f" id="spw" hidden>Picked up by<input id="spb" maxlength="60" value="${esc(((s.guardians || []).find((g) => g.pickup !== 0 && g.name) || {}).name || '')}"></label>
+  <div class="dlg-foot"><button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Print slip</button></div>`;
+  d.showModal(); const early = () => ($('#spw').hidden = $('#sk').value !== 'early'); $('#sk').onchange = early;
+  $('#c').onclick = () => d.close();
+  $('#ok').onclick = () => { const k = $('#sk').value, t = $('#stm').value, [h, m] = t.split(':').map(Number), tt = `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+    const slip = (who) => `<div class="slip"><b>${esc(window._school)}</b><div class="k">${k === 'late' ? 'Late arrival slip' : 'Early pickup slip'} <span>${who}</span></div>
+      <table><tr><td>Child</td><td>${esc(s.name)}</td></tr><tr><td>Section</td><td>${esc(s.section)}</td></tr><tr><td>Date</td><td>${fmtD(info.now.date)}</td></tr><tr><td>${k === 'late' ? 'Arrived' : 'Picked up'}</td><td>${tt}</td></tr>
+      <tr><td>Reason</td><td>${esc($('#sr').value) || '&nbsp;'}</td></tr>${k === 'early' ? `<tr><td>Picked up by</td><td>${esc($('#spb').value) || '&nbsp;'}</td></tr>` : ''}<tr><td>Teacher</td><td>&nbsp;</td></tr></table></div>`;
+    d.close(); printDoc('Slip', '.slip{width:88mm;border:1px dashed #888;padding:10px 12px;margin:6px;display:inline-block;vertical-align:top}.slip .k{margin:4px 0 8px;font-size:14px}.slip .k span{float:right;color:#777;font-size:11px}.slip td:first-child{width:30%;background:#f6f6f3}.slip td{height:22px}', slip('School copy') + slip('Parent copy')); };
+}
+
+/* ---------- ID checklist ---------- */
+async function vReady() {
+  const rows = await api('students?active=1'), m = $('#main'); let secF = 0, onlyBad = true;
+  const items = [['photo', 'Photo', (s) => !!s.photo], ...(window._bg ? [['cut', 'Background removed', (s) => !s.photo || !!s.cut]] : []), ['phone', 'Guardian mobile', (s) => (s.guardians || []).some((g) => g.phone)], ['addr', 'Home address', (s) => !!s.address], ['prn', 'ID printed', (s) => !!s.printed]];
+  const draw = () => {
+    const list = rows.filter((s) => !secF || s.section_id === secF), bad = (s) => items.filter(([, , f]) => !f(s)).length, shown = onlyBad ? list.filter(bad) : list;
+    m.innerHTML = `<header class="top"><div><h1>ID checklist</h1><p>What is still missing before every child has a printed ID. ${list.length - list.filter(bad).length} of ${list.length} children are complete.</p></div></header>
+    <div class="stats" style="display:grid;grid-template-columns:repeat(${items.length},1fr);gap:12px;margin-bottom:16px">${items.map(([, t, f]) => `<div class="card stat"><span>${t}</span><strong>${list.filter((s) => !f(s)).length}</strong><em>missing</em></div>`).join('')}</div>
+    <div class="btns" style="margin-bottom:12px"><select class="sel" id="rsc"><option value="0">All classes</option>${sections.map((s) => `<option value="${s.id}" ${s.id === secF ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" class="chk" id="rob" ${onlyBad ? 'checked' : ''}>Only children with something missing</label></div>
+    <div class="card">${shown.length ? `<table><thead><tr><th>Student</th><th>Section</th>${items.map(([, t]) => `<th>${t}</th>`).join('')}<th></th></tr></thead><tbody>${shown.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.section)}</td>${items.map(([, , f]) => `<td><span class="st ${f(s) ? 'p' : 'a'}"><i></i>${f(s) ? 'Done' : 'Missing'}</span></td>`).join('')}<td style="color:var(--t3)">${s.reissued && !s.printed ? 'New code, print again' : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>Nothing missing</b>Every child here is ready.</div>'}</div>`;
+    $('#rsc').onchange = (e) => { secF = +e.target.value; draw(); }; $('#rob').onchange = (e) => { onlyBad = e.target.checked; draw(); };
+  };
+  draw();
+}
+
+/* ---------- Class times ---------- */
+async function vTimes() {
+  $('#main').innerHTML = `<header class="top"><div><h1>Class times</h1><p>Each session is its own section, so a child has one session a day. Scans after the late time are marked Late.</p></div><button class="btn pri" id="add">${ic('plus')}Add section</button></header>
+  <div class="card">${sections.length ? `<table><thead><tr><th>Section</th><th>Teacher</th><th>Days</th><th>Starts</th><th>Late after</th><th>Ends</th><th>Students</th><th></th></tr></thead><tbody>
+  ${sections.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.teacher)}</td><td>${fmtDays(s.days)}</td><td class="mono">${s.start}</td><td class="mono">${s.late_after}</td><td class="mono">${s.end}</td><td class="mono">${s.count}</td>
+    <td><div class="mini"><button onclick="editSection(${s.id})">Edit</button><button onclick="delSection(${s.id})">Remove</button></div></td></tr>`).join('')}</tbody></table>` : `<div class="empty"><b>No sections yet</b>Start with Nursery AM, Nursery PM, Kinder AM and Kinder PM, or whatever your school runs.</div>`}</div>
+  <p style="color:var(--t3);margin-top:16px;font-size:12px">Times are Philippine time. A change applies from the day you save it.</p>
+  <div class="card" style="margin-top:24px;padding:20px;max-width:560px"><b style="font-weight:500">Shown on the ID card</b><div class="row2" style="grid-template-columns:1fr 1fr;margin-top:12px"><label class="f">School name<input id="sch" value="${esc(window._school)}"></label><label class="f">Contact number<input id="sct" value="${esc(window._contact)}"></label></div>
+    <label class="f">School address (back of the ID)<input id="sad" value="${esc(window._address || '')}"></label>
+    <div class="row2" style="grid-template-columns:1fr 1fr"><label class="f">Director name<input id="sdn" value="${esc(window._director || '')}"></label><label class="f">Director title<input id="sdt" value="${esc(window._directorTitle || '')}"></label></div>
+    <div class="row2" style="grid-template-columns:1fr 1fr"><label class="f">School logo (PNG or JPG)<input id="slg" type="file" accept="image/*"></label><label class="f">Signature (photo or PNG)<input id="ssg" type="file" accept="image/*"></label></div>
+    <div style="font-size:12px;color:var(--t3);margin-bottom:12px">A signature photographed on white paper is made see-through automatically.${window._hasSig ? ' A signature is saved. <a href="#" id="rsg">Remove it</a>' : ''}</div><button class="btn" id="ssv">Save</button></div>`;
+  $('#add').onclick = () => editSection();
+  $('#ssv').onclick = async () => {
+    await api('school', 'POST', { name: $('#sch').value, contact: $('#sct').value, address: $('#sad').value, director: $('#sdn').value, directorTitle: $('#sdt').value });
+    if ($('#slg').files[0]) await api('asset/logo', 'POST', { png: await toPng($('#slg').files[0], { max: 400 }) });
+    if ($('#ssg').files[0]) await api('asset/signature', 'POST', { png: await toPng($('#ssg').files[0], { max: 600, ink: true }) });
+    window._av = Date.now(); toast('Saved'); render();
+  };
+  if ($('#rsg')) $('#rsg').onclick = async (e) => { e.preventDefault(); await api('asset/signature', 'DELETE'); render(); };
+}
+function editSection(id) {
+  const s = id ? sections.find((x) => x.id === id) : { name: '', teacher: '', days: '1,2,3,4,5', start: '08:00', late_after: '08:15', end: '11:30' };
+  const days = new Set(s.days.split(',').map(Number)), d = $('#dlg');
+  d.innerHTML = `<h2>${id ? 'Edit section' : 'Add section'}</h2>
+  <label class="f">Section name<input id="a" value="${esc(s.name)}" placeholder="Kinder AM"></label>
+  <label class="f">Teacher<input id="b" value="${esc(s.teacher)}"></label>
+  <div class="row2"><label class="f">Starts<input id="c1" type="time" value="${s.start}"></label><label class="f">Late after<input id="c2" type="time" value="${s.late_after}"></label><label class="f">Ends<input id="c3" type="time" value="${s.end}"></label></div>
+  <div class="f">Days<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${[1, 2, 3, 4, 5, 6].map((n) => `<label style="display:flex;gap:4px;align-items:center;color:var(--t1);font-size:14px"><input type="checkbox" class="chk dd" value="${n}" ${days.has(n) ? 'checked' : ''}>${DAYS[n]}</label>`).join('')}</div></div>
+  <div class="err" id="e"></div><div class="dlg-foot"><button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Save</button></div>`;
+  d.showModal(); $('#c').onclick = () => d.close();
+  $('#ok').onclick = async () => {
+    try {
+      await api('sections', 'POST', { id, name: $('#a').value.trim(), teacher: $('#b').value, start: $('#c1').value, late_after: $('#c2').value, end: $('#c3').value, days: [...document.querySelectorAll('.dd:checked')].map((x) => x.value).join(',') });
+      d.close(); render();
+    } catch (e) { $('#e').textContent = e.message; }
+  };
+}
+async function delSection(id) { try { if (confirm('Remove this section?')) { await api('sections/' + id, 'DELETE'); render(); } } catch (e) { toast(e.message); } }
+
+/* ---------- Calendar ---------- */
+let calMonth = null;
+async function vCalendar() {
+  const tags = await api('calendar'), map = Object.fromEntries(tags.map((t) => [t.date, t]));
+  const now = (await api('info')).now.date; calMonth = calMonth || now.slice(0, 7);
+  const [Y, M] = calMonth.split('-').map(Number), first = new Date(Date.UTC(Y, M - 1, 1)), n = new Date(Date.UTC(Y, M, 0)).getUTCDate(), lead = (first.getUTCDay() + 6) % 7;
+  const title = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="h">${d}</div>`).join('') + '<div class="d pad"></div>'.repeat(lead);
+  for (let d = 1; d <= n; d++) {
+    const ds = `${calMonth}-${String(d).padStart(2, '0')}`, t = map[ds], wk = [0, 6].includes(new Date(ds + 'T00:00:00Z').getUTCDay());
+    cells += `<button class="d ${t ? 'ex' : wk ? 'off' : ''} ${ds === now ? 'today' : ''}" data-d="${ds}"><span>${d}</span>${t ? `<span class="tag">${esc(t.label)}</span>` : ''}</button>`;
+  }
+  const shift = (k) => { const x = new Date(Date.UTC(Y, M - 1 + k, 1)); calMonth = x.toISOString().slice(0, 7); vCalendar(); };
+  $('#main').innerHTML = `<header class="top"><div><h1>School calendar</h1><p>Tag a holiday or suspension. Tagged days are left out of every attendance percentage.</p></div></header>
+  <div class="cal-grid"><div class="card"><h2 style="display:flex;justify-content:space-between;align-items:center">${title}<span class="mini"><button id="pm">Previous</button><button id="nm">Next</button></span></h2><div class="cal">${cells}</div>
+    <div class="legend"><span><i style="background:var(--accent-soft);box-shadow:0 0 0 1px rgba(29,79,124,.3)"></i>Holiday or suspension, not counted</span><span><i style="background:var(--bg);box-shadow:0 0 0 1px var(--line)"></i>Weekend</span></div></div>
+    <div class="card"><h2>All tagged days</h2>${tags.length ? tags.map((t) => `<div class="phone-row"><span>${t.date.slice(5)} · ${t.kind === 'holiday' ? 'Holiday' : 'Suspension'}</span><span>${esc(t.label)}</span></div>`).join('') : '<div class="empty" style="padding:24px 16px">Click a day to tag it</div>'}</div></div>`;
+  $('#pm').onclick = () => shift(-1); $('#nm').onclick = () => shift(1);
+  document.querySelectorAll('.cal button.d').forEach((b) => (b.onclick = () => tagDay(b.dataset.d, map[b.dataset.d])));
+}
+function tagDay(date, t) {
+  const d = $('#dlg');
+  d.innerHTML = `<h2>${longDate(date)}</h2><label class="f">Type<select id="k"><option value="holiday" ${t?.kind === 'holiday' ? 'selected' : ''}>Holiday</option><option value="suspension" ${t?.kind === 'suspension' ? 'selected' : ''}>Class suspension</option></select></label>
+  <label class="f">Label<input id="l" value="${esc(t?.label || '')}" placeholder="Immaculate Conception"></label><div class="err" id="e"></div>
+  <div class="dlg-foot">${t ? '<button class="btn danger" id="rm">Remove tag</button>' : ''}<button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Save</button></div>`;
+  d.showModal(); $('#c').onclick = () => d.close();
+  if (t) $('#rm').onclick = async () => { await api('calendar/' + date, 'DELETE'); d.close(); vCalendar(); };
+  $('#ok').onclick = async () => { try { await api('calendar', 'POST', { date, kind: $('#k').value, label: $('#l').value }); d.close(); vCalendar(); } catch (e) { $('#e').textContent = e.message; } };
+}
+
+/* ---------- Reports ---------- */
+async function vReports() {
+  const [rep, studs, info] = await Promise.all([api('report'), sections.length ? api('students?active=1&section=' + sel) : [], api('info')]);
+  const yr = info.now.date.slice(0, 4);
+  $('#main').innerHTML = `<header class="top"><div><h1>Reports</h1><p>Percentage = days present or late, out of school days. Holidays, suspensions and excused days are not counted.</p></div>
+    <div class="btns"><label class="f" style="margin:0;flex-direction:row;align-items:center;gap:8px">From<input type="date" id="rf" value="${yr}-01-01" style="height:36px;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 8px;font:inherit"></label>
+    <label class="f" style="margin:0;flex-direction:row;align-items:center;gap:8px">To<input type="date" id="rt" value="${info.now.date}" style="height:36px;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 8px;font:inherit"></label>
+    <a class="btn" id="ex" href="#">${ic('down')}Download CSV</a></div></header>
+  <div class="card" style="margin-bottom:16px">${rep.length ? `<table><thead><tr><th>Section</th><th>Students</th><th>Average attendance</th><th>Late arrivals</th><th>Below 90%</th></tr></thead><tbody>
+    ${rep.map((r) => `<tr><td>${esc(r.name)}</td><td class="mono">${r.students}</td><td class="mono">${P(r.avg)}</td><td class="mono">${r.late}</td><td class="mono">${r.below90}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>No data yet</b></div>'}</div>
+  ${sections.length ? `<header class="top" style="margin-bottom:12px"><h1 style="font-size:16px">Students in ${esc(sections.find((s) => s.id === sel)?.name || '')}</h1><div class="btns">${secSelect()}<input type="month" id="sm" value="${info.now.date.slice(0, 7)}" style="height:36px;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 8px;font:inherit"><button class="btn" id="sp2">${ic('print')}Print monthly sheet</button></div></header>
+  <div class="card"><table><thead><tr><th>Student</th><th>Days counted</th><th>Present or late</th><th>Attendance</th></tr></thead><tbody>
+  ${studs.map((s) => `<tr><td>${esc(s.name)}</td><td class="mono">${s.total}</td><td class="mono">${s.got}</td><td class="mono">${P(s.pct)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  bindSec(vReports); reportsExtra(info); if ($('#sp2')) $('#sp2').onclick = () => printSheet(sel, $('#sm').value);
+  const setHref = () => ($('#ex').href = `/api/export.csv?from=${$('#rf').value}&to=${$('#rt').value}`); setHref();
+  $('#rf').onchange = $('#rt').onchange = setHref;
+}
+
+/* ---------- Printing helper ---------- */
+function printDoc(title, css, html) {
+  const w = window.open('', '_blank');
+  if (!w) return toast('Allow pop-ups to print');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:12px/1.4 "Segoe UI",system-ui,sans-serif;color:#1a1a18;margin:0}h1{font-size:16px;font-weight:500;margin:0}p{margin:2px 0 10px;color:#55554f}
+  table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 8px;text-align:left}th{font-weight:500;background:#f1f1ee}td.n,th.n{text-align:right}${css}</style>${html}<script>onload=()=>print()<\/script>`);
+  w.document.close();
+}
+const fmtD = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const dateInput = 'height:36px;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 8px;font:inherit;background:var(--surface);color:var(--t1)';
+
+/* ---------- Excuse notes ---------- */
+async function vExcuses() {
+  const [rows, studs, info, rep] = await Promise.all([api('excuses'), api('students?active=1'), api('info'), api('reasons')]);
+  const today = info.now.date;
+  $('#main').innerHTML = `<header class="top"><div><h1>Excuse notes</h1><p>A parent says the child will be away (sick, family trip). Those school days are marked Excused and are not counted against the child. A day the child actually comes keeps the real mark.</p></div></header>
+  <div class="card" style="padding:20px;margin-bottom:16px"><div class="row2" style="grid-template-columns:2fr 1fr 1fr 2fr auto;align-items:end;gap:12px">
+    <label class="f" style="margin:0">Student<select id="xs">${studs.map((s) => `<option value="${s.id}">${esc(s.name)} (${esc(s.section)})</option>`).join('')}</select></label>
+    <label class="f" style="margin:0">From<input type="date" id="xf" value="${today}"></label>
+    <label class="f" style="margin:0">To<input type="date" id="xt" value="${today}"></label>
+    <label class="f" style="margin:0">Reason (optional)<input id="xr" maxlength="120" list="xrl" placeholder="Fever, family trip…"><datalist id="xrl"><option>Fever</option><option>Cough and colds</option><option>Stomach ache</option><option>Vomiting or diarrhea</option><option>Doctor visit</option><option>Family trip</option><option>Family event</option><option>Bad weather</option></datalist></label>
+    <button class="btn pri" id="xa">Save note</button></div><div class="err" id="xe"></div></div>
+  ${rep.length ? `<div class="notice warn"><b style="font-weight:500">Same reason again and again, last 30 days</b><br>${rep.map((r) => `${esc(r.name)}: ${esc(r.reason)}, ${r.count} notes (last ${fmtD(r.last)})`).join('<br>')}<br>Worth a call to the parent.</div>` : ''}
+  <div class="card">${rows.length ? `<table><thead><tr><th>Student</th><th>Section</th><th>Dates</th><th>Reason</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td>${esc(r.student)}</td><td>${esc(r.section)}</td><td class="mono">${r.from_date === r.to_date ? fmtD(r.from_date) : fmtD(r.from_date) + ' to ' + fmtD(r.to_date)}</td><td>${esc(r.reason)}</td><td><div class="mini"><button onclick="delExcuse(${r.id})">Remove</button></div></td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>No excuse notes yet</b></div>'}</div>`;
+  $('#xa').onclick = async () => {
+    try { const r = await api('excuses', 'POST', { student_id: +$('#xs').value, from: $('#xf').value, to: $('#xt').value, reason: $('#xr').value }); toast(r.days ? `${r.days} school day${r.days > 1 ? 's' : ''} marked Excused` : 'Saved. No school days fell in those dates'); vExcuses(); }
+    catch (e) { $('#xe').textContent = e.message; }
+  };
+}
+async function delExcuse(id) { if (confirm('Remove this note? Days it marked Excused go back to not marked, which counts as absent for past days.')) { await api('excuses/' + id, 'DELETE'); vExcuses(); } }
+
+/* ---------- Reports: summary, report cards, birthdays and IDs ---------- */
+async function reportsExtra(info) {
+  const main = $('#main'), yr = info.now.date.slice(0, 4);
+  main.insertAdjacentHTML('beforeend', `<div class="card" style="padding:20px;margin-top:16px" id="sumcard"></div>
+  <div class="card" style="padding:20px;margin-top:16px" id="bdcard"></div>`);
+  const sumCard = $('#sumcard');
+  const drawSum = async () => {
+    const from = $('#rf').value, to = $('#rt').value;
+    let s; try { s = await api(`summary?from=${from}&to=${to}`); } catch (e) { sumCard.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+    const wdn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const body = `<p>${fmtD(from)} to ${fmtD(to)} · ${s.total.students} children</p>
+      <table><thead><tr><th>Section</th><th class="n">Children</th><th class="n">Present</th><th class="n">Late</th><th class="n">Absent</th><th class="n">Excused</th><th class="n">Attendance</th></tr></thead><tbody>
+      ${s.sections.map((r) => `<tr><td>${esc(r.name)}</td><td class="n">${r.students}</td><td class="n">${r.present}</td><td class="n">${r.late}</td><td class="n">${r.absent}</td><td class="n">${r.excused}</td><td class="n">${P(r.pct)}</td></tr>`).join('')}
+      <tr><th>All sections</th><th class="n">${s.total.students}</th><th class="n">${s.total.present}</th><th class="n">${s.total.late}</th><th class="n">${s.total.absent}</th><th class="n">${s.total.excused}</th><th class="n">${P(s.total.pct)}</th></tr></tbody></table>
+      <h3 style="font-size:14px;font-weight:500;margin:16px 0 6px">Absence by weekday</h3>
+      <table><tbody>${s.weekdays.map((w) => `<tr><td>${wdn[w.dow]}</td><td class="n">${w.absent} absences in ${w.days} child-days</td><td class="n">${w.rate === null ? '–' : w.rate.toFixed(1) + '%'}</td></tr>`).join('') || '<tr><td>No school days in this range</td></tr>'}</tbody></table>
+      <h3 style="font-size:14px;font-weight:500;margin:16px 0 6px">Late 3 or more times</h3>
+      ${s.repeatLate.length ? `<table><tbody>${s.repeatLate.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.section)}</td><td class="n">${r.late} times</td></tr>`).join('')}</tbody></table>` : '<p>None</p>'}`;
+    sumCard.innerHTML = `<div class="btns" style="justify-content:space-between;margin-bottom:8px"><b style="font-weight:500">Summary for the dates above</b><span class="btns"><button class="btn" id="sprint">${ic('print')}Print</button></span></div>${body}`;
+    $('#sprint').onclick = () => printDoc('Attendance summary', '', `<h1>${esc(window._school)}</h1>${body.replace(/<h3 style="[^"]*">/g, '<h3>')}`);
+  };
+  $('#rf').addEventListener('change', drawSum); $('#rt').addEventListener('change', drawSum); drawSum();
+
+  // report cards for the section chosen above
+  $('#main .top .btns').insertAdjacentHTML('beforeend', `<button class="btn" id="rcard">${ic('print')}Report cards</button>`);
+  $('#rcard').onclick = async () => {
+    try {
+      const r = await api(`reportcard?section=${sel}&from=${$('#rf').value}&to=${$('#rt').value}`);
+      const slips = r.students.map((s) => `<div class="slip"><b>${esc(r.school)}</b><div class="t">Attendance record</div><div class="nm">${esc(s.name)}</div><div>${esc(r.section.name)} · ${fmtD(r.from)} to ${fmtD(r.to)}</div>
+        <table><tr><td>School days</td><td class="n">${s.days}</td><td>Present</td><td class="n">${s.present}</td></tr><tr><td>Late</td><td class="n">${s.late}</td><td>Absent</td><td class="n">${s.absent}</td></tr><tr><td>Excused</td><td class="n">${s.excused}</td><td><b>Attendance</b></td><td class="n"><b>${P(s.pct)}</b></td></tr></table>
+        <div class="sig"><span>Teacher${r.section.teacher ? ': ' + esc(r.section.teacher) : ''}</span><span>Parent</span></div></div>`).join('');
+      printDoc('Report cards ' + r.section.name, `@page{size:A4;margin:10mm}.wrap{display:grid;grid-template-columns:1fr 1fr;gap:8mm}.slip{border:1px solid #999;border-radius:6px;padding:10px 12px;break-inside:avoid;height:62mm;box-sizing:border-box}.t{color:#55554f;font-size:11px}.nm{font-size:15px;font-weight:600;margin:6px 0 2px}.slip table{margin:8px 0}.slip td{padding:2px 6px}.sig{display:flex;gap:16px;margin-top:14px}.sig span{flex:1;border-top:1px solid #333;padding-top:2px;font-size:10px;color:#55554f}`, `<div class="wrap">${slips}</div>`);
+    } catch (e) { toast(e.message); }
+  };
+
+  // birthdays and ID validity
+  const bd = $('#bdcard'), mo = info.now.date.slice(5, 7);
+  const drawBd = async (month) => {
+    const list = await api('birthdays?month=' + month), school = await api('settings');
+    const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const left = school.idValid ? Math.round((new Date(school.idValid + 'T00:00:00Z') - new Date(info.now.date + 'T00:00:00Z')) / 864e5) : null;
+    bd.innerHTML = `<div class="btns" style="justify-content:space-between;margin-bottom:12px"><b style="font-weight:500">Birthdays</b><select class="sel" id="bm">${names.map((n, i) => `<option value="${String(i + 1).padStart(2, '0')}" ${String(i + 1).padStart(2, '0') === month ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      ${list.length ? `<table><tbody>${list.map((b) => `<tr><td class="mono" style="width:80px">${b.day} ${names[+month - 1].slice(0, 3)}</td><td>${esc(b.name)}</td><td>${esc(b.section)}</td><td class="n">turning ${+info.now.date.slice(0, 4) - +b.birthdate.slice(0, 4)}</td></tr>`).join('')}</tbody></table>` : '<p style="color:var(--t3)">No birthdays this month. Birthdays come from Enroll or the student record.</p>'}
+      <div style="margin-top:20px"><b style="font-weight:500">ID cards valid until</b>
+      <div class="btns" style="margin-top:8px"><input type="date" id="iv" value="${esc(school.idValid)}" style="${dateInput}"><button class="btn" id="ivs">Save</button>
+      <span style="color:${left !== null && left < 0 ? 'var(--bad)' : left !== null && left <= 30 ? 'var(--warn)' : 'var(--t3)'}">${left === null ? 'Not set. The date is printed on the back of each ID.' : left < 0 ? `Expired ${-left} days ago. Print new IDs.` : left <= 30 ? `Expires in ${left} days. Plan new IDs.` : `${left} days left`}</span></div></div>`;
+    $('#bm').onchange = (e) => drawBd(e.target.value);
+    $('#ivs').onclick = async () => { await api('school', 'POST', { idValid: $('#iv').value }); toast('Saved'); drawBd(month); };
+  };
+  drawBd(mo);
+}
+
+/* ---------- Self check-in ---------- */
+async function vSelf() {
+  const m = $('#main'); let stop = false;
+  m.innerHTML = `<header class="top"><div><h1>Self check-in</h1><p>Show this screen at the school entrance. People at school scan it with their own phone, enter their ID number and tap Present or Absent.</p></div><button class="btn" id="tg"></button></header>
+  <div class="cols"><div class="card" style="padding:32px;display:flex;flex-direction:column;align-items:center;gap:16px">
+    <div id="lq" style="width:min(360px,100%)"></div><div style="width:min(360px,100%)"><div class="bar" style="margin:0"><i id="cb" style="width:100%;background:var(--accent)"></i></div></div>
+    <div class="mono" id="cd" style="color:var(--t2)"></div><div id="off" class="notice warn" style="display:none;margin:0">Self check-in is turned off. Turn it on to show the code.</div></div>
+    <div class="card feed"><h2>Rules</h2><ul>
+      <li><span>The code changes every 30 seconds, so a screenshot sent to someone outside is useless.</span></li>
+      <li><span>It only works on the school Wi-Fi.</span></li>
+      <li><span>Each phone can check in one person only, once a day. Teachers can still change a mark.</span></li></ul></div></div>`;
+  const tick = async () => {
+    if (stop || view !== 'self') return;
+    const r = await api('live-code');
+    $('#tg').textContent = r.self ? 'Turn off self check-in' : 'Turn on self check-in';
+    $('#tg').onclick = async () => { await api('school', 'POST', { self: !r.self }); vSelf(); };
+    $('#off').style.display = r.self ? 'none' : 'block'; $('#lq').innerHTML = r.self ? r.svg : '<div style="aspect-ratio:1;background:var(--sunk);border-radius:12px"></div>';
+    const end = Date.now() + r.remaining;
+    clearInterval(timer);
+    timer = setInterval(() => { const left = end - Date.now(); if (left <= 0) { clearInterval(timer); tick(); return; } $('#cb').style.width = (left / 300) + '%'; $('#cd').textContent = 'New code in ' + Math.ceil(left / 1000) + 's'; }, 250);
+  };
+  tick();
+}
+
+/* ---------- Follow-up ---------- */
+async function vFollow() {
+  const days = +localStorage.fdays || 2, below = +localStorage.fbelow || 90;
+  const rows = await api(`followup?days=${days}&below=${below}`);
+  $('#main').innerHTML = `<header class="top"><div><h1>Follow-up</h1><p>Children the office may want to call about. Today only counts once a child is marked absent.</p></div>
+    <div class="btns"><label class="f" style="margin:0;flex-direction:row;align-items:center;gap:8px">Absent in a row<select id="fd" class="sel" style="width:72px">${[1, 2, 3, 4, 5].map((n) => `<option ${n === days ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="f" style="margin:0;flex-direction:row;align-items:center;gap:8px">Or below<select id="fb" class="sel" style="width:84px">${[80, 85, 90, 95].map((n) => `<option ${n === below ? 'selected' : ''} value="${n}">${n}%</option>`).join('')}</select></label></div></header>
+  <div class="card">${rows.length ? `<table><thead><tr><th>Student</th><th>Section</th><th>Missed in a row</th><th>Attendance</th><th>Call</th></tr></thead><tbody>
+  ${rows.map((r) => `<tr><td><div class="who"><span class="av">${esc(ini(r.name))}</span>${esc(r.name)}</div></td><td>${esc(r.section)}</td><td class="mono">${r.streak}</td><td class="mono">${P(r.pct)}</td>
+    <td>${r.guardians.length ? r.guardians.map((g) => `${esc(g.name)}${g.relation ? ' (' + esc(g.relation) + ')' : ''} <span class="mono">${esc(g.phone)}</span>${g.email ? ' ' + esc(g.email) : ''}`).join('<br>') : '<span style="color:var(--t3)">No contact saved</span>'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty"><b>No one needs a follow-up</b>Nobody has missed that many days in a row or fallen below that percentage.</div>'}</div>`;
+  $('#fd').onchange = (e) => { localStorage.fdays = e.target.value; vFollow(); }; $('#fb').onchange = (e) => { localStorage.fbelow = e.target.value; vFollow(); };
+}
+
+/* ---------- Monthly sheet (printed from Reports) ---------- */
+async function printSheet(section, month) {
+  const s = await api(`sheet?section=${section}&month=${month}`), mark = { present: 'P', late: 'L', absent: 'A', excused: 'E' };
+  const title = new Date(month + '-01T00:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const wd = (d) => 'SMTWTFS'[new Date(d + 'T00:00:00Z').getUTCDay()];
+  const rows = s.students.map((st, i) => {
+    let c = { present: 0, late: 0, absent: 0, excused: 0 };
+    const cells = s.days.map((d) => { const v = st.marks[d.date]; if (d.tag) return '<td class="tg"></td>'; if (!v) { if (d.date < s.today) c.absent++; return `<td>${d.date < s.today ? '<span class="a">A</span>' : ''}</td>`; } c[v]++; return `<td${v === 'absent' ? ' class="a"' : ''}>${mark[v]}</td>`; }).join('');
+    return `<tr><td class="n">${i + 1}</td><td class="nm">${esc(st.name)}</td>${cells}<td>${c.present}</td><td>${c.late}</td><td>${c.absent}</td><td>${c.excused}</td></tr>`;
+  }).join('');
+  const tags = s.days.filter((d) => d.tag).map((d) => `${+d.date.slice(8)}: ${esc(d.tag)}`).join(' · ');
+  const w = window.open('', '_blank');
+  if (!w) return toast('Allow pop-ups to print the sheet');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Attendance ${esc(s.section.name)} ${title}</title><style>
+  @page{size:A4 landscape;margin:12mm}body{font:11px/1.3 "Segoe UI",system-ui,sans-serif;color:#1a1a18}
+  h1{font-size:16px;font-weight:500;margin:0}p{margin:2px 0 10px;color:#55554f}
+  table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3px 2px;text-align:center}th{font-weight:500;background:#f1f1ee}
+  td.nm{text-align:left;padding-left:6px;white-space:nowrap}td.n{width:20px;color:#777}td.tg{background:#e3e3df}.a{color:#a63a32;font-weight:600}td.a{color:#a63a32;font-weight:600}
+  .k{margin-top:8px;color:#55554f}</style>
+  <h1>${esc(s.school)}</h1><p>Monthly attendance · ${esc(s.section.name)} · ${title}${s.section.teacher ? ' · Teacher: ' + esc(s.section.teacher) : ''}</p>
+  <table><thead><tr><th>#</th><th>Student</th>${s.days.map((d) => `<th>${+d.date.slice(8)}<br><small>${wd(d.date)}</small></th>`).join('')}<th>P</th><th>L</th><th>A</th><th>E</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="k">P present · L late · A absent (blank past days count as absent) · E excused. Shaded days are holidays or suspensions and are not counted.${tags ? '<br>' + tags : ''}</div>
+  <script>onload=()=>print()<\/script>`);
+  w.document.close();
+}
+
+/* ---------- Settings ---------- */
+async function vSettings() {
+  const [st, out, vers] = await Promise.all([api('settings'), api('outbox'), api('versions')]); st.versions = vers;
+  const chip = (s) => `<span class="st ${s === 'sent' ? 'p' : s === 'failed' ? 'a' : 'n'}"><i></i>${s === 'sent' ? 'Sent' : s === 'failed' ? 'Not sent' : 'Waiting'}</span>`;
+  $('#main').innerHTML = `<header class="top"><div><h1>Settings</h1><p>Backup, parent texts and the office PIN.</p></div><div class="btns"><button class="btn" id="lock">Lock now</button><button class="btn" id="quit">Quit app</button></div></header>
+  <div class="stack" style="max-width:860px">
+  <div class="card" style="padding:20px"><b style="font-weight:500">Back up to a USB drive</b><p style="color:var(--t2);margin:4px 0 12px">The app already saves a copy on this computer every day. Plug in a USB drive and save a copy there too.</p>
+    <div class="btns"><label class="f" style="margin:0;flex:1"><input id="bd" value="${esc(st.backupDir)}" placeholder="Drive or folder, for example E:\\"></label><button class="btn pri" id="bk">Back up now</button></div><div class="err" id="be"></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Automatic daily backup</b><p style="color:var(--t2);margin:4px 0 12px">Once a day a full copy is saved to this folder (a second drive, a USB drive or a cloud-synced folder). The last 14 days are kept. The copy has children's names and phone numbers, so choose a folder only the school can open.</p>
+    <div class="btns"><label class="f" style="margin:0;flex:1"><input id="abd" value="${esc(st.autoBackup.dir)}" placeholder="Folder or drive, for example D:\\SchoolBackups"></label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="chk" id="abo" ${st.autoBackup.on ? 'checked' : ''}>Back up every day</label><button class="btn pri" id="abs">Save</button></div>
+    <div style="margin-top:8px;font-size:13px;color:${st.autoBackup.ok ? 'var(--t3)' : 'var(--bad)'}">${st.autoBackup.on ? (st.autoBackup.ok ? (st.autoBackup.last ? 'Last backup ' + esc(st.autoBackup.last) : 'Waiting for the first backup') : esc(st.autoBackup.error)) : 'Off'}</div><div class="err" id="abe"></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Installed versions</b><p style="color:var(--t2);margin:4px 0 12px">If an update causes trouble, go back to the version that worked. Your records are not changed.</p>
+    <div id="vers">${(st.versions && st.versions.versions.length) ? st.versions.versions.map((v) => `<div class="phone-row"><span class="mono">${esc(v)} ${v === st.versions.current ? '<span class="st p"><i></i>In use</span>' : ''}</span>${v === st.versions.current ? '' : `<button class="btn" style="height:28px" data-ver="${esc(v)}">Use this version</button>`}</div>`).join('') : '<span style="color:var(--t3)">Shown in the installed app.</span>'}</div><div class="err" id="vre"></div></div>
+  
+<div class="card" style="padding:20px"><b style="font-weight:500">Secure phone link</b><div id="cxl" style="margin-top:8px;color:var(--t2)">Loading</div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Backup computer</b><div id="sbx" style="margin-top:8px;color:var(--t2)">Loading</div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Late pick-up alert</b><p style="color:var(--t2);margin:4px 0 12px">If a child is still not picked up some minutes after class ends, the Today page shows a warning and the parents or guardians allowed to pick up get one text. Needs parent notifications to be turned on to send texts.</p>
+    <div class="btns" style="gap:16px;flex-wrap:wrap"><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" class="chk" id="lpo" ${st.latePickup.on ? 'checked' : ''}>Turn on</label><label style="display:flex;gap:8px;align-items:center;font-size:13px">After<input id="lpm" type="number" min="5" max="120" value="${st.latePickup.minutes}" style="width:72px;height:32px;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 8px;font:inherit;background:var(--surface);color:var(--t1)">minutes</label><label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" class="chk" id="lpt" ${st.latePickup.text ? 'checked' : ''}>Also text the guardians</label><button class="btn pri" id="lps">Save</button></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">New school year</b><p style="color:var(--t2);margin:4px 0 12px">Move children up to their next class in one step. They keep their ID number and QR code, and last year's attendance stays. A backup is saved first.</p><button class="btn" id="nyb">Start new school year</button></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Parent message wording</b><p style="color:var(--t2);margin:4px 0 12px">The text a parent gets. Use {child}, {time}, {section} and {school}. The school name is put in front unless you use {school}.</p>
+    ${[['present', 'On time'], ['late', 'Late'], ['absent', 'Absent'], ['pickup', 'Not picked up']].map(([k, t]) => `<label class="f">${t}<input class="tpl" data-k="${k}" maxlength="200" value="${esc(st.templates[k])}"></label>`).join('')}
+    <div id="tprev" style="font-size:13px;color:var(--t2);margin-bottom:12px"></div><div class="btns"><button class="btn pri" id="tps">Save wording</button><button class="btn" id="tpd">Use standard wording</button></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Move settings to another computer</b><p style="color:var(--t2);margin:4px 0 12px">Class times, holidays, school name, address, director, logo, signature and message wording. Children, attendance and passwords are not included.</p>
+    <div class="btns"><button class="btn" id="tex">Save settings to a file</button><label class="btn" style="cursor:pointer">Load settings from a file<input type="file" id="tim" accept=".json,application/json" hidden></label></div><div class="err" id="tie"></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Appearance</b><p style="color:var(--t2);margin:4px 0 12px">Applies on this computer only.</p>
+    <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:center"><div class="seg2" id="modes">${[['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, t]) => `<button data-m="${k}" aria-pressed="${(localStorage.getItem('mode') || 'auto') === k}">${t}</button>`).join('')}</div>
+    <div class="sw" id="accents">${[['blue', '#1d4f7c', 'Blue'], ['green', '#2f6b4a', 'Green'], ['teal', '#176b6b', 'Teal'], ['plum', '#6b3a73', 'Plum'], ['clay', '#a2492c', 'Clay'], ['graphite', '#3a3a37', 'Graphite']].map(([k, c, t]) => `<button data-a="${k}" title="${t}" aria-label="${t}" style="background:${c}" aria-pressed="${(localStorage.getItem('accent') || 'blue') === k}"></button>`).join('')}</div></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Enrollment sync (from the Enroll app)</b><p style="color:var(--t2);margin:4px 0 12px">Children enrolled in Enroll appear here by themselves, with their photo and parent. It only reads from Enroll and never changes it. A child who is no longer enrolled is hidden from rosters and IDs, and their attendance history stays.</p>
+    ${st.enroll.connected && !st.enroll.needLogin ? `<div style="margin-bottom:12px">${st.enroll.last ? (st.enroll.last.ok ? `Last sync ${esc(st.enroll.last.ts)}: <b style="font-weight:500">${st.enroll.last.created} new</b>, ${st.enroll.last.updated} updated, ${st.enroll.last.linked} linked, ${st.enroll.last.deactivated} no longer enrolled.${Object.keys(st.enroll.last.noSection || {}).length ? `<div class="notice warn" style="margin:8px 0 0">Skipped, no section chosen: ${Object.entries(st.enroll.last.noSection).map(([k, v]) => esc(k) + ' (' + v + ')').join(', ')}</div>` : ''}${(st.enroll.last.review || []).length ? `<div class="notice warn" style="margin:8px 0 0">Not added, because two children here have the same name and no copy should be made: ${st.enroll.last.review.map(esc).join(', ')}. Remove the extra child, then sync again.</div>` : ''}` : `<span style="color:var(--bad)">${esc(st.enroll.last.error)}</span>`) : 'Connected. Waiting for the first sync.'}</div>
+      <div class="f" style="color:var(--t1);font-size:14px;margin-bottom:8px">Which section do new children go into</div>
+      ${[...new Set(['Nursery', 'Pre-Kinder', 'Kinder', ...st.enroll.levels])].map((lv) => `<label class="f" style="flex-direction:row;align-items:center;gap:12px"><span style="width:96px;color:var(--t1);font-size:14px">${esc(lv)}</span><select class="lvmap" data-lv="${esc(lv)}"><option value="">Skip</option>${sections.map((s) => `<option value="${s.id}" ${+st.enroll.map[lv] === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`).join('')}
+      <div style="font-size:12px;color:var(--t3);margin-bottom:12px">Enroll does not say morning or afternoon. Put new children in one section, then move them in Students if needed. Moved children stay where you put them.</div>
+      <div class="btns"><button class="btn pri" id="esync">Sync now</button><button class="btn" id="edis">Disconnect</button></div>`
+    : `<div class="row2" style="grid-template-columns:2fr 1fr"><label class="f">Enroll web address<input id="eurl" value="${esc(st.enroll.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="f">Staff login code<input id="ecode" type="password" autocomplete="off"></label></div>
+      <p style="color:var(--t3);font-size:12px;margin-bottom:8px">${st.enroll.needLogin ? 'The login code in Enroll was changed. Enter the staff code again. ' : ''}The address is the one in Enroll's config.js. Use the staff code, not the admin code, and type it carefully: Enroll locks everyone out for 10 minutes after 8 wrong codes. The code is used once and not saved.</p>
+      <div class="btns"><button class="btn pri" id="econ">Connect</button></div>`}
+    <div class="err" id="ee"></div></div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Updates</b><p style="color:var(--t2);margin:4px 0 12px">You have version <span class="mono">${esc(st.version)}</span>. Updates come from files uploaded to the GitHub repository's updates folder. Your records are never touched, and a copy is saved before installing.</p>
+    <div class="row2" style="grid-template-columns:2fr 1fr;align-items:end"><label class="f" style="margin:0">GitHub repository (owner/name)<input id="urepo" value="${esc(st.update.repo)}" placeholder="msaligumba-hub/attendancetracker"></label><label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" class="chk" id="uauto" ${st.update.auto ? 'checked' : ''}>Check once a day</label></div>
+    ${st.update.latest ? `<div class="notice" style="margin-top:12px">${st.update.latest.available ? `Version <b>${esc(st.update.latest.tag)}</b> is available.${st.update.latest.notes ? '<br>' + esc(st.update.latest.notes) : ''}` : `You are up to date (latest is ${esc(st.update.latest.tag)}).`}</div>` : ''}
+    <div class="btns" style="margin-top:12px"><button class="btn" id="ucheck">Check for updates</button>${st.update.latest?.available && st.update.packaged ? '<button class="btn pri" id="uinst">Install update</button>' : ''}</div>
+    ${st.update.latest?.available && !st.update.packaged ? '<p style="color:var(--t3);font-size:12px;margin-top:8px">Updates install only in the installed app.</p>' : ''}<div class="err" id="ue"></div></div>
+  
+<div class="card" style="padding:20px"><b style="font-weight:500">Parent notifications</b><p style="color:var(--t2);margin:4px 0 12px">When a child is marked present, late or absent, each parent with Notify ticked on the student gets a text and, if you add an email, an email. One message per change. Messages carry the child's name, section and time.</p>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:16px"><input type="checkbox" class="chk" id="ne" ${st.notify.enabled ? 'checked' : ''}>Send parent notifications</label>
+    <div class="f" style="color:var(--t1);font-size:14px;margin-bottom:8px">Texts</div>
+    <label class="f">How are texts sent<select id="nm2"><option value="off" ${st.notify.sms === 'off' ? 'selected' : ''}>Off</option><option value="android" ${st.notify.sms === 'android' ? 'selected' : ''}>Android phone with the school SIM (Globe)</option><option value="semaphore" ${st.notify.sms === 'semaphore' ? 'selected' : ''}>Semaphore (paid online service)</option></select></label>
+    <div id="s-android" style="display:none"><p style="color:var(--t3);font-size:12px;margin-bottom:8px">Install the free app SMS Gateway for Android on a spare phone with the Globe SIM, keep it plugged in on the school Wi-Fi, and turn on its Local Server. Copy the address, username and password it shows.</p>
+      <div class="row2" style="grid-template-columns:2fr 1fr 1fr"><label class="f">Phone address<input id="gu" value="${esc(st.notify.gateway.url)}" placeholder="http://192.168.1.50:8080"></label><label class="f">Username<input id="gn" value="${esc(st.notify.gateway.user)}"></label><label class="f">Password<input id="gp" type="password" placeholder="${st.notify.gateway.hasPass ? 'Saved' : ''}" autocomplete="off"></label></div></div>
+    <div id="s-semaphore" style="display:none"><div class="row2" style="grid-template-columns:1fr 1fr"><label class="f">Semaphore API key<input id="nk" type="password" placeholder="${st.notify.hasKey ? 'Saved. Type to replace' : 'Paste your key'}" autocomplete="off"></label><label class="f">Sender name (up to 11 letters, optional)<input id="ns" value="${esc(st.notify.sender)}" maxlength="11"></label></div></div>
+    <div class="btns" style="margin-bottom:20px"><label class="f" style="margin:0"><input id="nt" placeholder="Test number 09…" style="width:170px"></label><button class="btn" id="ntest">Send a test text</button></div>
+    <div class="f" style="color:var(--t1);font-size:14px;margin-bottom:8px">Email</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" class="chk" id="eo" ${st.notify.email.on ? 'checked' : ''}>Also send email</label>
+    <p style="color:var(--t3);font-size:12px;margin-bottom:8px">For Gmail, use a school Gmail address with 2-step verification on, and make an App password for it (Google Account, Security, App passwords). Do not use the normal password.</p>
+    <div class="row2" style="grid-template-columns:1.2fr 1fr 1fr"><label class="f">Email address<input id="eu" value="${esc(st.notify.email.user)}" placeholder="school@gmail.com"></label><label class="f">App password<input id="ep" type="password" placeholder="${st.notify.email.hasPass ? 'Saved' : ''}" autocomplete="off"></label><label class="f">Shown as<input id="ef" value="${esc(st.notify.email.from)}" placeholder="School name"></label></div>
+    <div class="row2" style="grid-template-columns:1.2fr 1fr 1fr"><label class="f">Mail server<input id="eh" value="${esc(st.notify.email.host)}"></label><label class="f">Port<input id="epo" value="${esc(st.notify.email.port)}"></label></div>
+    <div class="btns" style="margin-bottom:16px"><label class="f" style="margin:0"><input id="et" placeholder="Test email address" style="width:220px"></label><button class="btn" id="etest">Send a test email</button></div>
+    <div class="btns"><button class="btn pri" id="nsave">Save</button></div><div class="err" id="ne2"></div>
+    <p style="color:var(--t3);font-size:12px;margin-top:12px">Get parents' consent before ticking Notify: their numbers and emails are personal data. Passwords and keys are stored in the app's data folder on this computer.</p></div>
+  <div class="card"><h2 style="display:flex;justify-content:space-between;align-items:center">Sent texts<span class="mini"><button id="nretry">Retry unsent</button></span></h2>${out.length ? `<table><thead><tr><th>Time</th><th>Child</th><th>Sent to</th><th>Status</th></tr></thead><tbody>
+    ${out.map((o) => `<tr title="${esc(o.message)}"><td class="mono">${o.ts.slice(5, 16)}</td><td>${esc(o.student || 'Test')}</td><td class="mono">${o.channel === 'email' ? 'Email · ' : ''}${esc(o.phone)}</td><td>${chip(o.status)}${o.error ? ` <span style="color:var(--t3);font-size:12px">${esc(o.error)}</span>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty" style="padding:24px 16px">No texts yet</div>'}</div>
+  <div class="card" style="padding:20px"><b style="font-weight:500">Change office PIN</b><div class="row2" style="grid-template-columns:1fr 1fr auto;margin-top:12px;align-items:end"><label class="f" style="margin:0">Current PIN<input id="po" type="password"></label><label class="f" style="margin:0">New PIN<input id="pnw" type="password"></label><button class="btn" id="pc">Change</button></div><div class="err" id="pe"></div></div></div>`;
+  document.querySelectorAll('#modes button').forEach((b) => (b.onclick = () => { localStorage.setItem('mode', b.dataset.m); applyTheme(); document.querySelectorAll('#modes button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+  document.querySelectorAll('#accents button').forEach((b) => (b.onclick = () => { localStorage.setItem('accent', b.dataset.a); applyTheme(); document.querySelectorAll('#accents button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+  $('#abs').onclick = async () => { try { await api('autobackup', 'POST', { on: $('#abo').checked, dir: $('#abd').value }); vSettings(); } catch (e) { $('#abe').textContent = e.message; } };
+  document.querySelectorAll('[data-ver]').forEach((b) => (b.onclick = async () => {
+    if (!confirm(`Switch to version ${b.dataset.ver}? The app restarts.`)) return;
+    try { await api('rollback', 'POST', { version: b.dataset.ver }); document.body.innerHTML = '<p style="padding:32px;font:16px sans-serif">Restarting. This page reloads by itself.</p>'; const t = setInterval(() => fetch('/api/auth/state').then((r) => r.ok && (clearInterval(t), location.reload())).catch(() => {}), 1000); }
+    catch (e) { $('#vre').textContent = e.message; }
+  }));
+  const sbx = async () => {
+    const s = await api('standby'), box = $('#sbx'), ta = 'width:100%;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:8px;font:12px ui-monospace,monospace;background:var(--surface);color:var(--t1);margin:8px 0', go = (fn) => async (e) => { const b = e.currentTarget; b.disabled = true; try { await fn(); } catch (x) { toast(x.message); } b.disabled = false; sbx(); };
+    if (s.role === 'backup') {
+      box.innerHTML = `<p style="margin:0 0 8px">This computer is the <b style="font-weight:500">backup</b>. While the main computer is on, it copies all records every 15 minutes. Last copy: ${s.ts ? esc(s.ts) : 'none yet'}.</p>${s.error ? `<div class="notice warn" style="margin:0 0 8px">${esc(s.error)}</div>` : ''}<div class="btns" style="gap:8px;flex-wrap:wrap"><button class="btn" id="sbs">Copy now</button><button class="btn pri" id="sbt">Take over as the main computer</button><button class="btn" id="sbl">Stop being the backup</button></div>`;
+      $('#sbs').onclick = go(async () => { await api('standby/sync', 'POST', {}); toast('Copied'); });
+      $('#sbl').onclick = go(async () => { if (confirm('Stop copying? Records already copied here are deleted from this computer.')) await api('standby/leave', 'POST', {}); });
+      $('#sbt').onclick = go(async () => {
+        if (!confirm('Take over now?\n\nTurn the main computer off first, or two computers will send texts and mark attendance.\nThis computer will use the copy from ' + (s.ts || 'the last copy') + '. Anything entered on this computer since is replaced; a backup of it is kept.\nTeacher phones must scan the pairing code again, and the PIN becomes the main computer\'s PIN.')) return;
+        await api('standby/takeover', 'POST', {}); document.body.innerHTML = '<p style="padding:32px;font:16px sans-serif">Taking over. This page reloads by itself. Sign in with the main computer\'s PIN.</p>'; const t = setInterval(() => fetch('/api/auth/state').then((r) => r.ok && (clearInterval(t), location.reload())).catch(() => {}), 1000);
+      });
+      return;
+    }
+    box.innerHTML = `<p style="margin:0 0 12px">Install the app on a second computer on the school Wi-Fi. It keeps a copy of everything, and takes over if the main computer breaks or is off.</p>
+      <b style="font-weight:500;color:var(--t1)">On the main computer</b>
+      <div style="margin:6px 0 12px"><button class="btn" id="sbc">${s.code ? 'Make a new code' : 'Make a backup code'}</button>${s.code ? `<textarea readonly id="sbk" rows="3" style="${ta}">${esc(s.code)}</textarea><button class="btn" id="sbcp">Copy code</button><p style="margin:8px 0 0;font-size:12px">${s.lastPull ? 'Backup computer last copied: ' + esc(s.lastPull) : 'Not copied yet'}. Keep the code private: it lets a computer on the school Wi-Fi copy all records. A new code cancels the old one.</p>` : ''}</div>
+      ${s.code ? '' : `<b style="font-weight:500;color:var(--t1)">On the backup computer</b>
+      <textarea id="sbj" rows="3" placeholder="Paste the backup code here" style="${ta}"></textarea><button class="btn pri" id="sbu">Use this computer as the backup</button>`}`;
+    $('#sbc').onclick = go(async () => { if (!s.code || confirm('The old code stops working. Make a new one?')) await api('standby/code', 'POST', {}); });
+    if ($('#sbcp')) $('#sbcp').onclick = () => { navigator.clipboard.writeText(s.code); toast('Copied'); };
+    if ($('#sbu')) $('#sbu').onclick = go(async () => { await api('standby/join', 'POST', { code: $('#sbj').value }); toast('This computer is now the backup'); });
+  };
+  const cxl = async () => {
+    const c = await api('cert'), box = $('#cxl'), inp = 'height:36px;border-radius:8px;border:0;box-shadow:0 0 0 1px var(--line);padding:0 10px;font:inherit;background:var(--surface);color:var(--t1);width:100%', mono = 'font:12px ui-monospace,monospace;user-select:all', cp = (t) => `<button class="btn" data-cp="${esc(t)}" style="margin-left:8px;height:28px">Copy</button>`;
+    const bind = () => box.querySelectorAll('[data-cp]').forEach((b) => (b.onclick = () => { navigator.clipboard.writeText(b.dataset.cp); toast('Copied'); }));
+    box.innerHTML = `${c.domain ? `<div class="notice ${c.days <= 21 ? 'warn' : ''}" style="margin:0 0 12px">${c.days <= 21 ? 'Renew soon. ' : ''}Phones open <b style="font-weight:500">https://${esc(c.domain)}:${c.port}</b> with no warning. The certificate has <b style="font-weight:500">${c.days} days</b> left.</div>` : '<p style="margin:0 0 12px">Phones now show "Your connection is not private". With your own web name and a free certificate they open with no warning. About every 2 months you repeat the second step (2 minutes).</p>'}
+      <b style="font-weight:500;color:var(--t1)">1. Point the name at this computer (once)</b>
+      <p style="margin:4px 0 8px;font-size:13px">In Squarespace: Domains, your domain, DNS settings, add a custom record. Type <b style="font-weight:500">A</b>, host <span id="cxh" style="${mono}"></span>, data <span style="${mono}">${esc(c.ip)}</span>${cp(c.ip)}. In the router, give this computer a fixed address so that number never changes.</p>
+      <label class="f" style="margin:0 0 12px">Full name for the phone link<input id="cxd" style="${inp}" value="${esc(c.domain || 'attendanceqr.marksph.art')}"></label>
+      <b style="font-weight:500;color:var(--t1)">2. Get the certificate</b>
+      <div style="margin:6px 0"><button class="btn pri" id="cxs">${c.domain ? 'Renew certificate' : 'Get certificate'}</button></div><div id="cxo"></div>`;
+    const hostOf = () => ($('#cxd').value.trim().toLowerCase().split('.').slice(0, -2).join('.') || 'the name before .your-domain'); $('#cxh').textContent = hostOf(); $('#cxd').oninput = () => ($('#cxh').textContent = hostOf());
+    bind();
+    $('#cxs').onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true; $('#cxo').innerHTML = '<p style="margin:8px 0 0">Asking Let\'s Encrypt</p>';
+      try {
+        const r = await api('cert/start', 'POST', { domain: $('#cxd').value });
+        $('#cxo').innerHTML = `<p style="margin:8px 0">In Squarespace add another custom record: type <b style="font-weight:500">TXT</b>, host <span style="${mono}">${esc(r.name)}</span>${cp(r.name)}, data <span style="${mono};word-break:break-all">${esc(r.value)}</span>${cp(r.value)}. Wait a minute or two, then press Finish. Keep this app open until then.</p><button class="btn pri" id="cxf">Finish</button><div class="err" id="cxe"></div>`;
+        bind();
+        $('#cxf').onclick = async (e2) => { const f = e2.currentTarget; f.disabled = true; $('#cxe').textContent = ''; try { await api('cert/finish', 'POST', {}); toast('Secure link is ready'); cxl(); } catch (x) { $('#cxe').textContent = x.message; f.disabled = false; } };
+      } catch (x) { $('#cxo').innerHTML = `<div class="err">${esc(x.message)}</div>`; }
+      b.disabled = false;
+    };
+  };
+  cxl();
+  sbx();
+  $('#lps').onclick = async () => { await api('latepickup', 'POST', { on: $('#lpo').checked, minutes: +$('#lpm').value, text: $('#lpt').checked }); toast('Saved'); };
+  $('#nyb').onclick = () => {
+    const d = $('#dlg'), rank = (n) => (/nurser/i.test(n) ? 1 : /pre/i.test(n) ? 2 : /kinder/i.test(n) ? 3 : 0), guess = (s) => { const r = rank(s.name), nx = sections.find((x) => rank(x.name) === r + 1 && (/pm/i.test(x.name) === /pm/i.test(s.name) || true)); return r === 3 || !r ? (r === 3 ? 'grad' : '0') : (nx ? nx.id : '0'); };
+    d.innerHTML = `<h2>New school year</h2><p style="color:var(--t2)">Choose where each class goes. Children stay in their class if you choose Stay. Do this once, after the last day of the old school year.</p>${sections.map((s) => `<label class="f">${esc(s.name)} <small style="color:var(--t3)">${s.count} children</small><select class="nys" data-f="${s.id}"><option value="0">Stay in this class</option>${sections.filter((x) => x.id !== s.id).map((x) => `<option value="${x.id}">Move to ${esc(x.name)}</option>`).join('')}<option value="grad">Graduate (not enrolled)</option></select></label>`).join('')}<div class="err" id="nye"></div><div class="dlg-foot"><button class="btn" id="c">Cancel</button><button class="btn pri" id="ok">Move children</button></div>`;
+    d.showModal(); d.querySelectorAll('.nys').forEach((x) => (x.value = guess(sections.find((s) => s.id === +x.dataset.f)))); $('#c').onclick = () => d.close();
+    $('#ok').onclick = async () => { const moves = [...d.querySelectorAll('.nys')].filter((x) => x.value !== '0').map((x) => ({ from: +x.dataset.f, to: x.value === 'grad' ? 'grad' : +x.value })); if (!moves.length) return d.close(); if (!confirm('Move the children now? A backup is saved first, but this changes every class you chose.')) return;
+      try { const r = await api('rollover', 'POST', { moves }); d.close(); toast(`${r.moved} moved up, ${r.graduated} graduated`); render(); } catch (e) { $('#nye').textContent = e.message; } };
+  };
+  const tplPrev = () => { const t = {}; document.querySelectorAll('.tpl').forEach((i) => (t[i.dataset.k] = i.value)); const f = (s) => s.replace(/\{child\}/g, 'Liv Quinto').replace(/\{time\}/g, '10:05 AM').replace(/\{section\}/g, 'Kinder AM').replace(/\{school\}/g, window._school); $('#tprev').innerHTML = ['present', 'late', 'absent', 'pickup'].map((k) => esc(/\{school\}/.test(t[k]) ? f(t[k]) : `${window._school}: ${f(t[k])}`)).join('<br>'); return t; };
+  document.querySelectorAll('.tpl').forEach((i) => (i.oninput = tplPrev)); tplPrev();
+  $('#tps').onclick = async () => { await api('templates', 'POST', tplPrev()); toast('Saved'); };
+  $('#tpd').onclick = async () => { await api('templates', 'POST', {}); toast('Standard wording restored'); vSettings(); };
+  $('#tex').onclick = async () => { const b = await (await fetch('/api/transfer')).blob(), l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'attendance-settings.json'; l.click(); };
+  $('#tim').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const r = await api('transfer', 'POST', JSON.parse(await f.text())); toast(`Loaded: ${r.sections} classes, ${r.days} calendar days`); render(); } catch (x) { $('#tie').textContent = x instanceof SyntaxError ? 'That file is not readable' : x.message; } };
+  $('#quit').onclick = async () => { if (confirm('Quit the attendance app? Teacher phones stop working until it is started again.')) { await api('quit', 'POST').catch(() => {}); document.body.innerHTML = '<p style="padding:32px;font:16px sans-serif">The app has stopped. You can close this window.</p>'; } };
+  const busy = (id, on) => { const b = $(id); if (b) b.disabled = on; };
+  if ($('#econ')) $('#econ').onclick = async () => { busy('#econ', true); try { await api('enroll/connect', 'POST', { url: $('#eurl').value.trim(), code: $('#ecode').value }); vSettings(); } catch (e) { $('#ee').textContent = e.message; busy('#econ', false); } };
+  if ($('#esync')) $('#esync').onclick = async () => { busy('#esync', true); await api('enroll/sync', 'POST'); vSettings(); };
+  if ($('#edis')) $('#edis').onclick = async () => { if (confirm('Disconnect from Enroll? Children already here stay.')) { await api('enroll/disconnect', 'POST'); vSettings(); } };
+  document.querySelectorAll('.lvmap').forEach((s) => (s.onchange = async () => { const map = {}; document.querySelectorAll('.lvmap').forEach((x) => { if (x.value) map[x.dataset.lv] = +x.value; }); await api('enroll/map', 'POST', { map }); toast('Saved. Press Sync now to bring children in.'); }));
+  const usave = () => api('update', 'POST', { repo: $('#urepo').value, auto: $('#uauto').checked });
+  $('#ucheck').onclick = async () => { try { await usave(); busy('#ucheck', true); await api('update/check', 'POST'); vSettings(); } catch (e) { $('#ue').textContent = e.message; busy('#ucheck', false); } };
+  if ($('#uinst')) $('#uinst').onclick = async () => { if (!confirm('Install the update now? Your records are copied first. You will restart the app afterwards.')) return; busy('#uinst', true); $('#ue').style.color = ''; $('#ue').textContent = 'Downloading…'; try { await api('update/install', 'POST'); $('#ue').style.color = 'var(--ok)'; $('#ue').innerHTML = 'Installed. <button class="btn pri" id="urs" style="height:28px">Restart now</button>'; $('#urs').onclick = async () => { await api('restart', 'POST').catch(() => {}); document.body.innerHTML = '<p style="padding:32px;font:16px sans-serif">Restarting. This page reloads by itself.</p>'; const t = setInterval(() => fetch('/api/auth/state').then((r) => r.ok && (clearInterval(t), location.reload())).catch(() => {}), 1000); }; } catch (e) { $('#ue').textContent = e.message; busy('#uinst', false); } };
+  $('#lock').onclick = async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.reload(); };
+  $('#bk').onclick = async () => { try { const r = await api('backup', 'POST', { dir: $('#bd').value }); $('#be').style.color = 'var(--ok)'; $('#be').textContent = 'Saved ' + r.file; } catch (e) { $('#be').style.color = ''; $('#be').textContent = e.message; } };
+  const showCh = () => { const v = $('#nm2').value; $('#s-android').style.display = v === 'android' ? 'block' : 'none'; $('#s-semaphore').style.display = v === 'semaphore' ? 'block' : 'none'; };
+  $('#nm2').onchange = showCh; showCh();
+  const save = () => api('settings', 'POST', { notify: { enabled: $('#ne').checked, sms: $('#nm2').value, apikey: $('#nk').value, sender: $('#ns').value,
+    gateway: { url: $('#gu').value, user: $('#gn').value, pass: $('#gp').value }, email: { on: $('#eo').checked, user: $('#eu').value, pass: $('#ep').value, from: $('#ef').value, host: $('#eh').value, port: $('#epo').value } } });
+  $('#nsave').onclick = async () => { try { await save(); toast('Saved'); vSettings(); } catch (e) { $('#ne2').textContent = e.message; } };
+  $('#ntest').onclick = async () => { try { await save(); await api('outbox/test', 'POST', { phone: $('#nt').value }); toast('Test text queued'); setTimeout(vSettings, 2500); } catch (e) { $('#ne2').textContent = e.message; } };
+  $('#etest').onclick = async () => { try { await save(); await api('outbox/test', 'POST', { email: $('#et').value }); toast('Test email queued'); setTimeout(vSettings, 3500); } catch (e) { $('#ne2').textContent = e.message; } };
+  $('#nretry').onclick = async () => { await api('outbox/retry', 'POST'); setTimeout(vSettings, 1500); };
+  $('#pc').onclick = async () => { const r = await fetch('/api/auth/change', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ old: $('#po').value, pin: $('#pnw').value }) }); const j = await r.json(); $('#pe').style.color = r.ok ? 'var(--ok)' : ''; $('#pe').textContent = r.ok ? 'PIN changed' : j.error; };
+}
+
+/* ---------- Teacher phones ---------- */
+async function vPhones() {
+  const [dev, log, info, covers] = await Promise.all([api('devices'), api('log'), api('info'), api('covers')]);
+  $('#main').innerHTML = `<header class="top"><div><h1>Teacher phones</h1><p>Only paired phones on the school Wi-Fi can scan or mark attendance. Phone address: <span class="mono">${esc(info.base || info.ip)}</span></p></div><button class="btn pri" id="pair">${ic('plus')}Pair a phone</button></header>
+  <div class="cols"><div class="card"><h2>Paired phones</h2>${dev.length ? dev.map((d) => `<div class="phone-row"><span>${esc(d.name)}</span><span>Paired ${d.created} <button class="btn danger" style="height:28px;margin-left:12px" onclick="unpair(${d.id})">Remove</button></span></div>`).join('') : '<div class="empty" style="padding:32px 16px"><b>No phones paired</b>Press Pair a phone, then scan the code with the teacher\'s phone.</div>'}</div>
+  <div class="card feed"><h2>Blocked attempts</h2><ul>${log.filter((l) => l.kind === 'blocked').slice(0, 8).map((l) => `<li class="blocked"><span class="mono">${l.ts.slice(5, 16)}</span><span>${esc(l.msg)}</span></li>`).join('') || '<li><span>None</span></li>'}</ul></div></div>`;
+  document.querySelectorAll('.phone-row').forEach((row, i) => {
+    const d = dev[i]; if (!d || !sections.length) return;
+    row.insertAdjacentHTML('afterend', `<div style="padding:0 0 12px;font-size:13px;color:var(--t2);display:flex;gap:16px;flex-wrap:wrap;align-items:center"><span>Can use:</span>${sections.map((s) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="chk dsec" data-dev="${d.id}" value="${s.id}" ${d.sections.includes(s.id) ? 'checked' : ''}>${esc(s.name)}</label>`).join('')}<span style="color:var(--t3)">none ticked = every class</span></div>`);
+  });
+  if (dev.length && sections.length) {
+    $('#main').insertAdjacentHTML('beforeend', `<div class="card" style="padding:20px;margin-top:16px"><b style="font-weight:500">Cover a class</b><p style="color:var(--t2);margin:4px 0 12px">A substitute teacher's phone can open another class for one day. It closes by itself afterwards. A phone set to every class does not need this.</p>
+      <div class="btns"><select class="sel" id="cvd">${dev.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><select class="sel" id="cvs">${sections.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><input type="date" id="cvt" value="${info.now.date}" min="${info.now.date}" style="${dateInput}"><button class="btn pri" id="cva">Add cover</button></div><div class="err" id="cve"></div>
+      ${covers.length ? covers.map((c) => `<div class="phone-row"><span>${esc(c.device)} covers ${esc(c.section)}</span><span>${c.date === info.now.date ? 'Today' : fmtD(c.date)} <button class="btn" style="height:28px;margin-left:12px" onclick="delCover(${c.id})">Remove</button></span></div>`).join('') : ''}</div>`);
+    $('#cva').onclick = async () => { try { await api('covers', 'POST', { device_id: +$('#cvd').value, section_id: +$('#cvs').value, date: $('#cvt').value }); vPhones(); } catch (e) { $('#cve').textContent = e.message; } };
+  }
+  document.querySelectorAll('.dsec').forEach((c) => (c.onchange = async () => { const id = c.dataset.dev; await api(`devices/${id}/sections`, 'POST', { sections: [...document.querySelectorAll(`.dsec[data-dev="${id}"]:checked`)].map((x) => +x.value) }); toast('Saved'); }));
+  $('#pair').onclick = async () => {
+    const r = await api('pair', 'POST'), d = $('#dlg');
+    d.innerHTML = `<h2>Pair a phone</h2><p style="color:var(--t2)">On the teacher's phone, connected to the school Wi-Fi, open the camera and scan this code. The phone will warn about the connection once: choose to continue. The code works once and expires in 5 minutes.</p><div class="dlg-qr">${r.svg}</div><p class="mono" style="text-align:center;color:var(--t3);font-size:12px">${esc(r.link)}</p><div class="dlg-foot"><button class="btn" id="c">Close</button></div>`;
+    d.showModal(); $('#c').onclick = () => { d.close(); vPhones(); };
+  };
+}
+async function delCover(id) { await api('covers/' + id, 'DELETE'); vPhones(); }
+async function unpair(id) { if (confirm('Remove this phone? It will stop working until paired again.')) { await api('devices/' + id, 'DELETE'); vPhones(); } }
+
+setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Manila' }); }, 1000); // display only; records use the server clock
+render();
+</script>
+</body>
+</html>
