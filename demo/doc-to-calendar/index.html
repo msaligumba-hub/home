@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ee">
+<title>Doc to Calendar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <span class="brand">Doc to Calendar</span>
+    <div class="top-r">
+      <div id="auth"></div>
+      <button id="refresh" class="icon-btn" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.2L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.2L21 16"/><path d="M16 16h5v5"/></svg>
+      </button>
+      <button id="gear" class="icon-btn" aria-label="Settings" aria-expanded="false" aria-controls="settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="col-l">
+    <div class="intro">
+      <h1>Flyers and messages, onto your calendar</h1>
+      <p>Take a photo or paste a message. Check what was read, then add it.</p>
+    </div>
+
+    <section id="settings" class="panel" hidden>
+      <h2>Settings</h2>
+      <p class="hint">Saved only in this browser, never sent anywhere except to Claude. Set a low monthly spending limit on the Claude key in the Anthropic console.</p>
+      <label for="apiKey">Claude API key</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+      <label for="copyEmail">Also add every event to another Google account</label>
+      <input id="copyEmail" type="email" autocomplete="off" placeholder="you@gmail.com">
+      <div class="row tight">
+        <button id="connectCopy" class="btn sm">Connect that account</button>
+        <span id="copyStatus" class="hint"></span>
+      </div>
+      <label>Color</label>
+      <div id="swatches" class="swatches" role="group" aria-label="Accent color"></div>
+      <label>Appearance</label>
+      <div id="modes" class="seg" role="group" aria-label="Light or dark">
+        <button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-mode="auto">Auto</button>
+      </div>
+      <div class="row">
+        <button id="saveSettings" class="btn primary">Save</button>
+        <button id="clearSettings" class="btn">Clear keys</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <label class="photo-btn" for="photo">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span id="photoLabel">Take or choose a photo</span>
+      </label>
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      <div id="preview"></div>
+
+      <div class="or"><span>or paste a message</span></div>
+      <label for="text" class="sr">Message text</label>
+      <textarea id="text" rows="4" placeholder="Youth night Friday Jan 9 at 6:30pm in the fellowship hall"></textarea>
+      <button id="extract" class="btn primary block">Read events</button>
+      <p id="msg" role="status"></p>
+    </section>
+
+    <section id="review" aria-live="polite"></section>
+  </div>
+
+  <div class="col-r">
+    <section class="panel">
+      <div class="monthbar">
+        <h2 id="monthTitle"></h2>
+        <div class="nav">
+          <button id="prev" class="icon-btn" aria-label="Previous month"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button id="next" class="icon-btn" aria-label="Next month"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </div>
+      <div id="grid" class="grid"></div>
+      <p id="calmsg"></p>
+      <div id="agenda" class="agenda"></div>
+    </section>
+  </div>
+</main>
+<dialog id="evdlg" aria-labelledby="evdlgTitle">
+  <h2 id="evdlgTitle"></h2>
+  <p id="evdlgWhen" class="hint"></p>
+  <p>Deleting removes it from your Google Calendar. This can't be undone from here.</p>
+  <div id="evdlgCopy" class="hint"></div>
+  <p id="evdlgMsg" role="status"></p>
+  <div class="row">
+    <button id="evdlgDelete" class="btn danger">Delete event</button>
+    <button id="evdlgClose" class="btn">Keep it</button>
+  </div>
+</dialog>
+<script src="shim.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
